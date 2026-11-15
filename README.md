@@ -1,12 +1,12 @@
 # CS254A Fall 2026: Central Coordinator for Chiplet-based GPUs
 
-Arjun Ganesan, Ernest Wang. The project plan is in [CS254A Project Proposal v2.md](CS254A%20Project%20Proposal%20v2.md).
+Arjun Ganesan, Ernest Wang. The project plan is in [docs/CS254A Project Proposal v2.md](docs/CS254A%20Project%20Proposal%20v2.md).
 
 ## Repositories
 
 | Repo | What it holds |
 |---|---|
-| `f2026_cs254a_project` (this repo) | Proposal, Docker setup, sweep and plot scripts, results, report |
+| `f2026_cs254a_project` (this repo) | Proposals and course docs (`docs/`), Docker setup, sweep and plot scripts, results, report |
 | `f2026_chiplet_vortex` (submodule at `vortex/`, branch `chiplet`) | Our SimX changes on top of Vortex commit `ca18837` |
 
 All simulator changes go in `vortex/` on the `chiplet` branch. The full project diff against stock Vortex is:
