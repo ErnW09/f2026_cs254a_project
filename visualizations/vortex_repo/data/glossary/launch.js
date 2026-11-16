@@ -25,8 +25,8 @@ window.VX.glossary.add('launch', [
   },
   {
     id: 'launch-credit', term: 'Launch credit', aka: ['credit', 'LAUNCH_CREDITS', 'VX_CFG_KMU_LAUNCH_CREDITS'], category: 'launch', page: 'launch',
-    short: 'A per-core limit on CTAs the [[kmu]] has sent but the core has not yet admitted (2 by default). A credit comes back when the CTA is admitted, not when it finishes.',
-    long: 'The KMU keeps `inflight_[core]`, adds one when it sends a CTA and subtracts one for each credit message. A lane is ready only while `inflight_ < LAUNCH_CREDITS`. The core-side buffer is sized to hold every credited CTA, so a longer [[control-link]] is hidden by a deeper buffer.',
+    short: 'A per-core limit on CTAs the [[kmu]] has sent and whose credit has not yet come back (2 by default). The credit is sent when the core admits the CTA, not when it finishes, and reaches the KMU one link latency later.',
+    long: 'The KMU keeps `inflight_[core]`, adds one when it sends a CTA and subtracts one when a credit message reaches it, which is `L` cycles after the core admitted the CTA. A lane is ready only while `inflight_ < LAUNCH_CREDITS`. The core-side buffer is sized to hold every credited CTA, so a longer [[control-link]] is hidden by a deeper buffer.',
     simx: ['sim/simx/kmu/kmu.h:59|LAUNCH_CREDITS', 'sim/simx/kmu/kmu.cpp:132|readiness test', 'sim/simx/cta_dispatcher.cpp:193|credit returned'],
     refs: ['project/docs/engineering_decisions.md'],
     related: ['launch-lane', 'inflight-count', 'cta-dispatcher'],

@@ -322,7 +322,7 @@
     note,
     h('div', { class: 'btn-row' }, playB, stepB, resetB, speed.el),
     h('div', { class: 'launch-walk' }, h('div', null, layers), side),
-    VX.richBlock('Two rules to notice. First, the **core** a CTA goes to is chosen by [[rr-ptr|the round-robin pointer]], and it only advances after the last member of a cluster, so all members share a core ({{sim/simx/kmu/kmu.cpp:156-159|rr advance}}). Second, between the first and last member the KMU is [[cluster-lock|locked]] to that core: if its lane is not ready, the KMU sends nothing this cycle, even if other cores are idle ({{sim/simx/kmu/kmu.cpp:135-139|locked steering}}).'),
+    VX.richBlock('Two rules to notice. First, the **core** a CTA goes to is chosen by [[rr-ptr|the round-robin pointer]], and it only advances after the last member of a cluster ({{sim/simx/kmu/kmu.cpp:156-159|rr advance}}). Second, what keeps all members on one core is the [[cluster-lock|lock]]: the first member sets `cluster_locked_` and `cluster_core_`, and until the last member is sent the KMU may only target that core ({{sim/simx/kmu/kmu.cpp:171-175|lock set}}, {{sim/simx/kmu/kmu.cpp:135-139|locked steering}}). If its lane is not ready, the KMU sends nothing this cycle, even if other cores are idle.'),
     code({ title: 'Kmu::next_cta: advance the nested counter', ref: 'sim/simx/kmu/kmu.cpp:210-228', start: 210, lang: 'cpp', code:
 `  // Advance the intra-cluster offset first (fills the cluster), then the
   // group_origin in (X, Y, Z) order when the inner loop wraps.
@@ -378,7 +378,7 @@
 
     return VX.section({
       id: 'kmu', title: 'What the KMU does every cycle',
-      intro: 'The [[kmu]] is one `SimObject` that ticks once per cycle while a launch is running. It has no queue of CTAs and no knowledge of core state: it only knows, per core, a count of CTAs it has sent that the core has not yet admitted. The whole decision is a short loop.',
+      intro: 'The [[kmu]] is one `SimObject` that ticks once per cycle while a launch is running. It has no queue of CTAs and no knowledge of core state: it only knows, per core, a count of CTAs it has sent and whose credit has not yet come back. (The comment at {{sim/simx/kmu/kmu.h:117|inflight_}} words it more loosely, as sent but not yet admitted.) The whole decision is a short loop.',
     },
     VX.richBlock([
       '1. **Collect credits.** Every credit message that arrived is popped and `inflight_[core]` goes down by one ({{sim/simx/kmu/kmu.cpp:109-119|credits in}}).',
@@ -422,7 +422,7 @@
     VX.richBlock('The lane is wired in `ProcessorImpl`\'s constructor. Every core gets a `RegSlice` (one entry per tick, a 1-cycle send) in front of its dispatcher, and when `VX_CFG_KMU_LINK_LATENCY` is above 1 a `DelayBuffer` of `L − 1` cycles in front of that. Credits go back through an identical pair. The dispatcher\'s `bus_in` is sized to the credits, so every credited CTA can wait on the core side of the link ({{sim/simx/processor.cpp:92-121|wiring}}, {{sim/simx/cta_dispatcher.cpp:25|bus_in}}).'),
     VX.ui.panel('Link parameters', [link, cred]),
     box, readout,
-    VX.callout({ kind: 'note', title: 'Why the extra latency is a DelayBuffer, not a longer RegSlice', body: 'A `RegSlice` forwards at most one entry per tick and keeps a credit count equal to the downstream capacity ({{sim/simx/regslice.h:58-68|on_tick}}, {{sim/simx/regslice.h:81|credits}}); a `DelayBuffer` stores each packet\'s arrival cycle and releases it `latency − 1` cycles later, one per cycle ({{sim/simx/delay_buffer.h:57-63|on_tick}}). Per the study\'s notes on commit `532d749`, a multi-cycle `RegSlice` hung the launch (this page did not reproduce that), which is why the extra cycles are a separate `DelayBuffer` in front of a 1-cycle slice.' }),
+    VX.callout({ kind: 'note', title: 'Why the extra latency is a DelayBuffer, not a longer RegSlice', body: 'A `RegSlice` forwards at most one entry per tick and keeps a credit count equal to the downstream capacity ({{sim/simx/regslice.h:58-68|on_tick}}, {{sim/simx/regslice.h:81|credits}}); a `DelayBuffer` stores each packet\'s arrival cycle and releases it `latency − 1` cycles later, one per cycle ({{sim/simx/delay_buffer.h:57-63|on_tick}}). The `532d749` commit message says: "The extra latency is a DelayBuffer on the uncore side of each 1-cycle RegSlice, the way the L2 link is built; a RegSlice with a multi-cycle delay hung the launch." (Quoted from the foundation owner\'s reading; this page did not reproduce the hang and claims no mechanism.) The code-side rationale is the comment at {{sim/simx/processor.cpp:84-88|lane and credit wiring}}.' }),
     VX.callout({ kind: 'rtl', body: 'RTL has the same KMU job in `VX_kmu.sv` ({{hw/rtl/VX_kmu.sv:16|module}}, with `start` and `busy` ports) but spreads the launch bus over a tree of `VX_kmu_bus_arb` routers: device level ({{hw/rtl/Vortex.sv:275|1 → clusters}}), cluster ({{hw/rtl/VX_cluster.sv:149|1 → sockets}}) and socket ({{hw/rtl/VX_socket.sv:78|1 → cores}}). SimX skips the tree and gives each core a direct lane.' }),
     VX.callout({ kind: 'chiplet', title: 'Where the coordinator lives', body: 'In this study the `Kmu` object is the coordinator chiplet and each per-core lane plus its credit return is the control link. `VX_CFG_KMU_LINK_LATENCY` and `VX_CFG_KMU_LAUNCH_CREDITS` ({{VX_config.toml:377-381}}) came with commit `532d749`. Decision D2 would add a dispatch policy in the target-selection loop above ({{sim/simx/kmu/kmu.cpp:134-149|steering}}).' }));
   }
@@ -451,8 +451,7 @@
         return h('div', { class: ['launch-box', used ? 'launch-box--run' : 'launch-box--off'] }, 'warp ' + i, h('small', null, used ? 'CTA ' + cta : 'idle'));
       });
       const n = dv.launchCycles;
-      const tl = [h('div', { class: 'launch-box launch-box--ctl' }, 'a', h('small', null, 'admit, pop, credit'))];
-      tl.push(h('div', { class: 'launch-box launch-box--ctl' }, 'a', h('small', null, 'init wait' + (dv.fetch > 1 ? '*' : ''))));
+      const tl = [h('div', { class: 'launch-box launch-box--ctl' }, 'a', h('small', null, 'admit, pop, credit' + (dv.fetch > 1 ? '*' : '')))];
       for (let k = 0; k < Math.min(n, 8); k++) tl.push(h('div', { class: 'launch-box launch-box--run' }, 'a+' + (k + 1), h('small', null, dv.fetch > 1 ? `warps ${k * dv.fetch}-${Math.min(w, (k + 1) * dv.fetch) - 1}` : 'warp ' + k)));
       if (n > 8) tl.push(h('div', { class: 'launch-box launch-box--off' }, '…', h('small', null, `${n - 8} more`)));
       tl.push(h('div', { class: 'launch-box launch-box--ctl' }, 'a+' + (n + 1), h('small', null, 'cleanup')));
@@ -472,7 +471,7 @@
         h('div', { class: 'launch-strip' }, warpBoxes),
         h('div', { class: 'small muted' }, 'One CTA through the dispatcher, relative to its admission cycle a'),
         h('div', { class: 'launch-strip' }, tl),
-        dv.fetch > 1 ? h('div', { class: 'small muted' }, '* The first CTA after a reset waits FETCH_WIDTH extra cycles while the per-lane thread-index window is rebuilt.') : null);
+        dv.fetch > 1 ? h('div', { class: 'small muted' }, '* A CTA whose warp_step or block_dim differ from the shape the dispatcher last cached waits FETCH_WIDTH extra cycles while the per-lane thread-index window is rebuilt. The cache is zeroed at construction, not at reset, so this is the first CTA of the first launch with a new shape.') : null);
     }
     upd();
 
@@ -484,7 +483,7 @@
       '- **Admit** only if the next slot in the ring is empty. Slots are claimed round-robin from `tail_slot_`; a busy tail slot blocks admission even when a later slot is free ({{sim/simx/cta_dispatcher.cpp:149-176|slot test}}). The first CTA of a [[cta-cluster]] needs K consecutive free slots.',
       '- **Pop and credit.** Admission pops `bus_in` and sends one credit in the same step ({{sim/simx/cta_dispatcher.cpp:190-193|pop + credit}}). The CTA may still wait for warp slots after that.',
       '- **No admission** on a cycle when a warp retirement lands, because the slot table is being written ({{sim/simx/cta_dispatcher.cpp:133|retire_write}}).',
-      '- **Launch warps.** After one wait cycle it starts up to one warp per lane per cycle into free warp slots ({{sim/simx/cta_dispatcher.cpp:234-267|launch loop}}). `step()` reads the active set as it was at the end of the previous cycle ({{sim/simx/scheduler.cpp:253|active view}}), and `Core::tick` runs commit and issue before `schedule()` ({{sim/simx/core.cpp:473|tick order}}), so a warp that exits on cycle f is free from f + 1 (derived from that order).',
+      '- **Launch warps.** From the cycle after admission it starts up to one warp per lane per cycle into free warp slots ({{sim/simx/cta_dispatcher.cpp:234-267|launch loop}}). `step()` reads the active set as it was at the end of the previous cycle ({{sim/simx/scheduler.cpp:253|active view}}), and `Core::tick` runs commit and issue before `schedule()` ({{sim/simx/core.cpp:473|tick order}}), so a warp that exits on cycle f is free from f + 1 (derived from that order).',
       '- **Free the slot** when every warp of the CTA has retired; each retirement lands 3 cycles after the warp exits ({{sim/simx/cta_dispatcher.cpp:272-279|warp_done}}). Only the LMEM slot count and the warp count limit how many CTAs are resident. The dispatcher admits one CTA at a time, so a CTA that is waiting for warp slots also blocks the next admission.',
     ].join('\n')),
     code({ title: 'Admission: pop the launch buffer, return the credit', ref: 'sim/simx/cta_dispatcher.cpp:188', start: 188, lang: 'cpp', highlight: [191, 193], code:
@@ -496,7 +495,7 @@
     credit_out.send(1, 0);` }),
     VX.ui.panel('Admission capacity calculator', [nw, wpc, lm], out),
     VX.callout({ kind: 'note', title: 'The CTA id a kernel sees is a slot number', body: 'The dispatcher hands each warp `cta_id = cur_slot_`, the LMEM slot, not the KMU\'s running `cta_id` ({{sim/simx/cta_dispatcher.cpp:306|cta_id = slot}}). `get_local_group_id()` in `vx_spawn2.h` reads it back and uses it as the barrier id; `blockIdx` comes from the separate `block_idx` fields ({{sw/kernel/include/vx_spawn2.h:121-124|CTA_ID read}}).' }),
-    VX.callout({ kind: 'note', title: 'A stale comment in the header', body: '`cta_dispatcher.h` still says stock Vortex had `bus_in` capacity 1 with the second credited CTA waiting in the lane slice ({{sim/simx/cta_dispatcher.h:48-52|comment}}). The constructor now sizes `bus_in` to `Kmu::LAUNCH_CREDITS` ({{sim/simx/cta_dispatcher.cpp:25|bus_in(this, LAUNCH_CREDITS)}}), so both credited CTAs wait on the core side, which is how the check-in describes the change ({{project/docs/checkin.md|checkin §2}}).' }),
+    VX.callout({ kind: 'note', title: 'A stale comment in the dispatcher', body: 'The comment at {{sim/simx/cta_dispatcher.cpp:129-131|step() comment}} still says the launch-lane endpoint "holds the one CTA committed to this core". Since `532d749` `bus_in` is sized to `Kmu::LAUNCH_CREDITS` ({{sim/simx/cta_dispatcher.cpp:25|bus_in(this, LAUNCH_CREDITS)}}) and the header comment says so ({{sim/simx/cta_dispatcher.h:48-52|header}}), so it can hold that many CTAs, and both credited CTAs wait on the core side.' }),
     VX.callout({ kind: 'chiplet', body: 'Decision D6 asks whether a CTA should fill a core. With whole-core CTAs only one runs per core, so any gap in delivery idles the core. With one-warp CTAs up to four share a core. The slot logic above is what bounds that number, which is why the calculator and the simulator below both expose warps per CTA.' }));
   }
 
@@ -715,7 +714,7 @@
       const feed = (2 * L) / Cr;
       const items = [];
       items.push(`A credit is out for at least 2L = ${2 * L} cycles, so with ${Cr} credit${Cr > 1 ? 's' : ''} a core can be fed at most one CTA per **${feed.toFixed(1)}** cycles. With L = 1 the same cores take a CTA about every **${service}** cycles (median gap between admissions on a core). ${feed > service && L > 1 ? 'The link, not the cores, sets the pace: expect idle cores.' : 'The feed interval is shorter than the service interval, so the link is hidden behind the cores\' own work.'}`);
-      if (r.blockedCycles > 0) items.push(`The KMU had CTAs left but no ready lane on **${fmt(r.blockedCycles)}** cycles. In this model a lane is not ready only when its core already holds ${Cr} unadmitted CTAs${cfg.clusterSize > 1 ? ', or when a locked cluster\'s core does' : ''}.`);
+      if (r.blockedCycles > 0) items.push(`The KMU had CTAs left but no ready lane on **${fmt(r.blockedCycles)}** cycles. A lane is not ready only when ${Cr} CTAs sent to that core have not had their credit come back${cfg.clusterSize > 1 ? ' (for a locked cluster, only the locked core\'s lane counts)' : ''}. A credit stays out until ${L} cycle${L > 1 ? 's' : ''} after the core admits the CTA, so ${L > 1 ? 'the core can hold fewer than that many unadmitted CTAs, even none, while its lane is blocked' : 'the lane unblocks one cycle after admission'}.`);
       else items.push('The KMU found a ready lane on every cycle until the grid ran out: the credits never ran out.');
       if (r.slotBlocked > 0) items.push(`Dispatchers held a CTA back for a busy LMEM slot on ${fmt(r.slotBlocked)} core-cycles${r.dv.usable < cfg.numWarps ? ` (only ${r.dv.usable} usable LMEM slots)` : ''}.`);
       const startIdle = r.cores.reduce((a, c) => a + c.startIdle, 0), tailIdle = r.cores.reduce((a, c) => a + c.tailIdle, 0);
@@ -843,7 +842,7 @@
       put(result, h('div', { class: ['launch-result', exit ? 'launch-result--exit' : 'launch-result--loop'] },
         exit ? 'done = (!any_running) && idle()  →  true: run() leaves the loop and prints the LAUNCH line.'
           : `done = false: run() ticks again. Held by: ${[clusterBusy ? 'cluster->running()' : null, notIdle ? 'SimPlatform::idle() == false' : null].filter(Boolean).join(' and ')}.`));
-      put(why, state.kmu ? VX.rich('The KMU toggle changes nothing: `run()` never reads `Kmu::running()` ({{sim/simx/processor.cpp:358-367|the poll}}). That is safe because of an invariant the code relies on without checking: while the KMU has a CTA left, either it sends this cycle, which puts a packet in flight, or every lane is at its credit limit, which means some CTA is in a lane, in a dispatcher or has its credit still on the link. (Derived from reading the code.)') : '');
+      put(why, state.kmu ? VX.rich('The KMU toggle changes nothing: `run()` never reads `Kmu::running()` ({{sim/simx/processor.cpp:358-367|the poll}}). That is safe because of an invariant the code relies on without checking: while the KMU has a CTA left, either it sends this cycle, which puts a packet in flight, or every lane the KMU may use is at its credit limit (with a cluster lock held, only the locked core\'s lane), which means some CTA is in a lane, in a dispatcher or has its credit still on the link. (Derived from reading the code.)') : '');
     }
     upd();
     const preset = (label, on) => VX.ui.button({ label, onClick: () => { boxes.forEach((b) => { b.t.set(on.includes(b.id)); state[b.id] = on.includes(b.id); }); upd(); } });

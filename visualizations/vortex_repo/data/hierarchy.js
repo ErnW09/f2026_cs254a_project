@@ -15,7 +15,7 @@
    - object names are the snprintf formats in the constructors:
      cluster%d (processor.cpp:67), %s-socket%d (cluster.cpp:62), %s-core%d (socket.cpp:328),
      %s-l2cache (cluster.cpp:80), %s-icache / %s-dcache (socket.cpp:59, :90), l3cache (processor.cpp:128),
-     dram (processor.cpp:60), kmu (processor.cpp:51), gbar (processor.cpp:72). The index in a name is local to its
+     dram (processor.cpp:60), kmu (processor.cpp:52), gbar (processor.cpp:72). The index in a name is local to its
      parent, the id inside the object (Cluster::id, Socket::id, Core::id) is global.
    - GbarUnit exists only when NUM_CLUSTERS > 1                                      sim/simx/processor.cpp:71
    - a disabled L1/L2/L3 is still created, as a bypass: Cache::Config.bypass = !ENABLED
@@ -33,8 +33,12 @@
    - clog2 is the ceiling log2 of the generated header; up(x) is x if x != 0 else 1 (ci/gen_config.py)
 
    Modelling simplifications (stated on the page too)
-   - VM, graphics and the other VX_CFG_EXT_* units are off: their extra L2/L3 client slots (PTW, CP) are not counted
-     in L2_NUM_REQS / L3_NUM_REQS.
+   - VM and the graphics/other VX_CFG_EXT_* units are off by default (VX_CFG_VM_ENABLE = false, toml:22), so the
+     walker's PTE-fetch client slot (constants.h:114-125) is not counted.
+   - The command processor's DMA client slot IS counted: VX_CFG_CP_LLC_CLIENT defaults to 1 (toml:252-253), so the L3 gets one
+     extra core-request input when L3 is on, and the L2 when it is the LLC of a single cluster (constants.h:134-142,
+     processor.cpp:207-216). It adds an input (L2_CACHE_REQS / L3_CACHE_REQS) but does not size the banks, which
+     use L2_NUM_REQS / L3_NUM_REQS (toml:349,369; constants.h:131-133).
    - XLEN, PLATFORM_MEMORY_NUM_BANKS and the lane counts only matter through the cache banking formulas; XLEN and
      the memory bank count are inputs, lane counts follow SIMD_WIDTH = NUM_THREADS unless a profile pins them.
    - A profile is applied the way configure applies it: the profile's values over the toml defaults. Only the knobs
@@ -126,6 +130,10 @@
     d.l2Banks = P('L2_NUM_BANKS', pow2(clog2(Math.min(d.l2Reqs, 16))));    // toml:349
     d.l2Ports = cfg.l2 ? Math.min(d.l2Banks, cfg.membanks) : Math.min(d.l2Reqs, cfg.membanks); // toml:353
     d.l3Reqs = cfg.clusters * d.l2Ports;                                   // constants.h:128
+    d.cpOnL2 = (cfg.clusters === 1 && cfg.l2 && !cfg.l3) ? 1 : 0;          // constants.h:134-137 (CP_LLC_CLIENT = 1, toml:252)
+    d.cpOnL3 = cfg.l3 ? 1 : 0;                                             // constants.h:138
+    d.l2Inputs = d.l2Reqs + d.cpOnL2;                                      // L2_CACHE_REQS, constants.h:141
+    d.l3Inputs = d.l3Reqs + d.cpOnL3;                                      // L3_CACHE_REQS, constants.h:142
     d.l3Banks = P('L3_NUM_BANKS', pow2(clog2(Math.min(d.l3Reqs, 16))));    // toml:369
     d.l3Ports = cfg.l3 ? Math.min(d.l3Banks, cfg.membanks) : Math.min(d.l3Reqs, cfg.membanks); // toml:370
     d.lmemBanks = P('LMEM_NUM_BANKS', d.lanes);                            // toml:391
@@ -217,10 +225,14 @@
       note: 'DCACHE_CHANNELS = up(LSU_LANES × XLEN/8 / DCACHE_WORD_SIZE).' },
     { g: 'cache', id: 'dBanks', label: 'DCACHE_NUM_BANKS', expr: 'pow(2, clog2(min(DCACHE_NUM_REQS, 16)))', refs: ['VX_config.toml:315'], pin: 'DCACHE_NUM_BANKS', val: (d) => d.dBanks },
     { g: 'cache', id: 'l1Ports', label: 'L1_MEM_PORTS (per socket)', expr: 'min(DCACHE_NUM_BANKS, PLATFORM_MEMORY_NUM_BANKS)', refs: ['VX_config.toml:328'], val: (d) => d.l1Ports },
-    { g: 'cache', id: 'l2Reqs', label: 'L2 requesters', expr: 'NUM_SOCKETS × L1_MEM_PORTS', refs: ['sim/simx/constants.h:113', 'sim/simx/constants.h:127'], val: (d) => d.l2Reqs },
+    { g: 'cache', id: 'l2Reqs', label: 'L2 demand requesters', expr: 'NUM_SOCKETS × L1_MEM_PORTS', refs: ['sim/simx/constants.h:113', 'sim/simx/constants.h:127'], val: (d) => d.l2Reqs },
+    { g: 'cache', id: 'l2In', label: 'L2 core-request inputs', expr: 'L2_NUM_REQS + CP_ON_L2', refs: ['sim/simx/constants.h:141', 'sim/simx/constants.h:134'], val: (d) => d.l2Inputs,
+      note: 'Adds the command processor\'s DMA slot when the L2 is the LLC of a single cluster. It does not size the banks.' },
     { g: 'cache', id: 'l2Banks', label: 'L2_NUM_BANKS', expr: 'pow(2, clog2(min(L2_NUM_REQS, 16)))', refs: ['VX_config.toml:349'], pin: 'L2_NUM_BANKS', val: (d) => d.l2Banks },
     { g: 'cache', id: 'l2Ports', label: 'L2_MEM_PORTS (per cluster)', expr: 'min(L2_NUM_BANKS, PLATFORM_MEMORY_NUM_BANKS) if L2 on, else min(L2_NUM_REQS, …)', refs: ['VX_config.toml:353'], val: (d) => d.l2Ports },
-    { g: 'cache', id: 'l3Reqs', label: 'L3 requesters', expr: 'NUM_CLUSTERS × L2_MEM_PORTS', refs: ['sim/simx/constants.h:128'], val: (d) => d.l3Reqs },
+    { g: 'cache', id: 'l3Reqs', label: 'L3 demand requesters', expr: 'NUM_CLUSTERS × L2_MEM_PORTS', refs: ['sim/simx/constants.h:128'], val: (d) => d.l3Reqs },
+    { g: 'cache', id: 'l3In', label: 'L3 core-request inputs', expr: 'L3_NUM_REQS + CP_ON_L3', refs: ['sim/simx/constants.h:142', 'sim/simx/constants.h:138'], val: (d) => d.l3Inputs,
+      note: 'Adds the command processor\'s DMA slot whenever the L3 is on (`VX_CFG_CP_LLC_CLIENT` = 1, {{VX_config.toml:252}}). It does not size the banks.' },
     { g: 'cache', id: 'l3Banks', label: 'L3_NUM_BANKS', expr: 'pow(2, clog2(min(L3_NUM_REQS, 16)))', refs: ['VX_config.toml:369'], pin: 'L3_NUM_BANKS', val: (d) => d.l3Banks },
     { g: 'cache', id: 'l3Ports', label: 'L3_MEM_PORTS = DRAM ports', expr: 'min(L3_NUM_BANKS, PLATFORM_MEMORY_NUM_BANKS) if L3 on, else min(L3_NUM_REQS, …)', refs: ['VX_config.toml:370', 'sim/simx/processor.cpp:60'], val: (d) => d.l3Ports },
 
@@ -235,7 +247,7 @@
   // ---------- "what lives at each level" ----------
   const LEVELS = [
     { level: 'Processor', layer: 'compute', cls: '`ProcessorImpl` {{sim/simx/processor_impl.h:26}}',
-      owns: '`Kmu` `kmu`, the clusters, `GbarUnit` `gbar` (more than one cluster), the L3 `Cache` `l3cache`, the `Memory` `dram`, and the per-core launch-bus slices {{sim/simx/processor.cpp:42-122}}',
+      owns: '`Kmu` `kmu`, the clusters, `GbarUnit` `gbar` (more than one cluster), the L3 `Cache` `l3cache`, the `Memory` `dram`, and the per-core launch-bus slices {{sim/simx/processor.cpp:42-122}} {{sim/simx/processor.cpp:128|l3cache}}',
       shared: 'Everything below it: one KMU, one L3, one DRAM model, one global-barrier unit',
       knobs: '`NUM_CLUSTERS`, `L3_*`, `PLATFORM_MEMORY_*`, `KMU_LINK_LATENCY`, `KMU_LAUNCH_CREDITS`',
       rtl: 'hw/rtl/Vortex.sv:16',
@@ -253,7 +265,7 @@
       rtl: 'hw/rtl/VX_socket.sv:16',
       count: (cfg, d) => (cfg.clusters * d.NS) + ' sockets, ' + d.nI + ' I$ + ' + d.nD + ' D$ each' },
     { level: 'Core', layer: 'compute', cls: '`Core` {{sim/simx/core.h:38}}',
-      owns: '`Scheduler` (warp state, CTA dispatcher, barrier unit), decoder, scoreboard, per-warp sequencers and ibuffers, operand collectors, functional units, LSU, coalescers, and local memory {{sim/simx/core.cpp:131-215}}',
+      owns: '`Scheduler` (warp state, CTA dispatcher, barrier unit), decoder, scoreboard, per-warp sequencers and ibuffers, operand collectors, functional units, LSU, coalescers, and local memory {{sim/simx/core.cpp:131-215}} {{sim/simx/core.cpp:324-339|ALU/FPU/SFU}}',
       shared: 'Nothing below it. Private local memory, register files and warp state; it shares the socket\'s L1s and the socket memory port',
       knobs: '`NUM_WARPS`, `NUM_THREADS`, `ISSUE_WIDTH`, `FETCH_WIDTH`, `*_LANES`, `LMEM_*`, `IBUF_SIZE`',
       rtl: 'hw/rtl/core/VX_core.sv:20',
@@ -398,7 +410,7 @@
           cls: '`ProcessorImpl` {{sim/simx/processor_impl.h:26}}, constructor {{sim/simx/processor.cpp:42}}',
           blurb: 'The top of the tree. The host-facing `Processor` wraps one `ProcessorImpl` ({{sim/simx/processor.cpp:612-614}}). Everything else in the picture is created inside its constructor.',
           fields: [
-            { k: 'Owns', v: ['`Kmu` named `kmu` {{sim/simx/processor.cpp:51}}', '`Memory` named `dram` {{sim/simx/processor.cpp:60}}',
+            { k: 'Owns', v: ['`Kmu` named `kmu` {{sim/simx/processor.cpp:52}}', '`Memory` named `dram` {{sim/simx/processor.cpp:60}}',
               cfg.clusters + ' × `Cluster`, named `cluster0` … `cluster' + (cfg.clusters - 1) + '` {{sim/simx/processor.cpp:66-68}}',
               d.hasGbar ? '`GbarUnit` named `gbar` {{sim/simx/processor.cpp:72}}' : 'No `GbarUnit`: it is created only when `NUM_CLUSTERS` > 1 {{sim/simx/processor.cpp:71}}',
               '`Cache` named `l3cache` {{sim/simx/processor.cpp:128}}', d.total + ' launch lanes and credit returns {{sim/simx/processor.cpp:92-122}}'] },
@@ -410,7 +422,7 @@
       case 'kmu':
         return {
           title: 'Kernel management unit', name: 'kmu', layer: 'control',
-          cls: '`Kmu` {{sim/simx/kmu/kmu.h:43}}, created as `Kmu::Create("kmu", total_cores)` {{sim/simx/processor.cpp:51}}',
+          cls: '`Kmu` {{sim/simx/kmu/kmu.h:43}}, created as `Kmu::Create("kmu", total_cores)` {{sim/simx/processor.cpp:52}}, sized by {{sim/simx/processor.cpp:51|total_cores}}',
           blurb: 'One KMU for the whole device. It walks the grid and hands one CTA per cycle to a core whose launch lane is ready. Here it matters for the hierarchy because it owns one lane per core, indexed by global core id.',
           fields: [
             { k: 'Owns', v: ['`bus_out`: ' + d.total + ' launch lanes, one per core {{sim/simx/kmu/kmu.h:48}}', '`credit_in`: ' + d.total + ' credit returns {{sim/simx/kmu/kmu.h:53}}',
@@ -443,7 +455,7 @@
           blurb: cfg.l3 ? 'Enabled: the last-level cache for every cluster. It is shared by all clusters and is where cross-cluster stores become visible.'
             : 'Disabled, but still created: `Config.bypass` is `!VX_CFG_L3_ENABLED` ({{sim/simx/processor.cpp:129}}), so it acts as a transparent arbiter and the L2 (or L1) is the last level ({{sim/simx/processor.cpp:124-125}}).',
           fields: [
-            { k: 'Owns', v: ['`core_req_in[' + d.l3Reqs + ']`: one per cluster memory port ({{sim/simx/processor.cpp:179}}), plus one for the CP when it is on this level {{sim/simx/constants.h:142}}', '`mem_req_out[' + d.l3Ports + ']` to the DRAM model'] },
+            { k: 'Owns', v: ['`core_req_in[' + d.l3Inputs + ']`: ' + d.l3Reqs + ' cluster memory ports ({{sim/simx/processor.cpp:179}})' + (d.cpOnL3 ? ' plus one command-processor DMA slot ({{sim/simx/constants.h:142}}, {{sim/simx/processor.cpp:207-216}})' : '') + ' {{sim/simx/constants.h:128}}', '`mem_req_out[' + d.l3Ports + ']` to the DRAM model'] },
             { k: 'Shared with', v: 'All ' + cfg.clusters + ' cluster' + (cfg.clusters > 1 ? 's' : '') + '.' },
             { k: 'Sized by', v: '`L3_ENABLE` {{VX_config.toml:17}}; `L3_SIZE` {{VX_config.toml:356}} (2 MB default); `L3_NUM_BANKS` = ' + d.l3Banks + pinNote('L3_NUM_BANKS') + ' {{VX_config.toml:369}}; `L3_MEM_PORTS` = ' + d.l3Ports + ' {{VX_config.toml:370}}.' },
           ],
@@ -484,7 +496,7 @@
           blurb: cfg.l2 ? 'Enabled: one L2 per cluster, shared by its sockets.'
             : 'Disabled, but still created: `Config.bypass` is `!VX_CFG_L2_ENABLE` ({{sim/simx/cluster.cpp:87}}), so it forwards the upstream granule unchanged ({{docs/designs/cache_subsystem.md:71-74}}).',
           fields: [
-            { k: 'Owns', v: ['`core_req_in[' + d.l2Reqs + ']`: one per socket memory port {{sim/simx/cluster.cpp:190-196}}', '`mem_req_out[' + d.l2Ports + ']` up to the L3 {{sim/simx/cluster.cpp:120-123}}'] },
+            { k: 'Owns', v: ['`core_req_in[' + d.l2Inputs + ']`: ' + d.l2Reqs + ' socket memory ports {{sim/simx/cluster.cpp:190-196}}' + (d.cpOnL2 ? ' plus one command-processor DMA slot ({{sim/simx/constants.h:141}}, {{sim/simx/processor.cpp:210-212}})' : ''), '`mem_req_out[' + d.l2Ports + ']` up to the L3 {{sim/simx/cluster.cpp:120-123}}'] },
             { k: 'Shared with', v: 'The ' + d.NS + ' socket' + (d.NS > 1 ? 's' : '') + ' of ' + names.cluster(c) + '.' },
             { k: 'Sized by', v: '`L2_ENABLE` {{VX_config.toml:16}}; `L2_SIZE` {{VX_config.toml:331}} (1 MB default); `L2_NUM_BANKS` = ' + d.l2Banks + pinNote('L2_NUM_BANKS') + ' {{VX_config.toml:349}}; `L2_LINK_LATENCY` = ' + cfg.l2link + ' {{VX_config.toml:344}}.' },
             { k: 'Is it the LLC?', v: (cfg.l2 && !cfg.l3) ? 'Yes: `is_llc` = L2 on and L3 off {{sim/simx/cluster.cpp:102}}.' : 'No' + (cfg.l3 ? ': the L3 is.' : ': it is off.') },
@@ -557,7 +569,7 @@
 
   // ---------- chiplet mapping (overlay) ----------
   const CHIPLET_ROWS = [
-    { idea: '[[coordinator]]', box: 'KMU box (top left)', simx: 'The single `Kmu` named `kmu`', where: '{{sim/simx/processor.cpp:51}}' },
+    { idea: '[[coordinator]]', box: 'KMU box (top left)', simx: 'The single `Kmu` named `kmu`', where: '{{sim/simx/processor.cpp:52}}' },
     { idea: '[[compute-chiplet]]', box: 'Cluster boxes', simx: 'One `Cluster`: sockets, L1s, one L2', where: '{{sim/simx/processor.cpp:66-68}}' },
     { idea: '[[control-link]]', box: 'Dashed edge from the KMU', simx: 'One `kmu-lane` + `kmu-credit` pair per core, with `DelayBuffer`s when the latency is above 1', where: '{{sim/simx/processor.cpp:92-122}}' },
     { idea: '[[data-link]]', box: 'Edge from each cluster to the L3', simx: 'The cluster memory ports bound straight to the L3, no delay and no bandwidth limit', where: '{{sim/simx/processor.cpp:176-182}}' },

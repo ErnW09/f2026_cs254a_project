@@ -199,7 +199,7 @@
     slots.forEach((sl) => (sl.stack ? drawStack(sl.x, sl.w) : drawCluster(sl.x, sl.w, sl.c)));
 
     // L3 and DRAM
-    N_({ id: 'l3', x: 300, y: y3, w: 300, h: 52, tag: cfg.l3 ? 'L3 · shared · ' + d.l3Banks + ' banks' : 'L3 pass-through', label: 'l3cache', sub: d.l3Reqs + ' requesters → ' + d.l3Ports + ' mem ports',
+    N_({ id: 'l3', x: 300, y: y3, w: 300, h: 52, tag: cfg.l3 ? 'L3 · shared · ' + d.l3Banks + ' banks' : 'L3 pass-through', label: 'l3cache', sub: d.l3Inputs + ' inputs → ' + d.l3Ports + ' mem ports',
       layer: 'memory', cls: cfg.l3 ? null : 'hier-bypass', chiplet: { role: 'base-die', text: 'base die' }, onClick: pick({ kind: 'l3' }) });
     N_({ id: 'dram', x: 680, y: y3, w: 300, h: 52, tag: 'memory model', label: 'dram', sub: d.l3Ports + ' port' + (d.l3Ports > 1 ? 's' : '') + ' (Memory)', layer: 'memory',
       chiplet: { role: 'base-die' }, onClick: pick({ kind: 'dram' }) });
@@ -526,7 +526,7 @@
           columns: [
             { key: 'b', label: 'Build', render: (r) => h('strong', null, r.C + ' × ' + r.per) },
             { key: 'l2', label: 'L2 per cluster', num: true, render: (r) => (r.l2 >= 1024 ? (r.l2 / 1024) + ' MB' : r.l2 + ' KB') },
-            { key: 'l2r', label: 'L2 requesters', num: true, render: (r) => r.ok ? r.d.l2Reqs : 'n/a' },
+            { key: 'l2r', label: 'L2 inputs', num: true, render: (r) => r.ok ? r.d.l2Inputs : 'n/a' },
             { key: 'l2b', label: 'L2 banks', num: true, render: (r) => r.ok ? r.d.l2Banks : 'n/a' },
             { key: 'l3b', label: 'L3 banks', num: true, render: (r) => r.ok ? r.d.l3Banks : 'n/a' },
             { key: 'lanes', label: 'KMU lanes', num: true, render: (r) => r.ok ? r.d.total : 'n/a' },
@@ -598,7 +598,7 @@
           h('h3', null, 'Core slicing'), rowTable('core'),
           h('h3', null, 'Caches and memory ports'), rowTable('cache'),
           h('h3', null, 'Link buffers (objects created)'), rowTable('links'),
-          VX.callout({ kind: 'note', body: 'Not modelled: virtual memory and the graphics, texture and ray-tracing units add client slots to the L2 and L3 and extra cache objects. They are off by default, so the counts above are for the default extension set. Only the knobs on this page are loaded from a profile; the rest are listed as ignored.' })),
+          VX.callout({ kind: 'note', body: 'Not modelled: virtual memory (`VM_ENABLE` is false by default) adds a page-walker client slot to the L2 or L3, and the graphics, texture and ray-tracing units add more slots and cache objects. The command processor\'s DMA slot is counted, because `CP_LLC_CLIENT` is 1 by default. Only the knobs on this page are loaded from a profile; the rest are listed as ignored.' })),
 
         VX.section({ id: 'ids', title: 'Global ids and object names',
           intro: 'The id inside an object is **global**; the number in its name is **local to its parent**. `cluster1-socket0-core0` can be core id 12 and `Socket::id()` 4. The KMU lanes follow the global core ids, so lane `i` drives the core whose id is `i`.' },

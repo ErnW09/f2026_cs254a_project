@@ -60,6 +60,7 @@ From this directory:
 
 ```bash
 python3 tools/check_refs.py --show        # every code chip: file exists, line in range, prints the cited line
+bash tools/syntax_check.sh                # node --check on every script (a parse error silently drops a page)
 bash tools/selftest.sh                    # renders every page in headless Chrome; fails on errors / unknown terms
 python3 tools/extract_config.py           # regenerate the knob browser after VX_config.toml changes
 bash tools/screenshot.sh launch /tmp/launch.png "theme=dark&overlay=1" 1440 2400

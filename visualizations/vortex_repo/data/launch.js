@@ -47,13 +47,19 @@
    D4  A warp's retirement lands 3 cycles after the warp exits and decrements its slot's counter; the
        slot is free when all of the CTA's warps have landed. No CTA is admitted on a cycle in which a
        retirement lands. {{sim/simx/cta_dispatcher.cpp:112-121}} {{sim/simx/cta_dispatcher.cpp:133}} {{sim/simx/cta_dispatcher.cpp:272-279}}
-   D5  After admission the dispatcher waits init_wait_ = 1 cycle (plus FETCH_WIDTH more for the first CTA,
-       when FETCH_WIDTH > 1 and the block shape changed), then launches up to one warp per launch lane
+   D5  In the step() call that admits, init_wait_ is set to 1 and decremented back to 0 at once (that call
+       launches no warp), so the first warp launches on the next cycle, a + 1. When FETCH_WIDTH > 1 and the
+       CTA's warp_step/block_dim differ from the dispatcher's cached shape, init_wait_ also gets FETCH_WIDTH
+       more cycles. Then it launches up to one warp per launch lane
        per cycle into free warp slots (lane = wid % FETCH_WIDTH). A warp slot is free once its previous warp
        has exited. After the last warp it spends one cleanup cycle, so consecutive admissions on one core
        are at least ceil(warps / FETCH_WIDTH) + 2 cycles apart. {{sim/simx/cta_dispatcher.cpp:209-270}}
-       FETCH_WIDTH = ISSUE_WIDTH = 2^clog2(ceil(NUM_WARPS / 16)) {{VX_config.toml:67-71}}
-   D6  A warp activated by step() at cycle s is schedulable from s + 1. {{sim/simx/scheduler.cpp:162-166}}
+       FETCH_WIDTH = ISSUE_WIDTH & -ISSUE_WIDTH = ISSUE_WIDTH = 2^clog2(up(floor(NUM_WARPS / 16))),
+       with up(x) = x if x != 0 else 1 (the generator uses floor division) {{VX_config.toml:67-71}} {{ci/gen_config.py:717-724}}
+   D6  A warp picked by step() at cycle s is activated by schedule_begin at s + 1, where it is also stalled for
+       that cycle; it is first schedulable at s + 2. {{sim/simx/scheduler.cpp:162-166}} {{sim/simx/scheduler.cpp:252}}
+       The engine's "active window" (s + 1 up to the exit cycle) measures how long the warp counts as active
+       and holds its warp slot; it does not claim the warp issues from s + 1.
    E1  Launch end: after each tick, run() stops when no core is running AND the platform has no
        undelivered packet (SimPlatform::idle()). wall_cycles = cycles at exit minus cycles at start.
        {{sim/simx/processor.cpp:358-394}} A core is "running" while it has an active warp, a CTA being
@@ -65,10 +71,12 @@
 
    N1  Why the "transport not full" term of K2 never fires here: the KMU sends at most one request per
        cycle per lane and a request leaves the lane's first stage within max(L-2, 0) + 1 cycles, so at most
-       L-1 requests ever sit in a DelayBuffer's In channel, whose capacity is 2^ceil(log2(L-1)) + 2.
+       L-1 requests ever sit in a DelayBuffer's In channel, whose capacity is size_for(L-1) =
+       (L-1 > 1 ? 2^ceil(log2(L-1)) : 0) + 2 (so 2 for L = 2).
        {{sim/simx/delay_buffer.h:48-50}} With L = 1 the first stage is a RegSlice whose In channel
        holds 0 entries when the KMU ticks. The engine still evaluates the term and counts any violation
-       (result.laneFullEvents), which the self-test asserts is 0.
+       (result.laneFullEvents). It was 0 in a node-side sweep of 1080 configurations; the page's own
+       self-test does not assert it.
 
    ABSTRACTED (not SimX)
    A1  CTA EXECUTION TIME. A CTA's warps do not run instructions. Each warp stays active for exactly R
@@ -81,7 +89,9 @@
        are not modeled; they do not change timing.
    A4  Cluster members that cannot all be co-resident would deadlock a real kernel that rendezvous across
        them (the DXA multicast pattern). Here CTAs never rendezvous, so they just serialize.
-   A5  One launch from a freshly reset device (the dispatcher's cached block shape starts empty).
+   A5  One launch from a freshly built device: the dispatcher's cached warp_step/block_dim shape starts at zero
+       (the constructor zeroes it, on_reset does not {{sim/simx/cta_dispatcher.cpp:73}}), so only each core's first CTA can pay
+       the extra FETCH_WIDTH wait. A later launch with the same shape would not.
    A6  Cores are numbered as the KMU sees them: cluster by cluster. {{sim/simx/processor.cpp:92-95}}
    ======================================================================================================
 */
@@ -116,7 +126,7 @@
   /** Quantities the dispatcher derives from the configuration. */
   D.derive = function (cfg) {
     const NW = cfg.numWarps;
-    const issue = Math.pow(2, clog2(ceilDiv(NW, 16)));
+    const issue = Math.pow(2, clog2(Math.max(1, Math.floor(NW / 16))));   // up(x) = x if x != 0 else 1
     const fetch = issue & -issue;
     const ctaSize = cfg.warpsPerCta;
     const stride = cfg.lmemPerCta === 0 ? 0 : ceilDiv(cfg.lmemPerCta, D.CONST.MEM_BLOCK_SIZE) * D.CONST.MEM_BLOCK_SIZE;
@@ -583,7 +593,7 @@
     },
     {
       title: '`CMD_LAUNCH` starts `ProcessorImpl::run()` on a thread', tag: 'simx', layer: 'control', nodes: ['start'], edges: ['e-dcrw-start'],
-      body: 'The launch command puts the CP\'s launch FSM into `PulseStart`. It calls `vortex_start`, which starts `processor_.run()` with `std::async`. The FSM then waits for the processor to be busy, then for it to stop being busy. `run()` resets the launch state, calls `Kmu::start()` and enters the tick loop. `start()` re-checks that every dimension is non-zero, bumps `ctx_id_`, zeroes the walk counters and wakes the KMU.',
+      body: 'The launch command puts the CP\'s launch FSM into `PulseStart`. It calls `vortex_start`, which starts `processor_.run()` with `std::async`. The FSM then waits for the processor to be busy, then for it to stop being busy. `run()` resets the launch state, calls `Kmu::start()` and enters the tick loop. `start()` bumps `ctx_id_`, and only if `block_size_`, `grid_dim_` and `cluster_dim_` are all non-zero does it zero the walk counters and wake the KMU.',
       refs: ['sim/common/cmd_processor.cpp:404-419|launch FSM', 'sw/runtime/simx/vortex.cpp:210-212|async run', 'sim/simx/processor.cpp:334-337|run() start', 'sim/simx/kmu/kmu.cpp:91-107|Kmu::start'],
     },
     {
@@ -611,7 +621,7 @@
     },
     {
       title: 'Warps are launched, one per lane per cycle', tag: 'dispatcher', layer: 'control', nodes: ['disp', 'sched'], edges: ['e-disp-sched'],
-      body: 'After one wait cycle, `step()` launches up to one warp per launch lane into free warp slots (lane = `wid % FETCH_WIDTH`). Each warp record carries the CTA\'s PC, `entry`, `block_idx`, `lmem_addr`, rank and thread index. The `Scheduler` copies it into the warp\'s CTA CSRs and marks the warp active on the next cycle. Then the dispatcher spends one cleanup cycle before it can admit another CTA.',
+      body: 'The cycle after admission, `step()` launches up to one warp per launch lane into free warp slots (lane = `wid % FETCH_WIDTH`). Each warp record carries the CTA\'s PC, `entry`, `block_idx`, `lmem_addr`, rank and thread index. The `Scheduler` copies it into the warp\'s CTA CSRs and marks the warp active on the next cycle (it is first schedulable a cycle later). Then the dispatcher spends one cleanup cycle before it can admit another CTA.',
       refs: ['sim/simx/cta_dispatcher.cpp:206-209|accept', 'sim/simx/cta_dispatcher.cpp:234-267|warp launch loop', 'sim/simx/scheduler.cpp:111-146|activate_warp', 'sim/simx/scheduler.cpp:162-166|schedule_begin'],
     },
     {
@@ -636,8 +646,8 @@
     },
     {
       title: 'The CP retires the launch and the host unblocks', tag: 'runtime', layer: 'runtime', nodes: ['cpwait', 'hostret'], edges: ['e-ret-cpwait', 'e-cpwait-hostret'],
-      body: 'The async `run()` future becomes ready, so `vortex_busy` goes false. The CP\'s launch FSM returns to `Idle`, the engine retires the command and the sequence number advances. The host\'s poll in `cp_submit_launch` sees it, drains the console ring and returns. Back in the runtime, the worker marks the launch\'s completion event complete, which is what the host\'s `vx_event_wait_value` is waiting on.',
-      refs: ['sw/runtime/simx/vortex.cpp:213-216|vortex_busy', 'sim/common/cmd_processor.cpp:416-419|WaitDrain', 'sim/common/cmd_processor.cpp:584-589|WaitDone', 'sw/runtime/common/device.cpp:867-894|cp_submit_launch', 'sw/runtime/common/queue.cpp:110|event complete', 'tests/regression/sgemm/main.cpp:132|host waits'],
+      body: 'The async `run()` future becomes ready, so `vortex_busy` goes false. The CP\'s launch FSM returns to `Idle`, the engine retires the command and the sequence number advances. The host\'s poll in `cp_submit_launch` sees it, drains the console ring and returns. Back in the runtime, the worker marks the launch\'s completion event complete. `sgemm` does not wait on that event directly: it waits on the read event, which was enqueued with the launch event as a dependency.',
+      refs: ['sw/runtime/simx/vortex.cpp:213-216|vortex_busy', 'sim/common/cmd_processor.cpp:416-419|WaitDrain', 'sim/common/cmd_processor.cpp:584-589|WaitDone', 'sw/runtime/common/device.cpp:867-894|cp_submit_launch', 'sw/runtime/common/queue.cpp:110|event complete', 'tests/regression/sgemm/main.cpp:130|read depends on launch', 'tests/regression/sgemm/main.cpp:132|host waits'],
     },
   ];
 
