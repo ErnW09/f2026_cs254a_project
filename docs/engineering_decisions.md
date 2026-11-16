@@ -1,0 +1,261 @@
+# Engineering Decisions
+
+Arjun Ganesan, Ernest Wang. Started 2026-11-15.
+
+This file records the design decisions for the SimX study in [the v2 proposal](CS254A%20Project%20Proposal%20v2.md). Each entry gives the question, what the stock code does, the options and a recommendation. An entry stays **Proposed** until we both agree. It then becomes **Accepted** (with the date) or **Rejected**. If a decision changes the plan, update the proposal and its milestones as well.
+
+Numbers marked as estimates are back-of-envelope figures. Check them against measured counters once those exist.
+
+## Summary
+
+| ID | Decision | Recommendation | Status |
+|---|---|---|---|
+| D1 | Should we model the gap between kernels? | Add a minimal on-device kernel queue to the core plan | Proposed |
+| D2 | Which dispatch policies do we compare? | Add "chunk, then rebalance the tail" as the coordinator policy | Proposed |
+| D3 | What CTA message format goes over the control link? | Kernel descriptor once per chiplet, then ~16 B per CTA | Proposed |
+| D4 | How does the static (local-view) baseline split the grid? | Build contiguous and interleaved; contiguous is the main baseline | Proposed |
+| D5 | What stays the same across builds? | Total cores, total L2 capacity and the L3; L2 and L3 on in every build | Proposed |
+| D6 | How big is each CTA? | One CTA per core as the main case; one-warp CTAs as a sensitivity point | Proposed |
+| D7 | How do we test claims 1 and 2? | Analytical model first, then a few targeted runs | Proposed |
+| D8 | What design space do we explore, and how do real link technologies map onto SimX? | Link technology, chiplet count, cores per chiplet and cache hierarchy, one factor at a time then a small factorial; bandwidth scaled per core | Proposed |
+
+## Background: what stock SimX does
+
+The decisions below rely on these facts from Vortex `ca18837`. Paths are relative to `vortex/`.
+
+- **Hierarchy.** The processor contains clusters, clusters contain sockets, and sockets contain cores. `NUM_CORES` counts cores per cluster.
+  - Each cluster has a private L2 (1 MB by default, `VX_config.toml:331`).
+  - All clusters share the L3 (2 MB, `VX_config.toml:356`).
+  - Both caches pass requests straight through unless `--l2cache` or `--l3cache` is set.
+- **KMU.** There is one global KMU at processor level (`sim/simx/kmu/kmu.cpp`). It sends one CTA per cycle to the next ready core, going round-robin from a pointer (`kmu.cpp:138`). Cores are numbered cluster by cluster (`processor.cpp:85`), so the pointer walks every core in cluster 0, then every core in cluster 1, and so on.
+- **Credits.**
+  - Each core holds at most `LAUNCH_CREDITS = 2` CTAs that it has not yet admitted (`kmu.h:58`).
+  - A credit goes back to the KMU when the core *admits* the CTA (`cta_dispatcher.cpp:193`), not when the CTA finishes.
+  - The KMU never learns when a CTA finishes.
+- **CTA message.** `kmu_req_t` (`kmu.h:23`) has 98 B of fields. Only `cta_id`, `block_idx` and `is_first_of_cluster` (about 17 B) change from one CTA to the next. The rest is the same for the whole kernel.
+- **Links.**
+  - The KMU lanes and the credit returns are 1-cycle register slices (`processor.cpp:78`).
+  - The existing `L1_LINK_LATENCY` and `L2_LINK_LATENCY` settings (both 0) model links *inside* a cluster, such as socket to L2 (`cluster.cpp:124`).
+  - The L2-to-L3 path, where our data link goes, has no delay setting.
+- **Kernel end.** The simulator ends a launch by polling every cluster until all are idle (`processor.cpp:315`). No completion message crosses any link.
+- **Separate kernels.** Each launch is a separate `run()`. Between launches, everything except the L3 and DRAM is reset, and host time is zero.
+- **CTA size.**
+  - `vx_device_max_occupancy_grid` (`sw/runtime/common/runtime_helpers.cpp:20`) sets the block to `NUM_THREADS × NUM_WARPS`. That is 4×4 by default and fills a core.
+  - So only one CTA runs on a core at a time.
+  - `sgemm -n N` therefore launches N²/16 CTAs, and each computes a 4×4 output tile.
+- **Smoke test** (`logs/smoke-test.log`, 16×16 `sgemm`):
+  - 1 cluster × 1 core, no L2 or L3: 18,357 cycles.
+  - 2 clusters × 1 core, with L2 and L3: 9,884 cycles.
+  - The two runs differ in core count *and* in cache hierarchy, so they are not a valid comparison.
+
+## D1. Should we model the gap between kernels?
+
+**Question.** The proposal is motivated by launch overhead in chains of small GEMMs. Should the core study model the time between kernels, or only the time within each kernel?
+
+**Context.**
+- Stock SimX does not model the gap between kernels: host time is zero, each kernel is a separate `run()`, and caches are reset in between.
+- The core plan therefore measures only start-up and tail idle time inside each kernel.
+- The between-kernel gap is the largest launch cost on real hardware. In the current plan it only appears in stretch goal 1.
+- That gap is also where the coordinator argument is strongest. To start kernel N+1, something must know that every CTA of kernel N has finished on every chiplet.
+  - The coordinator can count completions in one place.
+  - Per-chiplet KMUs need a barrier across chiplets over the links, or a round trip to the host.
+
+**Options.**
+- (a) **Keep the current scope.** The report states that only overhead within a kernel is measured.
+- (b) **Fixed host delay.** Add a fixed launch delay per kernel to every build. This is easy, but it adds the same constant to every build, so it cannot tell them apart.
+- (c) **Minimal on-device queue:**
+  - The host enqueues several kernel descriptors before a single start. The KMU holds them.
+  - When a CTA's last warp retires, it sends a completion message back over the control link. The hook is `cta_dispatcher.cpp:118`.
+  - The KMU launches kernel N+1 once kernel N's completion count reaches zero.
+  - The whole chain runs in one `run()`, so caches stay warm in every build. This meets the fairness condition in the proposal.
+  - The local-view baseline gets the same treatment: each chiplet's KMU waits for a "kernel done" barrier across chiplets before starting its share of the next kernel.
+
+**Recommendation.** (c), limited to straight-line chains: no branching, and no overlap between kernels. Fall back to (a) if (c) is not working by the end of week 2.
+
+**Plan impact.**
+- Moves part of stretch goal 1 into the core plan.
+- Adds completion messages to the control-link byte counts (D3).
+- Owner: Ernest (KMU work), weeks 2–3.
+
+## D2. Which dispatch policies do we compare?
+
+**Question.** Is "dynamic round-robin vs. static slices" the right comparison for claim 3?
+
+**Context.**
+- **The proposal counts balance only.** Claim 3 says dynamic dispatch evens out load and static slices do not.
+- **Locality pulls the other way.**
+  - Neighbouring CTAs in `sgemm` share rows of A and columns of B.
+  - Round-robin dispatch spreads them across chiplets once the pointer crosses a chiplet boundary. Each chiplet's L2 then fetches the same lines over the data link.
+  - Static contiguous slices keep that reuse inside one chiplet.
+- **Expected result with only the two proposed policies:**
+  - On uniform GEMMs, static ties or wins: it has better locality and no link crossing per CTA.
+  - Dynamic wins only under imbalance.
+
+**Options.**
+- (a) **As proposed:** stock round-robin (coordinator) vs. static slices (local view).
+- (b) **Add a third coordinator policy, "chunk, then rebalance":**
+  - The coordinator gives each chiplet a contiguous chunk of the grid, as the static policy does. It keeps a fraction *f* of the grid back in a shared pool.
+  - It hands the pooled CTAs to whichever chiplet frees up first.
+  - This keeps locality for most of the grid and balance at the tail.
+  - Only a coordinator can run this policy, because it needs the state of every chiplet.
+
+**Recommendation.** (b), with *f* as a sweep parameter (for example 0, 10%, 25%). Keep stock round-robin as a reference point. Measure L2 miss rate and data-link bytes for every policy, not only cycles.
+
+**Plan impact.**
+- One more mode in the KMU's target selection (`kmu.cpp:128`).
+- Claim 3 then tests a policy that actually uses the global view, which also supports the "room for smarter logic" argument.
+
+## D3. What CTA message format goes over the control link?
+
+**Question.** How many bytes does one CTA cost on the control link?
+
+**Context.** Claim 2 says control bytes are tiny compared with data bytes. With the stock message, an estimate says they are not:
+
+- `sgemm -n N` launches N²/16 CTAs. At 98 B each, that is about 6.1·N² bytes of control.
+- The data that must cross the data links, assuming 2 chiplets, contiguous slices and everything fitting in L2, is about 16N² bytes:
+  - A once: 4N².
+  - B once per chiplet: 8N².
+  - C written once: 4N².
+- Control is then about 28% of the bytes on the links, whatever N is. At 4 chiplets it is about 20%.
+
+Most of the stock message does not change between CTAs. A real control link would send the kernel descriptor once per chiplet per kernel, then only the fields that change per CTA.
+
+**Options.**
+- (a) Stock `kmu_req_t` on every CTA (98 B). Estimated control share: about 28% at 2 chiplets.
+- (b) Descriptor once per chiplet per kernel (~81 B), then `cta_id` and `block_idx` per CTA (~16 B). Estimated share: about 6%.
+- (c) As (b), but send only `cta_id` (4 B) and let the chiplet work out `block_idx`. Estimated share: about 1.5%. The chiplet needs the logic to do that.
+
+**Recommendation.** Use (b) as the design.
+- The simulator can keep passing the full `kmu_req_t` internally. The link model only charges bytes according to the chosen format.
+- Count bytes by message type (descriptor, CTA, credit, completion). Then (a), (b) and (c) can all be reported from the same runs.
+- If the control link later gets a bandwidth limit, the format also sets the serialization delay.
+
+**Plan impact.**
+- Arjun's counters split bytes by message type.
+- Restate claim 2 in the report in terms of the chosen format.
+
+## D4. How does the static (local-view) baseline split the grid?
+
+**Question.** How does the local-view baseline divide the grid among chiplets?
+
+**Options.**
+- (a) **Contiguous:** with G CTAs and C chiplets, chiplet k gets CTAs [k·G/C, (k+1)·G/C). This gives the best locality.
+- (b) **Interleaved:** chiplet k gets the CTAs whose id ≡ k mod C. This balances better when work varies by row, but has worse locality.
+
+Each option is a one-line mapping from CTA id to chiplet. One way to model the baseline:
+- Give each cluster its own KMU instance, which walks only its own CTAs.
+- Its lanes to its cores are on-die, so they get no link latency.
+- Only the kernel descriptor crosses the control link, once per chiplet per kernel.
+
+My understanding is that AMD's MI300X documentation describes workgroups being dispatched to its compute dies (XCDs) round-robin. If so, (b) is closest to a shipping product. **This needs checking.**
+
+**Recommendation.** Build both.
+- Use contiguous as the main baseline: it is the stronger opponent on uniform GEMMs.
+- Report interleaved alongside it.
+- Ask the instructor which they consider fair. This answers the first instructor question in the proposal.
+
+## D5. What stays the same across builds?
+
+**Question.** What must be equal for the builds to be comparable?
+
+**Context.**
+- Each cluster gets its own 1 MB L2 by default. A 4-chiplet build therefore has 4 MB of L2, while a 1-cluster monolithic build has 1 MB.
+- Differences in capacity would show up as chiplet wins or losses that have nothing to do with dispatch.
+- The 1-cluster smoke test also ran without an L2 or L3.
+
+**Recommendation.**
+- **Same total cores.** Monolithic is 1 cluster × N cores, and C chiplets are C clusters × N/C cores. For example, with 8 cores: 1×8, 2×4 and 4×2.
+- **Same total L2.** Set `VX_CFG_L2_SIZE` to (total L2)/C per cluster.
+  - L2 bank counts are derived from the number of requesters, so they will differ between topologies. That difference is inherent to the topology; record it.
+  - Check that the derived MSHR sizes stay sensible.
+- **Same L3.** Use `--l2cache --l3cache` in every build.
+- **Record settings.** Save the full `CONFIGS` string with every result.
+
+## D6. How big is each CTA?
+
+**Question.** How big should each CTA be?
+
+**Context.**
+- The default fills a core with one CTA (4 warps × 4 threads), so only one CTA runs on a core at a time. Any gap in CTA delivery idles the whole core.
+- Real GPUs usually run several CTAs per SM at once.
+
+**Options.**
+- (a) **Default: one CTA per core.**
+  - This is the worst case for dispatch gaps.
+  - It gives the fewest CTAs, and so the least control traffic.
+- (b) **One-warp CTAs.**
+  - Up to four CTAs share a core. The real limit depends on the slot logic in `cta_dispatcher.cpp`, so confirm it there.
+  - There are 4× more CTAs and 4× more control traffic.
+  - One late CTA idles only a quarter of the core.
+  - The GEMM-chain harness needs a block-size option for this.
+
+**Recommendation.** (a) as the main case, and (b) as one sensitivity point for claims 1 and 2.
+
+## D7. How do we test claims 1 and 2?
+
+**Question.** How much of the sweep budget should go to claims 1 and 2?
+
+**Context.** Both claims can mostly be predicted on paper.
+
+- **Claim 1.**
+  - Let T be the run time of one CTA, L the one-way control-link latency, and D the launch-buffer depth.
+  - The core needs one new CTA every T cycles, and D credits circulate over a round trip of about 2L. So a core stalls only if T < 2L/D.
+  - Otherwise the only cost is about L of extra delay before each kernel's first CTA, plus about L for the completion message under D1.
+  - The smoke test averaged about 1,150 cycles per CTA on one core. UCIe targets under 2 ns for the die-to-die interface, under 1 cycle at SimX's 400 MHz clock; end-to-end figures per packaging technology come from D8.
+  - So claim 1 should hold easily, and the buffer-depth sweep should be flat above D = 1.
+- **Claim 2.** See D3.
+
+**Recommendation.**
+- Write this model now.
+- Use a few runs to confirm it, aimed at where it breaks: short CTAs (tiny GEMMs), long L, and D = 1.
+- Spend most of the sweep budget on claim 3 and D1.
+
+## D8. What design space do we explore, and how do real link technologies map onto SimX?
+
+**Question.** The proposal compares three builds at a few link settings. Should the study also explore the chiplet design space: the link technology, how many chiplets, how big each one is, and the cache hierarchy? If so, how do real packaging figures become SimX settings?
+
+**Context.**
+- **Most axes already exist as settings.**
+  - Chiplet count is `VX_CFG_NUM_CLUSTERS`, and cores per chiplet is `VX_CFG_NUM_CORES`.
+  - The caches are `VX_CFG_L2_SIZE` / `VX_CFG_L2_ENABLE`, `VX_CFG_L3_SIZE` / `VX_CFG_L3_ENABLE` and `VX_CFG_DCACHE_SIZE`.
+  - The control link is `VX_CFG_KMU_LINK_LATENCY` and `VX_CFG_KMU_LAUNCH_CREDITS` (Vortex `532d749`).
+  - The data link (latency and bandwidth) is week-2 work.
+  - So the design space costs sweep time, not new simulator code.
+- **Link technology is a preset, not a new model.** Each packaging class (organic substrate; silicon bridge such as EMIB or CoWoS-L; silicon interposer such as CoWoS-S; 3D stacking such as Foveros or hybrid bonding) becomes a control-link latency, a data-link latency and a data-link bandwidth. Starting points:
+  - UCIe standard-package targets: 28–224 GB/s per mm of die edge.
+  - UCIe advanced-package targets: 165–1,317 GB/s per mm.
+  - Both: under 2 ns for the interface.
+  - These are specification targets and **need checking against the spec**. 3D stacking needs its own source.
+- **Clock.** SimX's platform clock is 400 MHz (`VX_CFG_PLATFORM_CLOCK_RATE`), and its DRAM model is timed against it. 1 ns is 0.4 cycles, so interface latencies come out under a cycle. End-to-end latency also includes on-die network hops and protocol, which we have no figures for yet.
+- **Bandwidth scale.** Each cluster's L2-to-L3 port moves at most 64 B per cycle, about 25.6 GB/s at 400 MHz. That is less than 1 mm of a standard-package UCIe link at its lowest rate. Real chiplets have tens of compute units; ours have 1 to 8 small cores. Taken directly, no technology's bandwidth would ever limit a simulated chiplet, and every technology would look the same.
+- **Working sets.** An n×n GEMM touches about 12n² bytes (12 KB at n=32, 768 KB at n=256). The cache axes only matter once the working set exceeds a cache, so they need n=128 to 256 or GEMM chains.
+- **Budget.** Six hardware axes with 2 to 5 values each, times three builds, is thousands of runs. At about 40 s per run, a full factorial is out of reach.
+
+**Options.**
+- (a) **No design space exploration.** Keep the proposal's link-latency and bandwidth sweeps at 2 and 4 chiplets. This is cheapest, but says nothing about which packaging the coordinator needs or how chiplet granularity matters.
+- (b) **Full factorial** over every axis. This is not affordable.
+- (c) **Staged.**
+  - Stage 1, one factor at a time: vary each axis around a baseline design point (2 chiplets × 4 cores, 1 MB total L2, 2 MB L3, silicon-bridge link) for each build. That is about 15–20 design points × 3 builds, or 50–60 runs.
+  - Stage 2, a small factorial: cross the two or three axes that moved results most in stage 1, with the three builds and the imbalance cases.
+
+For the bandwidth mapping:
+- (i) Use each technology's bandwidth unscaled. Every technology looks the same (see context).
+- (ii) **Scale bandwidth per core.** A simulated chiplet gets the link bandwidth of a real chiplet built with that technology, divided by the real chiplet's core count and multiplied by the simulated core count. This keeps the ratio of compute to link bandwidth realistic.
+- (iii) Raise the simulator clock to a GPU-class value instead. This changes the DRAM model's timing too, and moves us away from the stock configuration.
+
+**Recommendation.** (c) with (ii).
+- Convert latencies at SimX's 400 MHz clock, building each preset's latency in nanoseconds from its parts (interface, on-die network, protocol).
+- State the per-core scaling in the report, and show results at half and double each preset's bandwidth so the conclusions don't hinge on it.
+- Study chiplet count and size two ways: fixed total cores (1×8, 2×4, 4×2, 8×1), and fixed chiplet size (adding 2-core chiplets).
+
+**Plan impact.**
+- Week 2: source the link-technology figures and build one preset per technology (spec files in `scripts/specs/`); add per-worker build directories so sweeps run in parallel; time n=128 and n=256 runs.
+- Week 3: stage 1. Week 4: stage 2.
+- Owner: shared.
+- Add two instructor questions: recommended figures per packaging technology, and whether per-core bandwidth scaling is acceptable.
+
+## Next steps
+
+- Discuss D1–D8 together, and mark each one Accepted or Rejected with the date.
+- Update the proposal's builds table and milestones for whatever is accepted. D1 and D2 change the week-2 KMU work, and D8 adds design-space sweeps to weeks 3 and 4.
+- Add two questions for the instructor: which static baseline is fair (D4), and whether D1 counts as core scope.
