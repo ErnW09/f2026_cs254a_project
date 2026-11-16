@@ -21,6 +21,10 @@ if not m:
 r = json.loads(html.unescape(m.group(1)))
 fail = False
 print(f"glossary entries: {r['glossaryCount']}")
+for pid in r.get("missingPages", []):
+    print(f"FAIL  {pid:12} page never registered (script failed to load or parse?)"); fail = True
+for e in r.get("loadErrors", []):
+    print(f"FAIL  load error: {e[:400]}"); fail = True
 for pid, p in r["pages"].items():
     probs = p["newErrors"] + [f"unknown term [[{t}]]" for t in p["newMissingTerms"]] + [f"bad ref {b}" for b in p["newBadRefs"]]
     flag = "FAIL" if probs else ("stub" if p["stub"] else "ok")

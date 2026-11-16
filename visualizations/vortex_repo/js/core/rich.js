@@ -124,7 +124,8 @@
     return frag;
   };
 
-  /** Block markup: blank line = new paragraph; "- " lines = bullets; "1. " lines = numbered. */
+  /** Block markup: blank line = new paragraph; "- " lines = bullets; "1. " lines = numbered.
+      A list may follow a paragraph line directly (no blank line needed); consecutive plain lines join into one paragraph. */
   VX.richBlock = function (str) {
     const frag = document.createDocumentFragment();
     if (str == null) return frag;
@@ -132,14 +133,25 @@
     const blocks = String(str).replace(/\r/g, '').split(/\n\s*\n/);
     blocks.forEach((block) => {
       const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
-      if (!lines.length) return;
-      if (lines.every((l) => /^- /.test(l))) {
-        frag.appendChild(h('ul', null, lines.map((l) => h('li', null, VX.rich(l.slice(2))))));
-      } else if (lines.every((l) => /^\d+\. /.test(l))) {
-        frag.appendChild(h('ol', null, lines.map((l) => h('li', null, VX.rich(l.replace(/^\d+\. /, ''))))));
-      } else {
-        frag.appendChild(h('p', null, VX.rich(lines.join(' '))));
-      }
+      let para = [];
+      let list = null; // {tag, items}
+      const flushPara = () => { if (para.length) { frag.appendChild(h('p', null, VX.rich(para.join(' ')))); para = []; } };
+      const flushList = () => { if (list) { frag.appendChild(h(list.tag, null, list.items.map((t) => h('li', null, VX.rich(t))))); list = null; } };
+      lines.forEach((l) => {
+        const ul = /^- /.test(l), ol = /^\d+\. /.test(l);
+        if (ul || ol) {
+          const tag = ul ? 'ul' : 'ol';
+          flushPara();
+          if (list && list.tag !== tag) flushList();
+          if (!list) list = { tag, items: [] };
+          list.items.push(ul ? l.slice(2) : l.replace(/^\d+\. /, ''));
+        } else {
+          flushList();
+          para.push(l);
+        }
+      });
+      flushPara();
+      flushList();
     });
     return frag;
   };

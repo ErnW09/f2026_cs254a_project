@@ -1,2 +1,171 @@
-/* STUB glossary file — replaced by its owner. See SPEC.md §Glossary. */
-window.VX.glossary.add("atlas", []);
+/* Glossary terms for the Repo atlas and Subsystem cards pages. Owner: A. */
+window.VX.glossary.add('atlas', [
+  // ---------- optional accelerators ----------
+  {
+    id: 'dxa', term: 'DXA', expand: 'Direct eXecution Accelerator', category: 'accel', page: 'subsystems',
+    short: 'Asynchronous bulk-copy engine: one warp instruction starts a tiled global-to-shared copy, with optional multicast to several CTAs. Off by default (`VX_CFG_EXT_DXA_ENABLE`).',
+    cuda: 'Hopper TMA (Tensor Memory Accelerator); the design doc calls DXA TMA-style.',
+    simx: ['sim/simx/dxa/dxa_core.h:29', 'sim/simx/dxa/dxa_unit.h:43'],
+    rtl: ['hw/rtl/dxa/VX_dxa_core.sv:16'],
+    refs: ['docs/designs/dxa_async_copy_multicast.md:1', 'VX_config.toml:42'],
+    related: ['cta', 'lmem'],
+  },
+  {
+    id: 'rtu', term: 'RTU', expand: 'Ray-Tracing Unit', category: 'accel', page: 'subsystems',
+    short: 'Asynchronous ray-tracing accelerator: a warp issues `vx_rt_*` traces, the RTU walks the [[bvh|BVH]] off to the side, and hits come back through a scoreboarded window. Off by default.',
+    cuda: 'RT cores, as seen through ray queries.',
+    simx: ['sim/simx/rtu/rtu_core.h:34', 'sim/simx/rtu/rtu_unit.h:70'],
+    rtl: ['hw/rtl/rtu/VX_rtu_core.sv:44'],
+    refs: ['docs/designs/ray_tracing_architecture.md:1', 'VX_config.toml:46'],
+    related: ['bvh', 'raster'],
+  },
+  {
+    id: 'bvh', term: 'BVH', expand: 'Bounding Volume Hierarchy', category: 'accel', page: 'subsystems',
+    short: 'The tree of bounding boxes a ray traversal walks to find triangles. The SimX RTU has a flat walker and a 4-wide BVH walker, chosen by `VX_CFG_RTU_BVH_WIDTH` (default 4).',
+    simx: ['sim/simx/rtu/rtu_walker.h:74'],
+    refs: ['VX_config.toml:445'],
+    related: ['rtu'],
+  },
+  {
+    id: 'raster', term: 'RASTER', expand: 'Rasterizer', category: 'accel', page: 'subsystems',
+    short: 'Graphics fixed-function unit, one per cluster, that turns triangles into fragment work and pushes it onto the SIMT cores as warps. Off by default (`VX_CFG_EXT_RASTER_ENABLE`).',
+    cuda: 'The fixed-function rasterizer in a graphics pipeline; no CUDA equivalent.',
+    simx: ['sim/simx/raster/raster_core.h:29', 'sim/simx/processor.cpp:470|frame kick'],
+    rtl: ['hw/rtl/raster/VX_raster_core.sv:18'],
+    refs: ['docs/designs/graphics_hardware_stack.md:1', 'VX_config.toml:44'],
+    related: ['tex', 'om', 'kmu'],
+  },
+  {
+    id: 'tex', term: 'TEX', expand: 'Texture sampler', category: 'accel', page: 'subsystems',
+    short: 'Graphics fixed-function sampler. Each core has a `TexUnit` helper in its SFU; a socket-resident `TexCore` with its own cache does the sampling. Off by default (`VX_CFG_EXT_TEX_ENABLE`).',
+    cuda: 'Texture units / texture objects.',
+    simx: ['sim/simx/tex/tex_core.h:27', 'sim/simx/tex/tex_unit.h:85'],
+    rtl: ['hw/rtl/tex/VX_tex_unit.sv:33'],
+    refs: ['docs/designs/graphics_hardware_stack.md:1', 'VX_config.toml:43'],
+    related: ['raster', 'om'],
+  },
+  {
+    id: 'om', term: 'OM', expand: 'Output Merger', category: 'accel', page: 'subsystems',
+    short: 'Graphics fixed-function unit, one per cluster, that does depth, stencil and blend on shaded fragments. Off by default (`VX_CFG_EXT_OM_ENABLE`).',
+    cuda: 'The ROP (raster operations) stage.',
+    simx: ['sim/simx/om/om_core.h:28', 'sim/simx/om/om_unit.h:72'],
+    rtl: ['hw/rtl/om/VX_om_core.sv:16'],
+    refs: ['docs/designs/graphics_hardware_stack.md:1', 'VX_config.toml:45'],
+    related: ['raster', 'tex'],
+  },
+  {
+    id: 'mufu', term: 'MUFU', expand: 'Multi-Function Unit', category: 'accel', page: 'subsystems',
+    short: 'Special-math processing element inside the SFU: reciprocal, rsqrt, exp2, log2, sinpi, cospi, tanh. Its datapath has `VX_CFG_NUM_MUFU_LANES` lanes (default 1). Off by default.',
+    cuda: 'NVIDIA\'s SFU (special function unit) for transcendentals. Vortex\'s own "SFU" is the dispatcher that routes to it.',
+    simx: ['sim/simx/mufu_unit.h:25'],
+    rtl: ['hw/rtl/mufu/VX_mufu_unit.sv:3'],
+    refs: ['VX_config.toml:47', 'ci/testcases/isa/mufu.yaml:1'],
+    related: ['simx'],
+  },
+
+  // ---------- virtual memory ----------
+  {
+    id: 'vm', term: 'Virtual memory (VM)', aka: ['VM_ENABLE'], category: 'memory', page: 'subsystems',
+    short: 'The optional translation subsystem: [[mmu|MMUs]], [[tlb|TLBs]] and a page-table walker. Off by default (`VX_CFG_VM_ENABLE`); when off, requests pass straight through.',
+    cuda: 'The GPU MMU and its page-table translation.',
+    simx: ['sim/simx/mem/mmu.h:37'],
+    rtl: ['hw/rtl/vm/VX_mmu.sv:24'],
+    refs: ['docs/designs/virtual_memory_subsystem.md:1', 'VX_config.toml:22'],
+    related: ['mmu', 'tlb', 'ptw'],
+  },
+  {
+    id: 'mmu', term: 'MMU', expand: 'Memory Management Unit', category: 'memory', page: 'subsystems',
+    short: 'In SimX, an `Mmu` SimObject is a per-port L1 TLB stage between the requester and its cache: hits translate in place, misses park in a small miss station and are filled by the shared cluster TLB.',
+    simx: ['sim/simx/mem/mmu.h:37'],
+    rtl: ['hw/rtl/vm/VX_mmu.sv:24'],
+    related: ['vm', 'tlb'],
+  },
+  {
+    id: 'tlb', term: 'TLB', expand: 'Translation Lookaside Buffer', category: 'memory', page: 'subsystems',
+    short: 'A small cache of address translations. There are L1 TLBs inside each `Mmu`, a unit TLB per socket and a larger shared L2 TLB per cluster (sizes under `[vm]` in the toml).',
+    simx: ['sim/simx/mem/mmu_tlb.h:21', 'sim/simx/mem/tlb_l2.h:30'],
+    rtl: ['hw/rtl/vm/VX_tlb_l2.sv:21'],
+    refs: ['VX_config.toml:199'],
+    related: ['mmu', 'ptw', 'vm'],
+  },
+  {
+    id: 'ptw', term: 'PTW', expand: 'Page-Table Walker', category: 'memory', page: 'subsystems',
+    short: 'Hardware that walks the page table on a TLB miss. SimX has one device-level `Ptw`, fed by every cluster\'s L2-TLB misses through a mux, with PTE fetches riding the last-level cache.',
+    simx: ['sim/simx/mem/ptw.h:31', 'sim/simx/processor.cpp:187'],
+    rtl: ['hw/rtl/vm/VX_ptw.sv:23'],
+    related: ['tlb', 'vm'],
+  },
+
+  // ---------- debug and integrations ----------
+  {
+    id: 'dtm', term: 'DTM', expand: 'Debug Transport Module', category: 'tooling', page: 'subsystems',
+    short: 'The JTAG-facing half of RISC-V debug. In SimX, `jtag_dtm_t` plus a `DebugModule` sit behind an OpenOCD remote-bitbang server so GDB can halt, step and inspect the first core (`simx -d`).',
+    simx: ['sim/simx/dtm/debug_module.h:119', 'sim/simx/dtm/jtag_dtm.h:24'],
+    refs: ['docs/kernel_debugging.md:1'],
+    related: ['simx'],
+  },
+  {
+    id: 'gem5', term: 'gem5', category: 'tooling', page: 'subsystems',
+    short: 'A full-system architecture simulator. Vortex appears to it as one `VortexGPGPU` device; the device library inside hosts a SimX `Processor` and the command processor. Built with `USE_GEM5=1`.',
+    simx: ['sim/simx/gem5/vortex_gpgpu.h:14'],
+    refs: ['docs/designs/vortex_gem5_integration.md:1', 'sim/simx/Makefile:127'],
+    related: ['sst', 'simx'],
+  },
+  {
+    id: 'sst', term: 'SST', expand: 'Structural Simulation Toolkit', category: 'tooling', page: 'subsystems',
+    short: 'A parallel architecture simulation framework. In SST mode an `SST::Component` owns a SimX `Processor` and steps it per SST clock; SimX memory requests are mirrored one-way into SST\'s memory hierarchy. Built with `USE_SST=1`.',
+    simx: ['sim/simx/sst/vortex_simulator.h:21'],
+    refs: ['docs/designs/simx_simulator_architecture.md:151', 'sim/simx/Makefile:117'],
+    related: ['gem5', 'simx'],
+  },
+  {
+    id: 'firesim', term: 'FireSim', category: 'tooling', page: 'subsystems',
+    short: 'FPGA-accelerated, cycle-exact simulation of the Vortex RTL on an Alveo U55C or V80, with the host decoupled from the target. It runs the RTL, not SimX. Selected with `--driver=firesim`.',
+    refs: ['docs/designs/firesim_integration.md:1', 'ci/blackbox.sh:29'],
+    related: ['foldsim', 'rtl'],
+  },
+  {
+    id: 'foldsim', term: 'Foldsim', category: 'tooling', page: 'subsystems',
+    short: 'Threaded FPGA simulation of the RTL, built on CIRCT: every class of identical units (sockets, issue slices, ALUs, ...) is time-multiplexed through one physical copy, so a GPU larger than the card fits. Runs the RTL, not SimX.',
+    refs: ['docs/designs/foldsim.md:1', 'ci/blackbox.sh:33'],
+    related: ['firesim', 'rtl'],
+  },
+  {
+    id: 'beacon', term: 'Beacon', category: 'tooling', page: 'atlas',
+    short: 'An RTL tool that counts logic levels and mapped resources of every register-to-register path in seconds, without Vivado. `ci/logic_gate.py` gates depth and area on every RTL change.',
+    refs: ['docs/designs/beacon.md:1'],
+    related: ['rtl'],
+  },
+
+  // ---------- FPGA shells and repo layers ----------
+  {
+    id: 'opae', term: 'OPAE', expand: 'Open Programmable Acceleration Engine', category: 'software', page: 'atlas',
+    short: 'Intel\'s FPGA software stack. `sw/runtime/opae` is the Vortex driver for it (targets: fpga, asesim, opaesim) and `sim/opaesim` simulates the AFU RTL.',
+    refs: ['docs/codebase.md:53', 'docs/codebase.md:62'],
+    related: ['xrt', 'afu'],
+  },
+  {
+    id: 'xrt', term: 'XRT', expand: 'Xilinx Runtime', category: 'software', page: 'atlas',
+    short: 'AMD/Xilinx\'s FPGA runtime. `sw/runtime/xrt` is the Vortex driver (targets: hw, hw_emu, sw_emu) and `sim/xrtsim` simulates the AFU RTL.',
+    refs: ['docs/codebase.md:54', 'docs/codebase.md:63'],
+    related: ['opae', 'afu'],
+  },
+  {
+    id: 'afu', term: 'AFU', expand: 'Accelerator Functional Unit', category: 'software', page: 'atlas',
+    short: 'The FPGA shell that wraps the Vortex processor for a platform. `hw/rtl/afu` has one directory per target (`opae`, `xrt`, `aved`, `firesim`, `foldsim`) plus `common`.',
+    refs: ['docs/codebase.md:32'],
+    related: ['opae', 'xrt'],
+  },
+  {
+    id: 'sw-common', term: 'sw/common', aka: ['sw-common'], category: 'tooling', page: 'atlas',
+    short: 'Vortex-internal shared layer: on-wire ABI structs, host-side hardware models and helpers. Never installed; the one directory that the kernel, runtime, simulators and RTL may all use.',
+    refs: ['docs/codebase.md:56', 'ci/check_sw_sim_boundary.sh:15'],
+    related: ['simx'],
+  },
+  {
+    id: 'third-party', term: 'third_party', aka: ['third-party'], category: 'tooling', page: 'atlas',
+    short: 'External libraries, mostly git submodules: SoftFloat, Ramulator, CVFPU, HardFloat, cocogfx. Built by `third_party/Makefile`.',
+    refs: ['docs/codebase.md:78', 'third_party/Makefile:1'],
+    related: ['simx'],
+  },
+]);

@@ -39,7 +39,7 @@
     if (!always && kind === 'chiplet') cls.push('chiplet-only');
     if (!always && kind === 'rtl') cls.push('rtl-only');
     return h('div', { class: cls },
-      h('div', { class: 'callout-title' }, title || CALLOUT_TITLES[kind] || 'Note'),
+      h('div', { class: 'callout-title' }, content(title || CALLOUT_TITLES[kind] || 'Note')),
       h('div', null, content(body, true)));
   };
 
@@ -62,7 +62,7 @@
 
   /** Table. columns: [{key, label, num, render(row) -> Node|string}]. rows: objects. */
   VX.table = function ({ columns, rows, onRowClick, rowClass, compact }) {
-    const thead = h('thead', null, h('tr', null, columns.map((c) => h('th', { class: c.num ? 'num' : null }, c.label))));
+    const thead = h('thead', null, h('tr', null, columns.map((c) => h('th', { class: c.num ? 'num' : null }, content(c.label)))));
     const tbody = h('tbody', null, rows.map((row, i) => h('tr', {
       class: [rowClass && rowClass(row, i)], style: onRowClick ? { cursor: 'pointer' } : null,
       onClick: onRowClick ? () => onRowClick(row, i) : null,
@@ -228,7 +228,7 @@
     const el = h('div', { class: 'metrics' }, items.map((it) => {
       const v = h('span', { class: 'metric-value' }, it.value != null ? String(it.value) : '—');
       map[it.id] = v;
-      return h('div', { class: 'metric', title: it.title || null }, h('span', { class: 'metric-label' }, it.label), v);
+      return h('div', { class: 'metric', title: it.title || null }, h('span', { class: 'metric-label' }, content(it.label)), v);
     }));
     return { el, set(id, value) { if (map[id]) map[id].textContent = typeof value === 'number' ? VX.fmt(value) : String(value); } };
   };

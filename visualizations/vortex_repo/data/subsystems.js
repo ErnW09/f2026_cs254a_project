@@ -1,2 +1,196 @@
-/* STUB data file — replaced by its owner. See SPEC.md. */
-window.VX.data["subsystems"] = window.VX.data["subsystems"] || {};
+/* Data for the Subsystem cards page (page id `subsystems`). Owner: A.
+   Each card's enable knob, default and line come from VX_config.toml (or, where there is no toml knob, from the file named in
+   `enable.text`). Purposes are paraphrased from the intro of the design doc named in `doc`. Strings go through VX.rich.
+
+   Card fields
+     attach   hierarchy levels where the main SimObject is created: core | socket | cluster | processor | outside
+     state    'on' (enabled in the default build) | 'off' (opt-in knob) | 'auto' (depends on the machine shape) | 'flag' (compiled in, run-time flag)
+     enable   { knob, def, cfg, make, text }  knob/def/cfg: toml name, default, chip; make: the line in sim/simx/Makefile that adds its sources
+     launch   { touches: bool, text }  whether it touches the kernel-launch path
+     node     id of its box in the attachment diagram */
+(function () {
+  'use strict';
+  const D = (window.VX.data.subsystems = {});
+
+  D.attachLevels = [
+    { id: 'any', label: 'Any level' },
+    { id: 'core', label: 'Core' },
+    { id: 'socket', label: 'Socket' },
+    { id: 'cluster', label: 'Cluster' },
+    { id: 'processor', label: 'Processor' },
+    { id: 'outside', label: 'Outside the processor' },
+  ];
+
+  D.cards = [
+    {
+      id: 'cp', title: 'Command processor', layer: 'control', attach: ['outside'], attachText: 'Host side; the runtime backend owns it',
+      state: 'on', stateText: 'always present',
+      purpose: 'The single control plane the host uses to submit work: memory transfers, [[dcr]] writes, kernel launch, fences, events and cache maintenance. In SimX it is a functional C++ state machine that reads commands from a host-pinned ring and hands them to the DCR proxy, the launch path and the DMA.',
+      enable: { text: 'No `VX_CFG_*` enable. The simx runtime backend instantiates it next to the `Processor` ({{sw/runtime/simx/vortex.cpp:225}}). There is no `[cp]` block in the toml; the RTL queue count is the macro `VX_CP_NUM_QUEUES`, default 1 ({{hw/rtl/VX_define.vh:33}}). `VX_CFG_CP_LLC_CLIENT = 1` makes its DMA a client of the last-level cache {{VX_config.toml:252}}.' },
+      simx: ['sim/common/cmd_processor.h:73', 'sim/common/cmd_processor.cpp:367|OP_LAUNCH', 'sim/simx/cp_llc_port.h:31'],
+      rtl: ['hw/rtl/cp/VX_cp_core.sv:77'],
+      doc: 'docs/designs/command_processor.md:3',
+      test: 'tests/runtime/test_basic.cpp',
+      launch: { touches: true, text: 'Yes. It is the start of the path: its DCR writes and start reach `Processor::dcr_write` and `start_kmu` through the backend hooks.', refs: ['sw/runtime/simx/vortex.cpp:196|vortex_dcr_write', 'sw/runtime/simx/vortex.cpp:210|vortex_start'] },
+      node: 'cp', page: 'launch',
+    },
+    {
+      id: 'fpu', title: 'Floating-point unit', layer: 'compute', attach: ['core'], attachText: 'One per issue block, inside each core',
+      state: 'on', stateText: 'on by default',
+      purpose: 'Executes the RISC-V F and D floating-point instructions. A shared front end steers each instruction to one of four per-operation cores (fused multiply-add, divide and square root, convert, non-computational); results leave in completion order. `FpuUnit` models them as separate result pipelines.',
+      enable: { knob: 'VX_CFG_EXT_F_ENABLE', def: 'true', cfg: 'VX_config.toml:28', text: 'D follows the XLEN: `VX_CFG_EXT_D_ENABLE` is on for 64-bit {{VX_config.toml:24}}. SimX always compiles `fpu_unit.cpp` {{sim/simx/Makefile:39}}; the pipeline latencies come from `VX_CFG_FMA_LATENCY` and friends {{sim/simx/fpu_unit.cpp:78}}.' },
+      simx: ['sim/simx/fpu_unit.h:21', 'sim/simx/fpu_unit.cpp:78|latency_of'],
+      rtl: ['hw/rtl/fpu/VX_fpu_unit.sv:16'],
+      doc: 'docs/designs/floating_point_unit.md:1',
+      test: 'tests/riscv/isa/Makefile:76',
+      launch: { touches: false, text: 'No.' },
+      node: 'fpu', page: 'pipeline',
+    },
+    {
+      id: 'mufu', title: 'Multi-function unit (MUFU)', layer: 'compute', attach: ['core'], attachText: 'A processing element inside the core\'s SFU',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'Special math in hardware: reciprocal, reciprocal square root, exp2, log2, sinpi, cospi and tanh, issued as a custom-2 instruction. The [[sfu|SFU]]\'s lanes are serialized onto `VX_CFG_NUM_MUFU_LANES` datapath lanes (default 1), so a 16-thread warp takes 16 issue cycles.',
+      enable: { knob: 'VX_CFG_EXT_MUFU_ENABLE', def: 'false', cfg: 'VX_config.toml:47', make: 'sim/simx/Makefile:59', text: 'Lane count: `VX_CFG_NUM_MUFU_LANES = 1` {{VX_config.toml:189}}.' },
+      simx: ['sim/simx/mufu_unit.h:25', 'sim/simx/sfu_unit.cpp:503|mufu_unit_.process'],
+      rtl: ['hw/rtl/mufu/VX_mufu_unit.sv:3'],
+      doc: 'docs/designs/custom_accelerator_isa_extensions.md:235',
+      docNote: 'No dedicated doc; the FPU doc mentions it at {{docs/designs/floating_point_unit.md:549}}.',
+      test: 'tests/regression/mufu/Makefile:4',
+      launch: { touches: false, text: 'No.' },
+      node: 'mufu', page: 'pipeline',
+    },
+    {
+      id: 'tcu', title: 'Tensor core (TCU)', layer: 'compute', attach: ['core'], attachText: 'A functional unit in each core, with a tile buffer',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'A matrix engine behind WMMA and WGMMA. One instruction names a whole `C += A·B` tile; the sequencer expands it into micro-ops, each computing one block on a grid of fused element dot products. 2:4 sparsity and block-scaled (MX) formats are further options.',
+      enable: { knob: 'VX_CFG_EXT_TCU_ENABLE', def: 'false', cfg: 'VX_config.toml:40', make: 'sim/simx/Makefile:52', text: 'Sub-options such as `VX_CFG_TCU_SPARSE_ENABLE` and `VX_CFG_TCU_WGMMA_ENABLE` are off; FP16 is on {{VX_config.toml:422}}.' },
+      simx: ['sim/simx/tcu/tcu_unit.h:62', 'sim/simx/tcu/tcu_tbuf.h:37', 'sim/simx/core.cpp:344|created per core'],
+      rtl: ['hw/rtl/tcu/VX_tcu_unit.sv:16'],
+      doc: 'docs/designs/tensor_core_wgmma_engine.md:1',
+      test: 'tests/regression/sgemm_tcu/Makefile:4',
+      launch: { touches: false, text: 'No.' },
+      node: 'tcu', page: 'pipeline',
+    },
+    {
+      id: 'dxa', title: 'DXA: async copy and multicast', layer: 'compute', attach: ['core', 'socket'], attachText: 'A helper in each core\'s SFU feeds one engine per socket',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'An asynchronous bulk-copy engine in the style of Hopper\'s TMA. One warp instruction starts a tiled global-to-shared copy described by a descriptor and the warp keeps going; a barrier transaction releases when the copy lands. A multicast mask reads global memory once and writes several co-resident CTAs\' local memory.',
+      enable: { knob: 'VX_CFG_EXT_DXA_ENABLE', def: 'false', cfg: 'VX_config.toml:42', make: 'sim/simx/Makefile:73', text: 'Engine count: `VX_CFG_NUM_DXA_CORES` {{VX_config.toml:437}}.' },
+      simx: ['sim/simx/dxa/dxa_unit.h:43', 'sim/simx/dxa/dxa_core.h:29', 'sim/simx/socket.cpp:211|DxaCore::Create'],
+      rtl: ['hw/rtl/dxa/VX_dxa_core.sv:16'],
+      doc: 'docs/designs/dxa_async_copy_multicast.md:1',
+      test: 'tests/regression/dxa_copy/Makefile:4',
+      launch: { touches: false, text: 'Indirectly. Multicast needs a whole group of CTAs resident together, and the toml sizes local memory for that.', refs: ['VX_config.toml:385|lmem_min_bytes comment'] },
+      node: 'dxa', page: 'launch',
+    },
+    {
+      id: 'rtu', title: 'Ray-tracing unit (RTU)', layer: 'compute', attach: ['core', 'socket'], attachText: 'A thin front end per core; the traversal engine is per socket',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'An asynchronous ray-tracing accelerator. A warp issues a trace with the `vx_rt_*` instructions, the RTU walks the [[bvh|BVH]] off to the side while the warp does independent work, and results retire through a scoreboarded hit window.',
+      enable: { knob: 'VX_CFG_EXT_RTU_ENABLE', def: 'false', cfg: 'VX_config.toml:46', make: 'sim/simx/Makefile:102', text: 'BVH width: `VX_CFG_RTU_BVH_WIDTH = 4` {{VX_config.toml:445}}; 0 selects the flat walker.' },
+      simx: ['sim/simx/rtu/rtu_unit.h:70', 'sim/simx/rtu/rtu_core.h:34', 'sim/simx/rtu/rtu_walker.h:74|Bvh4Walker'],
+      rtl: ['hw/rtl/rtu/VX_rtu_core.sv:44'],
+      doc: 'docs/designs/ray_tracing_architecture.md:1',
+      test: 'tests/raytracing/rt_smoke/Makefile:4',
+      launch: { touches: false, text: 'No.' },
+      node: 'rtu', page: 'pipeline',
+    },
+    {
+      id: 'gfx', title: 'Graphics: raster, texture, output merger', layer: 'compute', attach: ['core', 'socket', 'cluster'], attachText: 'Raster and OM per cluster, texture per socket',
+      state: 'off', stateText: 'opt-in (three knobs)',
+      purpose: 'The graphics fixed-function units: a rasterizer, a texture sampler and an output merger (depth, stencil, blend). The rasterizer pushes fragment work onto the SIMT cores as warps, and fragment shaders reach the sampler through an SFU processing element.',
+      enable: { knob: 'VX_CFG_EXT_TEX_ENABLE / _RASTER_ / _OM_', def: 'all false', cfg: 'VX_config.toml:43', make: 'sim/simx/Makefile:85', text: 'Raster {{VX_config.toml:44}}, OM {{VX_config.toml:45}}, each with its own source block {{sim/simx/Makefile:91}} {{sim/simx/Makefile:97}}.' },
+      simx: ['sim/simx/raster/raster_core.h:29', 'sim/simx/tex/tex_core.h:27', 'sim/simx/om/om_core.h:28'],
+      rtl: ['hw/rtl/VX_graphics.sv:19', 'hw/rtl/raster/VX_raster_core.sv:18'],
+      doc: 'docs/designs/graphics_hardware_stack.md:1',
+      test: 'tests/graphics/gfx_raster/Makefile:4',
+      launch: { touches: true, text: 'Yes, for raster. A grid-less launch is a delegated draw: the KMU walks no CTAs and the processor kicks each cluster\'s raster core directly.', refs: ['sim/simx/kmu/kmu.h:75|launch_delegated', 'sim/simx/processor.cpp:470|forward_delegated_launch'] },
+      node: 'gfx', page: 'launch',
+    },
+    {
+      id: 'vm', title: 'Virtual memory (MMU, TLB, PTW)', layer: 'memory', attach: ['core', 'socket', 'cluster', 'processor'], attachText: 'L1 TLB stage per core, unit MMU per socket, L2 TLB per cluster, one walker',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'Address translation for the memory system: Sv32 or Sv39 page tables, a small L1 TLB on each request path, a larger shared TLB per cluster and a page-table walker ([[ptw]]). Hits translate in place and a miss does not block other requests. With the knob off none of it is built and requests pass straight through.',
+      enable: { knob: 'VX_CFG_VM_ENABLE', def: 'false', cfg: 'VX_config.toml:22', make: 'sim/simx/Makefile:65', text: 'TLB depths live in `[vm]` {{VX_config.toml:199}}. The CP reports the build\'s VM support to the runtime {{sim/common/cmd_processor.cpp:130}}.' },
+      simx: ['sim/simx/mem/mmu.h:37', 'sim/simx/mem/tlb_l2.h:30', 'sim/simx/mem/ptw.h:31', 'sim/simx/processor.cpp:187|dev-ptw'],
+      rtl: ['hw/rtl/vm/VX_mmu.sv:24', 'hw/rtl/vm/VX_ptw.sv:23'],
+      doc: 'docs/designs/virtual_memory_subsystem.md:1',
+      test: 'ci/testcases/vm.yaml:8',
+      launch: { touches: false, text: 'Not the CTA path. The CP\'s own DMA translates host addresses through `satp`.', refs: ['sim/common/cmd_processor.cpp:174|cp_translate'] },
+      node: 'vm', page: 'memory',
+    },
+    {
+      id: 'amo', title: 'Atomics (AMO)', layer: 'memory', attach: ['core', 'socket', 'cluster', 'processor'], attachText: 'In a cache bank (the last level, wherever that is) and in core local memory',
+      state: 'off', stateText: 'opt-in',
+      purpose: 'RISC-V A-extension atomics. An atomic is a load that also writes: it travels the load path, and the read-modify-write happens at the one place that owns the word, the last-level cache bank or the local-memory bank. LR/SC reservations are tracked per hart.',
+      enable: { knob: 'VX_CFG_EXT_A_ENABLE', def: 'false', cfg: 'VX_config.toml:30', make: 'sim/simx/Makefile:45', text: 'Zacas compare-and-swap is a separate knob, also off {{VX_config.toml:34}}. SimX asserts that every cache above the last level is write-through {{sim/simx/processor.cpp:157}}.' },
+      simx: ['sim/simx/amo/amo_unit.h:33', 'sim/simx/mem/cache.cpp:807|per bank', 'sim/simx/mem/local_mem.cpp:92|local memory'],
+      rtl: ['hw/rtl/cache/VX_amo_unit.sv:43'],
+      doc: 'docs/designs/atomic_memory_operations.md:1',
+      test: 'ci/testcases/isa/amo.yaml:7',
+      launch: { touches: false, text: 'No.' },
+      node: 'amo', page: 'memory',
+    },
+    {
+      id: 'gbar', title: 'Global barrier', layer: 'compute', attach: ['processor'], attachText: 'A device-level unit above the clusters',
+      state: 'auto', stateText: 'built only above one cluster',
+      purpose: 'A barrier across every core of the device, not just one cluster. Arrivals go up through socket and cluster arbiters to a device-level `GbarUnit`, which releases all clusters once the count is met. With one cluster the device unit is a wire and the cluster counts for itself.',
+      enable: { knob: 'VX_CFG_NUM_CLUSTERS', def: '1', cfg: 'VX_config.toml:4', text: 'Not a feature knob: `GbarUnit` is created only when there is more than one cluster {{sim/simx/processor.cpp:71}}. Barrier slots: `VX_CFG_NUM_BARRIERS = 8` {{VX_config.toml:61}}.' },
+      simx: ['sim/simx/gbar_unit.h:26', 'sim/simx/processor.cpp:72|GbarUnit::Create', 'sim/simx/cluster.cpp:430|per-cluster arrive'],
+      rtl: ['hw/rtl/mem/VX_gbar_unit.sv:16'],
+      doc: 'docs/designs/mlp_optimizations.md:423',
+      test: 'ci/testcases/regression.yaml:335',
+      launch: { touches: false, text: 'No.' },
+      node: 'gbar', page: 'hierarchy',
+    },
+    {
+      id: 'debug', title: 'Debug: DTM and GDB', layer: 'simx', attach: ['outside'], attachText: 'Standalone `simx` binary; drives the first core',
+      state: 'flag', stateText: 'compiled in, run with -d',
+      purpose: 'Hardware debug support for GDB. A RISC-V debug module and JTAG transport sit behind an OpenOCD remote-bitbang server. In debug mode `simx` halts the hart at startup, lets the debugger read and write registers and memory, and resumes it.',
+      enable: { text: 'No `VX_CFG_*` knob. The debug sources are always built {{sim/simx/Makefile:42}}; the `-d` option of the standalone binary turns the mode on {{sim/simx/main.cpp:40}}. The guide builds with `XLEN=64` {{docs/kernel_debugging.md:17}}.' },
+      simx: ['sim/simx/dtm/debug_module.h:119', 'sim/simx/main.cpp:154|if (debug_mode)'],
+      rtl: [],
+      doc: 'docs/kernel_debugging.md:1',
+      test: 'ci/dtm_test.py:3',
+      launch: { touches: true, text: 'It replaces `run()`: it kicks the KMU itself and writes warp 0\'s PC directly, because the Scheduler sets a PC only when the KMU dispatches a CTA.', refs: ['sim/simx/main.cpp:165|start_kmu', 'sim/simx/main.cpp:177|dtm_set_pc'] },
+      node: 'dtm', page: 'practice',
+    },
+    {
+      id: 'integ-simx', title: 'Hosting SimX: gem5 and SST', layer: 'simx', attach: ['outside'], attachText: 'Wraps a whole `Processor`',
+      state: 'off', stateText: 'opt-in build flags',
+      purpose: 'Two ways to run SimX inside another simulator. In SST, a `SST::Component` owns a SimX `Processor` and steps it once per SST clock, mirroring every accepted memory request one-way into SST\'s memory hierarchy. In gem5, a `VortexGPGPU` SimObject exposes a register and a memory window and ticks the [[cp]] and SimX on separate event chains.',
+      enable: { knob: 'USE_SST / USE_GEM5', def: '0 (make variables)', cfg: 'sim/simx/Makefile:4', text: 'Not `VX_CFG_*` knobs, and mutually exclusive {{sim/simx/Makefile:11}}. They add the wrapper sources {{sim/simx/Makefile:117}} {{sim/simx/Makefile:127}}.' },
+      simx: ['sim/simx/sst/vortex_simulator.h:21', 'sim/simx/gem5/vortex_gpgpu.h:14'],
+      rtl: [],
+      doc: 'docs/designs/vortex_gem5_integration.md:1',
+      docNote: 'SST is described in {{docs/designs/simx_simulator_architecture.md:151}}.',
+      test: 'ci/testcases/integration/sst.yaml:10',
+      launch: { touches: true, text: 'Yes. SST primes the KMU DCRs itself; gem5 starts a launch through a CP launch command.', refs: ['sim/simx/sst/vortex_simulator.h:3|DCR priming'] },
+      node: 'wrap', page: 'practice',
+    },
+    {
+      id: 'integ-rtl', title: 'FPGA simulation: FireSim and Foldsim', layer: 'rtl', attach: ['outside'], attachText: 'Run the RTL, not SimX',
+      state: 'off', stateText: 'opt-in drivers',
+      purpose: 'Two ways to run the RTL as a simulator on an FPGA; neither uses SimX. FireSim simulates a multi-core GPU with cycle exactness on an Alveo U55C or V80. Foldsim time-multiplexes every class of identical units (sockets, issue slices, ALUs, ...) through one physical copy, so a GPU larger than the card fits.',
+      enable: { knob: '--driver=firesim | foldsim', def: 'off', cfg: 'ci/blackbox.sh:29', text: 'Selected through `blackbox.sh`, not the toml {{ci/blackbox.sh:103}}. The runtime backends are `sw/runtime/firesim` and `sw/runtime/foldsim`.' },
+      simx: [],
+      rtl: ['hw/rtl/afu'],
+      doc: 'docs/designs/firesim_integration.md:1',
+      docNote: 'Foldsim: {{docs/designs/foldsim.md:1}}.',
+      test: 'ci/testcases/foldsim.yaml:1',
+      launch: { touches: false, text: 'Not SimX. The launch path is the RTL\'s own.' },
+      node: 'fpga', page: 'software',
+    },
+  ];
+
+  // Verbatim from AGENTS.md:81-83.
+  D.recipe = {
+    start: 81,
+    ref: 'AGENTS.md:81',
+    code: [
+      'make -C tests/regression/<app> clean',
+      'CONFIGS="-DVX_CFG_NUM_THREADS=8 -DVX_CFG_EXT_TCU_ENABLE" make -C tests/regression/<app>',
+      'CONFIGS="-DVX_CFG_EXT_TCU_ENABLE" ./ci/blackbox.sh --driver=simx --app=<app> --threads=8',
+    ].join('\n'),
+  };
+})();

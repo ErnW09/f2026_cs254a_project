@@ -1,2 +1,70 @@
-/* STUB glossary file — replaced by its owner. See SPEC.md §Glossary. */
-window.VX.glossary.add("practice", []);
+/* Glossary terms for the "SimX in practice" page (owner: I). */
+window.VX.glossary.add('practice', [
+  {
+    id: 'perf-class', term: 'Profiling class', aka: ['MPM class', 'profiling class', '--perf', 'VORTEX_PROFILING'], category: 'practice', page: 'practice',
+    short: 'The group of [[mpm]] counters the runtime reads and prints. `--perf=N` in `blackbox.sh` exports it as `VORTEX_PROFILING`; N is a `VX_DCR_MPM_CLASS_*` value (1 = core, 3 = I$, 4 = D$, 5 = L2, 6 = L3, 7 = memory).',
+    long: 'The same 32 counter CSRs mean different things in each class, so the class has to be named before a counter is read. In SimX the class is carried in the DCR read tag and installed temporarily on the core while the CSR is read.',
+    simx: ['sim/simx/csr_unit.cpp:134', 'sim/simx/core.cpp:1226-1237'],
+    refs: ['VX_types.toml:591-608', 'ci/blackbox.sh:36-37', 'sw/runtime/common/perf.cpp:364'],
+    related: ['mpm', 'mcycle', 'perf-line', 'dcr'],
+  },
+  {
+    id: 'mpm', term: 'MPM counters', expand: 'Machine performance monitor counters', aka: ['MPM', 'hpmcounter'], category: 'practice', page: 'practice',
+    short: 'Performance-counter CSRs at 0xB03 to 0xB1F (high halves at 0xB83 to 0xB9F). Which statistic each one holds depends on the active [[perf-class]]; MCYCLE and MINSTRET are fixed outside that window.',
+    cuda: 'Hardware performance counters read through CUPTI or Nsight, roughly.',
+    simx: ['sim/simx/csr_unit.cpp:128-136', 'sim/simx/core.h:40'],
+    refs: ['VX_types.toml:5-6', 'VX_types.toml:618-684'],
+    related: ['perf-class', 'mcycle', 'csr'],
+  },
+  {
+    id: 'mcycle', term: 'MCYCLE', aka: ['cycles counter'], category: 'practice', page: 'practice',
+    short: 'A core\'s cycle counter. In SimX it advances only while the core has work (a CTA launching, a warp active or an instruction in flight), so it leaves out idle time before the first CTA and after the last warp.',
+    long: 'The `cycles` field of the `PERF:` line is the largest MCYCLE over all cores. Because it skips idle cycles it cannot see launch overhead; use the `LAUNCH:` line\'s `wall_cycles` for that.',
+    simx: ['sim/simx/core.cpp:484-489'],
+    refs: ['sw/runtime/common/perf.cpp:361', 'project/docs/checkin.md'],
+    related: ['launch-line', 'perf-line', 'mpm'],
+  },
+  {
+    id: 'launch-line', term: 'LAUNCH line', aka: ['LAUNCH:', 'launch accounting'], category: 'practice', page: 'practice', chiplet: true,
+    short: 'The line `LAUNCH: wall_cycles=.., core_idle_cycles=.., cores=..` that `ProcessorImpl::run()` prints at the end of every launch. Added by the CS254A study to measure launch overhead; stock Vortex has no such line.',
+    long: '`wall_cycles` is the platform clock from start to done. `core_idle_cycles` is the sum over cores of wall-clock minus that core\'s busy cycles. It is printed only on the `run()` path, so the standalone `simx` binary never shows it.',
+    simx: ['sim/simx/processor.cpp:388-396'],
+    refs: ['project/docs/checkin.md', 'project/scripts/sgemm_sweep.sh:46-47'],
+    related: ['perf-line', 'mcycle', 'simx-main'],
+  },
+  {
+    id: 'perf-line', term: 'PERF line', aka: ['PERF:'], category: 'practice', page: 'practice',
+    short: 'The runtime\'s `PERF: instrs=.., cycles=.., IPC=..` summary, printed by `vx_device_dump_perf` after the class-specific lines. `cycles` is the largest per-core [[mcycle]].',
+    simx: ['sim/simx/core.cpp:486-488'],
+    refs: ['sw/runtime/common/perf.cpp:885-886', 'sw/runtime/include/vortex2.h:265'],
+    related: ['launch-line', 'mcycle', 'perf-class'],
+  },
+  {
+    id: 'debug-level', term: 'Debug level', aka: ['--debug', 'VX_DBG_DEBUG_LEVEL'], category: 'practice', page: 'practice',
+    short: '`--debug=N` rebuilds SimX with `-DVX_DBG_DEBUG_LEVEL=N` and no `NDEBUG`. A [[dt-macro]] with level L prints when L is at most N. Level 3 gives the full pipeline trace.',
+    simx: ['sim/simx/debug.h:16-18', 'sim/simx/Makefile:130-134'],
+    refs: ['ci/blackbox.sh:83', 'docs/debugging.md:9-20'],
+    related: ['dt-macro', 'instr-trace-log'],
+  },
+  {
+    id: 'dt-macro', term: 'DT / DP macros', aka: ['DT', 'DP', 'DTH', 'DPN', 'trace macro'], category: 'practice', page: 'practice',
+    short: 'SimX\'s logging macros in `debug.h`. `DT(lvl, x)` prints a `TRACE` line stamped with the cycle; `DP(lvl, x)` prints a `DEBUG` line. The `H` and `N` variants start and continue a line. All compile to nothing under `NDEBUG`.',
+    simx: ['sim/simx/debug.h:31-53', 'sim/simx/debug.h:68-76'],
+    related: ['debug-level', 'instr-trace-log'],
+  },
+  {
+    id: 'simx-main', term: 'Standalone simx', aka: ['simx binary', 'main.cpp'], category: 'practice', page: 'practice',
+    short: 'The `simx` executable built from `sim/simx/main.cpp`. It runs one program image with a hard-coded one-CTA launch and no runtime, so it prints neither `LAUNCH:` nor `PERF:`. Used for ISA tests and the debug module.',
+    long: 'The normal path is different: the runtime links SimX into the host process (`libvortex-simx.so`) and calls `ProcessorImpl::run()`.',
+    simx: ['sim/simx/main.cpp:86-248'],
+    refs: ['docs/kernel_debugging.md:135'],
+    related: ['launch-line', 'simx'],
+  },
+  {
+    id: 'instr-trace-log', term: 'Trace log (run.log)', aka: ['run.log', 'trace log'], category: 'practice', page: 'practice',
+    short: 'The file a `--debug=N` run writes: `blackbox.sh` redirects stdout and stderr to `run.log`. `ci/trace_csv.py` turns it into a per-instruction CSV and `ci/perfetto.py` into a Perfetto timeline.',
+    simx: ['sim/simx/debug.h:49-53'],
+    refs: ['ci/blackbox.sh:63', 'ci/blackbox.sh:170', 'docs/debugging.md:89-104', 'docs/perfetto_analysis.md:36'],
+    related: ['debug-level', 'dt-macro'],
+  },
+]);

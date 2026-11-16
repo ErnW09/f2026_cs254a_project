@@ -17,7 +17,10 @@
   };
 
   // ---------- diagnostics (read by the selftest) ----------
-  VX.diag = { missingTerms: new Set(), badRefs: [], warnings: [] };
+  // Registered here, in the first script, so syntax errors in any later script are recorded too.
+  VX.diag = { missingTerms: new Set(), badRefs: [], warnings: [], errors: [] };
+  window.addEventListener('error', (e) => VX.diag.errors.push(String(e.message) + ' @ ' + (e.filename || '').split('/').slice(-3).join('/') + ':' + e.lineno));
+  window.addEventListener('unhandledrejection', (e) => VX.diag.errors.push('unhandled rejection: ' + (e.reason && e.reason.stack || e.reason)));
   VX.warn = function (msg) {
     VX.diag.warnings.push(String(msg));
     if (window.console) console.warn('[VX]', msg);

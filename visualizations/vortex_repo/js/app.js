@@ -5,9 +5,7 @@
   'use strict';
   const VX = window.VX;
 
-  const errors = [];
-  window.addEventListener('error', (e) => errors.push(String(e.message) + ' @ ' + (e.filename || '').split('/').slice(-3).join('/') + ':' + e.lineno));
-  window.addEventListener('unhandledrejection', (e) => errors.push('unhandled rejection: ' + (e.reason && e.reason.stack || e.reason)));
+  const errors = VX.diag.errors; // listeners live in base.js so script parse errors are caught
   const origError = console.error.bind(console);
   console.error = function (...args) { errors.push(args.map((a) => (a && a.stack) || String(a)).join(' ')); origError(...args); };
 
@@ -23,8 +21,11 @@
     document.getElementById('vx-menu').addEventListener('click', () => document.body.classList.toggle('nav-open'));
   }
 
+  const EXPECTED_PAGES = ['overview', 'atlas', 'hierarchy', 'launch', 'pipeline', 'memory', 'simx', 'practice', 'controls', 'software', 'subsystems', 'glossary'];
+
   function selftest() {
-    const report = { pages: {}, errors: [], warnings: [], missingTerms: [], badRefs: [], glossaryCount: 0 };
+    const report = { pages: {}, errors: [], warnings: [], missingTerms: [], badRefs: [], glossaryCount: 0,
+      missingPages: EXPECTED_PAGES.filter((id) => !VX.pages.get(id)), loadErrors: errors.slice() };
     const only = new URLSearchParams(location.search).get('page');
     const list = VX.pages.all().filter((p) => !only || p.id === only);
     let i = 0;
