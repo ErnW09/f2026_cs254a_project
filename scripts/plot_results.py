@@ -55,6 +55,7 @@ PC_SETS = {
     "large": "chiplet_memory_large",             # 128x128 and 256x256, 4x4, contiguous
     "cold_warm": "cold_start_warm",              # 4x4 64x64 contiguous, link on/off
     "cold_cold": "cold_start_cold",              # the same, VORTEX_CP_NO_ALLOC_MIN=1
+    "sensitivity": "central_sensitivity",        # link latency 19 and 21 (20 is the sweep)
 }
 SEEDS = (0, 1, 2, 3)
 
@@ -740,14 +741,18 @@ def fig_central_wins(R, plt):
     S = PC_SETS["sweep"]
     F = Figure(plt, "central_wins_2x4",
                "At 2×4, per-chiplet memory makes every dispatch mode idle 4–8% of core "
-               "time; central dispatch is fastest only under interleaved pages",
-               "2 chiplets × 4 cores, 32×32, data link on, per-chiplet memory with 2 hops. "
-               "A 32×32 matrix is one 4 KB page, so each matrix lives whole on one chiplet and "
-               "the chiplets run at different speeds; under hub memory every chiplet is equally "
-               "far from the data.",
-               (6.8, 3.9),
+               "time; under interleaved pages central dispatch is level with interleaved "
+               "dispatch and 4–7% ahead of contiguous",
+               "2 chiplets × 4 cores, 32×32, data link on (setting 20), per-chiplet memory "
+               "with 2 hops. A 32×32 matrix is one 4 KB page, so each matrix lives whole on one "
+               "chiplet and the chiplets run at different speeds; under hub memory every chiplet "
+               "is equally far from the data.",
+               (6.8, 4.4),
                notes=["Left: dots, axis not from zero. Per-chiplet runs: code fetched locally, "
-                      "first-touch ties broken by page hash (seed 0)."])
+                      "first-touch ties broken by page hash (seed 0).",
+                      "Central against interleaved dispatch flips sign when the link latency "
+                      "setting moves by one (19 / 20 / 21): see central_sensitivity and "
+                      "chiplet_memory_discussion.md §4.6."])
     gs = F.fig.add_gridspec(1, 2, width_ratios=[1.25, 1])
     ax1 = F.fig.add_subplot(gs[0])
     ax2 = F.fig.add_subplot(gs[1], sharey=ax1)
@@ -1034,9 +1039,83 @@ def fig_cold_start(R, plt):
     F.save()
 
 
+def fig_sensitivity(R, plt):
+    from matplotlib.ticker import MultipleLocator
+    F = Figure(plt, "central_sensitivity",
+               "A one-cycle change in link latency moves central dispatch by up to 3.6% either "
+               "way; the static splits move smoothly",
+               "Cycles of the chain at link-latency settings 19, 20 and 21, as a change against "
+               "each dispatch mode's own setting-20 value (the setting every other figure uses). "
+               "Data link 32 B/cycle per lane; per-chiplet runs use interleaved pages, 2 hops, "
+               "code fetched locally. Every step of one adds one cycle per link crossing.",
+               (6.8, 5.4),
+               notes=["Read a single central-dispatch number as good to about ±2%. Setting 20 "
+                      "is from the main sweep; 19 and 21 from set central_sensitivity "
+                      "(chiplet_memory_discussion.md §4.6)."])
+    settings = (19, 20, 21)
+    mems = [("hub memory", None), ("interleaved pages", "interleaved")]
+    axes = []
+    rows = []
+    for mi, (mlab, placement) in enumerate(mems):
+        for pi, (c, k, n) in enumerate(DESIGN_POINTS[:3]):
+            ax = F.fig.add_subplot(2, 3, 3 * mi + pi + 1, sharey=axes[0] if axes else None)
+            axes.append(ax)
+            for d in (1, 2, 0):           # central drawn last, on top
+                runs = []
+                for L in settings:
+                    S = PC_SETS["sweep"] if L == 20 else PC_SETS["sensitivity"]
+                    kw = dict(link_latency=L, link_bw=32)
+                    if placement is None:
+                        runs.append(chain_run(R, S, c, k, n, d, **kw))
+                    else:
+                        runs.append(pc_run(R, S, c, k, n, d, placement, **kw))
+                cy = [wall(r) for r in runs]
+                rel = [pct(v, cy[1]) for v in cy]
+                ax.plot(settings, rel, color=DISPATCH[d][1], marker="o", markersize=4.5,
+                        markeredgecolor=SURFACE, markeredgewidth=0.8,
+                        linewidth=2.0 if d == 0 else 1.4, zorder=4 if d == 0 else 3,
+                        label=DISPATCH[d][0] if (mi, pi) == (0, 0) else None)
+                rows.append([dp_label(c, k, n), mlab, DISPATCH[d][0]] + cy
+                            + [round(pct(cy[1], cy[0]), 2), round(pct(cy[2], cy[1]), 2)]
+                            + [" / ".join(src(r) for r in runs)])
+            ax.axhline(0, color=AXIS, linewidth=0.8, zorder=1)
+            ax.set_xticks(settings)
+            ax.set_xlim(18.6, 21.4)
+            ax.tick_params(axis="x", labelcolor=INK2, size=3)
+            ax.tick_params(axis="y", labelcolor=INK2, size=3)
+            ax.yaxis.set_major_locator(MultipleLocator(1))
+            ax.yaxis.set_major_formatter(
+                lambda x, _: f"{x:+.0f}%".replace("-", MINUS) if x else "0")
+            hgrid(ax)
+            if pi:
+                ax.tick_params(axis="y", labelleft=False)
+            if mi == 0:
+                ax.set_title(dp_label(c, k, n), fontsize=8.5)
+            if pi == 0:
+                ax.set_ylabel(f"{mlab}\nchange vs setting 20", fontsize=8)
+            if mi == 1:
+                ax.set_xlabel("link latency setting", fontsize=8)
+    axes[0].set_ylim(-4.2, 4.2)
+    h_, l_ = axes[0].get_legend_handles_labels()
+    order = [l_.index(x) for x in ("central", "contiguous", "interleaved")]
+    F.bottom_legend = ([h_[i] for i in order], [l_[i] for i in order], 3)
+    F.data(["design point", "memory", "dispatch", "cycles at 19", "cycles at 20", "cycles at 21",
+            "step 19->20 %", "step 20->21 %", "runs (19 / 20 / 21)"], rows)
+    # the comparisons the README quotes, printed for checking
+    by = {(r[0], r[1], r[2]): r[3:6] for r in rows}
+    print("  central behind contiguous / interleaved, % (19, 20, 21):")
+    for (c, k, n) in DESIGN_POINTS[:3]:
+        for mlab, _ in mems:
+            key = lambda d: by[(dp_label(c, k, n), mlab, DISPATCH[d][0])]
+            a = [round(pct(x, y), 2) for x, y in zip(key(0), key(1))]
+            b = [round(pct(x, y), 2) for x, y in zip(key(0), key(2))]
+            print(f"    {dp_label(c, k, n):12s} {mlab:18s} vs contiguous {a}  vs interleaved {b}")
+    F.save()
+
+
 FIGURES = [fig_dispatch_hub, fig_core_busy, fig_reads_vs_cycles, fig_latency_vs_bw,
            fig_ctrl_link, fig_hub_vs_pc, fig_code_local, fig_central_wins, fig_pages, fig_n256,
-           fig_cold_start]
+           fig_cold_start, fig_sensitivity]
 
 
 def main():

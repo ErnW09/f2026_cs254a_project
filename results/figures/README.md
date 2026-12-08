@@ -1,6 +1,6 @@
 # Figures
 
-Eleven figures, each answering one question from the dispatch, link and
+Twelve figures, each answering one question from the dispatch, link and
 memory studies. All are drawn by one script from the tables in `results/`:
 
 ```bash
@@ -24,12 +24,13 @@ output was printed in hexadecimal are dropped before any selection.
 
 **Sources.** Figures 1–5 (the dispatch, data-link and control-link studies,
 hub memory only) use the `sgemm_chain` and `ctrl_link_sweep` sets. Figures
-6–11 (memory) use the sets in `PC_SETS` at the top of the script, all on the
+6–12 use the sets in `PC_SETS` at the top of the script, all on the
 corrected simulator (`docs/chiplet_memory_discussion.md` §3.8: first-touch
 ties broken by a page hash, instruction fetches served locally):
 `chiplet_memory` (the main sweep, hub rows included),
 `chiplet_memory_code_remote`, `chiplet_memory_seeds`,
-`chiplet_memory_large`, `cold_start_warm` and `cold_start_cold`. The first
+`chiplet_memory_large`, `cold_start_warm`, `cold_start_cold` and
+`central_sensitivity` (link latency 19 and 21). The first
 sweep (`chiplet_memory_v1`) and the implementer's `tiefix` runs are not
 plotted.
 
@@ -55,6 +56,7 @@ hub), "1 hop" once (a direct chiplet-to-chiplet link).
 | [page_homes](#9-where-pages-land) | Where do the pages land, and does the tie-break seed matter? |
 | [n256_first_touch](#10-larger-matrices) | How do the memory models compare as the matrix grows, and where do first touch's reads go at 256×256? |
 | [cold_start](#11-cold-start) | How much of first touch's deficit is its cold start? |
+| [central_sensitivity](#12-sensitivity-of-central-dispatch-to-one-cycle-of-timing) | How much do cycles move when timing changes by one cycle? |
 
 ---
 
@@ -72,8 +74,13 @@ contiguous is 1.2–4.8% faster and interleaved 4.8–9.7% faster.
 `c4x4_…_link`, `c4x8_…_link`, `perf1_c4x4_{stock,mode1,mode2}_link_n128`.
 Matches `c2_mode2_link_discussion.md` §4.4 to the cycle.
 
-**Caveat.** The 128×128 runs exist only with `--perf=1`; counters do not
-change cycles (`c2_mode2_link_discussion.md`, Run logs).
+**Caveats.** The 128×128 runs exist only with `--perf=1`; counters do not
+change cycles (`c2_mode2_link_discussion.md`, Run logs). The 4×8 point is
+central dispatch's worst of three link-latency settings: it trails
+contiguous by 5.0% and interleaved by 10.7% at setting 20, but by about 2%
+and 7% at settings 19 and 21. Central dispatch is still the slowest at every
+design point and setting tested ([central_sensitivity](#12-sensitivity-of-central-dispatch-to-one-cycle-of-timing),
+`chiplet_memory_discussion.md` §4.6).
 
 ## 2. Why central dispatch loses
 
@@ -94,7 +101,12 @@ Every core has 31,440 instructions in all three.
 the same numbers to "6%" and "0.3%"; the figure prints two decimals. The
 bar is the chain's wall cycles, so the gap from a dot to the bar is that
 core's idle time. With the link off the stock spread is 1.4%
-(`perf1_scale_4x8`), not shown.
+(`perf1_scale_4x8`), not shown. This is the same 4×8 setting-20 run as in
+figure 1, central dispatch's worst of three link-latency settings: its idle
+share is 6.2% at setting 20 but 3.7% and 3.3% at settings 19 and 21
+([central_sensitivity](#12-sensitivity-of-central-dispatch-to-one-cycle-of-timing),
+§4.6). The spread under central dispatch is real; its size at this one
+setting is not representative.
 
 ## 3. Fewer link reads did not mean fewer cycles
 
@@ -215,10 +227,12 @@ on one chiplet, which dispatch mode is fastest under each memory model, and
 how much of the core time is idle?
 
 **Takeaway.** Per-chiplet memory makes every dispatch mode idle 4–8% of
-core time (under 0.4% with hub memory). Central dispatch is the fastest
-only under interleaved pages (50,196 cycles, against 50,451 for interleaved
-dispatch and 53,373 for contiguous); under first touch interleaved dispatch
-is fastest (51,551, against 53,930 central and 54,523 contiguous).
+core time (under 0.4% with hub memory). Under interleaved pages central
+dispatch is level with interleaved dispatch (50,196 against 50,451 cycles
+at setting 20, but the order flips with a one-step change of the link
+latency) and 4–7% ahead of contiguous (53,373); under first touch
+interleaved dispatch is fastest (51,551, against 53,930 central and 54,523
+contiguous).
 
 ![central_wins_2x4](central_wins_2x4.png)
 
@@ -232,7 +246,12 @@ placements does not hold on the corrected model (§4.2, §3.8). The cycles
 panel uses dots on an axis that does not start at zero; the idle panel uses
 bars from zero. At 4 chiplets central dispatch is the slowest under every
 memory model (figure 6). The lowest idle share, 3.76% (central dispatch,
-interleaved pages), is what "4–8%" rounds from.
+interleaved pages), is what "4–8%" rounds from. Central against interleaved
+dispatch under interleaved pages is +0.8%, −0.5% and −1.9% at link-latency
+settings 19, 20 and 21, so "level" is the honest reading; central is 4.2%,
+6.0% and 6.6% ahead of contiguous at the three settings
+([central_sensitivity](#12-sensitivity-of-central-dispatch-to-one-cycle-of-timing),
+§4.6). The plotted values are the setting-20 runs.
 
 ## 9. Where pages land
 
@@ -318,6 +337,37 @@ to the cycle.
 values. The doc's "within 0.4%" for the cold starts with the link off is
 kernel 1's 0.34%.
 
+## 12. Sensitivity of central dispatch to one cycle of timing
+
+**Question.** How much do cycles move when timing changes by one cycle (the
+data-link latency setting at 19 and 21 next to the sweeps' 20)?
+
+**Takeaway.** The static splits move smoothly: each step of one adds
+0.2–1.6% and never subtracts. Central dispatch jumps by up to 3.6% in
+either direction (4×8 hub memory: +3.6% from 19 to 20, then −2.2% from 20
+to 21). Read a single central-dispatch number as good to about ±2%; the
+static splits are stable.
+
+![central_sensitivity](central_sensitivity.png)
+
+**Runs.** Set `central_sensitivity`: `c{2x4_n32,4x4_n64,4x8_n64}_{hub,pc_il}_l{19,21}_d{0,1,2}`
+(per-chiplet runs: interleaved pages, code local, seed 0, 2 hops). Setting
+20: the matching `hub` and `pc_il` rows of set `chiplet_memory`. Data:
+`data/central_sensitivity.csv` (cycles at each setting and the two step
+changes). The script also prints central dispatch's gap to each static
+split at each setting.
+
+**Caveats.** Each line is relative to that mode's own setting-20 value, so
+the lines meet at zero by construction and the figure shows movement, not
+which mode is faster. The orderings that hold across all three settings:
+under hub memory central dispatch is the slowest at every design point and
+setting, 0.9–2.1% behind contiguous (5.0% at 4×8, setting 20) and 5.0–9.3%
+behind interleaved (10.7% at that point). At 2×4 with interleaved pages,
+central against interleaved dispatch flips sign (+0.8%, −0.5%, −1.9%). At
+4×8 hub memory the three central values span 3.6%, so "about ±2%" is a
+band around the middle of the range, not around the setting-20 value. Only
+interleaved pages were rerun among the per-chiplet placements.
+
 ---
 
 ## Candidate questions
@@ -326,7 +376,9 @@ Phase 1 kept all ten candidate questions. On the corrected data, figure 7
 (what the code-local correction changed) was added, and figures 8 and 10
 were reframed: figure 8 no longer claims that central dispatch wins at
 2×4, and figure 10 compares three memory models across three matrix sizes
-instead of first touch against hub memory at 256×256 only. Left out: the
+instead of first touch against hub memory at 256×256 only. Figure 12
+(sensitivity of central dispatch to one cycle of timing) was added after a
+review. Left out: the
 remote-read share under central dispatch at 2×4 (41% against 47%, §4.2),
 the 1-hop interleaved-pages run, and link-off points in figure 1.
 
