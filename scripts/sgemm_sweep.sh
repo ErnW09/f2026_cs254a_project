@@ -1,9 +1,25 @@
 #!/usr/bin/env bash
-# Run sgemm in SimX once per line of a spec file and collect the cycle counts
-# in a CSV. Runs go through ./container.sh one at a time, because they share
-# vortex/build and blackbox.sh rebuilds the SimX driver for each one.
+# Run a SimX regression app (sgemm by default) once per line of a spec file
+# and collect the cycle counts in a CSV. Runs go through ./container.sh one at
+# a time, because they share one build dir and blackbox.sh rebuilds the SimX
+# driver for each one.
 #
-# Usage: scripts/sgemm_sweep.sh <spec-file> <out.csv>
+# Usage: scripts/sgemm_sweep.sh [options] <spec-file> <out.csv>
+#   --app=NAME       app in tests/regression to run (default: sgemm)
+#   --build-dir=DIR  build dir to run in, relative to /work in the container
+#                    (default: vortex/build)
+#   --flags='...'    extra blackbox.sh flags for every run, e.g. --flags='--perf=1'
+#   --log-dir=DIR    where logs are written, or read with --offline
+#                    (default: logs/sweeps/<csv name>)
+#   --offline        run nothing: build the CSV from existing logs, one
+#                    <log-dir>/<label>.log per spec line. A missing log gives a
+#                    row with status MISSING. To tabulate loose logs, write a
+#                    spec whose labels are their file names.
+#
+# Example: sgemm_chain with core counters, on a worktree's own build:
+#   scripts/sgemm_sweep.sh --app=sgemm_chain --flags='--perf=1' \
+#     --build-dir=.claude/worktrees/<name>/vortex/build \
+#     scripts/specs/chiplet_memory.txt results/chiplet_memory.csv
 #
 # Spec lines (blank lines and # comments are ignored):
 #   <label> <clusters> <cores-per-cluster> <n> [extra -D flags ...]
@@ -13,18 +29,103 @@
 # Full logs go to logs/sweeps/<csv name>/<label>.log (git-ignored).
 set -euo pipefail
 
-[ $# -eq 2 ] || { sed -n 2,13p "$0"; exit 1; }
+usage() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "$0"; }
+
+APP=sgemm
+BUILD_DIR=vortex/build
+BLACKBOX_FLAGS=
+LOG_DIR=
+OFFLINE=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --app=*)       APP=${1#*=} ;;
+    --build-dir=*) BUILD_DIR=${1#*=} ;;
+    --flags=*)     BLACKBOX_FLAGS=${1#*=} ;;
+    --log-dir=*)   LOG_DIR=${1#*=} ;;
+    --offline)     OFFLINE=1 ;;
+    -h|--help)     usage; exit 0 ;;
+    -*)            echo "Unknown option: $1" >&2; usage; exit 1 ;;
+    *)             break ;;
+  esac
+  shift
+done
+
+[ $# -eq 2 ] || { usage; exit 1; }
 SPEC=$1
 OUT=$2
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-LOG_DIR="$PROJECT_DIR/logs/sweeps/$(basename "$OUT" .csv)"
+LOG_DIR=${LOG_DIR:-"$PROJECT_DIR/logs/sweeps/$(basename "$OUT" .csv)"}
 TOTAL_L2=1048576
-mkdir -p "$LOG_DIR" "$(dirname "$OUT")"
+mkdir -p "$(dirname "$OUT")"
+[ "$OFFLINE" = 1 ] || mkdir -p "$LOG_DIR"
+
+# Print one log's CSV fields, comma-separated, in the order of the header
+# below from instrs on. Lines are matched by their prefix and read as
+# key=value pairs by name, so new keys do not break the parse.
+parse_log() {
+  awk '
+    function kv(line,   f, nf, i, p) {
+      split("", K)
+      nf = split(line, f, /[ ,]+/)
+      for (i = 1; i <= nf; i++)
+        if ((p = index(f[i], "=")) > 1) K[substr(f[i], 1, p - 1)] = substr(f[i], p + 1)
+    }
+    function msgs(v,   a)  { split(v, a, "/"); return a[1] + 0 }   # "count/bytes"
+    function bytes(v,   a) { return split(v, a, "/") > 1 ? a[2] + 0 : 0 }
+    function d(x)          { return sprintf("%.0f", x) }
+    /^PERF: instrs=/ && !perf {
+      kv($0); perf = 1; instrs = K["instrs"]; cycles = K["cycles"]; ipc = K["IPC"]
+    }
+    /^LAUNCH: wall_cycles=/ {
+      kv($0); launches++
+      per_launch = per_launch (launches > 1 ? "/" : "") K["wall_cycles"]
+      wall += K["wall_cycles"]; idle += K["core_idle_cycles"]
+      core_wall += K["cores"] * K["wall_cycles"]
+    }
+    /^DATALINK: link=/ {
+      kv($0); link = 1
+      link_rd += msgs(K["req_rd"]); link_wr += msgs(K["req_wr"])
+      link_bytes += bytes(K["req_rd"]) + bytes(K["req_wr"]) + bytes(K["req_amo"]) \
+                  + bytes(K["req_other"]) + bytes(K["rsp_rd"])
+      link_stall += K["req_bw_stall"] + K["rsp_bw_stall"]
+    }
+    /^MEMHOME: / && !/^MEMHOME: chiplet=/ {
+      kv($0); if (K["partitions"] + 0 > parts) parts = K["partitions"] + 0
+    }
+    /^MEMHOME: chiplet=/ {
+      kv($0); mem = 1
+      c = K["chiplet"] + 0; if (c + 1 > parts) parts = c + 1
+      pages[c] = K["pages"]   # cumulative, so the last one seen is the newest
+      local_rd += K["local_rd"]; local_wr += K["local_wr"]
+      remote_rd += K["remote_rd"]; remote_wr += K["remote_wr"]
+    }
+    /^PASSED!/ { passed = 1 }
+    END {
+      lk = link ? d(link_rd) "," d(link_wr) "," d(link_bytes) "," d(link_stall) : ",,,"
+      pg = ""
+      for (c = 0; mem && c < parts; c++) pg = pg (c ? "/" : "") pages[c]
+      mm = mem ? d(local_rd) "," d(local_wr) "," d(remote_rd) "," d(remote_wr) "," pg : ",,,,"
+      pct = (launches && core_wall > 0) ? sprintf("%.2f", 100 * idle / core_wall) : ""
+      print instrs "," cycles "," ipc "," d(launches) "," d(wall) "," d(idle) "," \
+            (passed ? "PASSED" : "FAILED") "," lk "," mm "," pct "," per_launch
+    }' "$1"
+}
 
 # cycles/ipc: the runtime's PERF line (max busy cycles over cores; leaves out
 #   idle time, see processor.cpp). wall_cycles/core_idle_cycles: the SimX
 #   LAUNCH lines, summed over the run's kernel launches.
-echo "label,clusters,cores_per_cluster,n,configs,instrs,cycles,ipc,launches,wall_cycles,core_idle_cycles,status" > "$OUT"
+# Appended columns, also summed over the launches. link_rd/link_wr: request
+#   messages on the data links; link_bytes: bytes of req_rd, req_wr, req_amo,
+#   req_other and rsp_rd; link_bw_stall: req + rsp bandwidth stalls (all from
+#   the DATALINK link= lines). mem_*: the MEMHOME chiplet= lines; mem_pages is
+#   pages homed per chiplet after the last launch, chiplet 0 first, joined
+#   with '/'. idle_pct: 100 x core_idle_cycles / sum(cores x wall_cycles).
+#   wall_per_launch: each launch's wall_cycles in order, joined with '/'.
+#   A column is empty when its lines are absent from the log.
+echo "label,clusters,cores_per_cluster,n,configs,instrs,cycles,ipc,launches,wall_cycles,core_idle_cycles,status,link_rd,link_wr,link_bytes,link_bw_stall,mem_local_rd,mem_local_wr,mem_remote_rd,mem_remote_wr,mem_pages,idle_pct,wall_per_launch" > "$OUT"
+
+[ "$OFFLINE" = 1 ] && echo "Offline: reading logs from $LOG_DIR" \
+  || echo "app=$APP build=$BUILD_DIR flags='$BLACKBOX_FLAGS' logs=$LOG_DIR"
 
 while read -r label clusters cores n extra; do
   case "$label" in ''|'#'*) continue ;; esac
@@ -34,21 +135,19 @@ while read -r label clusters cores n extra; do
   fi
   configs="$(echo $configs)"   # trim
   log="$LOG_DIR/$label.log"
-  echo "[$(date +%H:%M:%S)] $label: ${clusters}x${cores}, n=$n, $configs"
-  "$PROJECT_DIR/container.sh" exec \
-    "cd vortex/build && VORTEX_CP_POLL_TIMEOUT_S=120 CONFIGS='$configs' ./ci/blackbox.sh --driver=simx --app=sgemm \
-     --clusters=$clusters --cores=$cores --l2cache --l3cache --args=-n$n" \
-    > "$log" 2>&1 < /dev/null || true
-  perf=$(grep -m1 '^PERF:' "$log" || true)
-  instrs=$(sed -n 's/.*instrs=\([0-9]*\).*/\1/p' <<< "$perf")
-  cycles=$(sed -n 's/.*cycles=\([0-9]*\).*/\1/p' <<< "$perf")
-  ipc=$(sed -n 's/.*IPC=\([0-9.]*\).*/\1/p' <<< "$perf")
-  read -r launches wall idle < <(awk -F'[=,]' '/^LAUNCH:/ {n++; w+=$2; i+=$4}
-    END {print n+0, w+0, i+0}' "$log")
-  status=FAILED
-  grep -q '^PASSED!' "$log" && status=PASSED
-  echo "$label,$clusters,$cores,$n,\"$configs\",$instrs,$cycles,$ipc,$launches,$wall,$idle,$status" >> "$OUT"
-  echo "    cycles=$cycles wall_cycles=$wall core_idle_cycles=$idle $status"
+  if [ "$OFFLINE" != 1 ]; then
+    echo "[$(date +%H:%M:%S)] $label: ${clusters}x${cores}, n=$n, $configs"
+    "$PROJECT_DIR/container.sh" exec \
+      "cd $BUILD_DIR && VORTEX_CP_POLL_TIMEOUT_S=120 CONFIGS='$configs' ./ci/blackbox.sh --driver=simx --app=$APP \
+       --clusters=$clusters --cores=$cores --l2cache --l3cache $BLACKBOX_FLAGS --args=-n$n" \
+      > "$log" 2>&1 < /dev/null || true
+  fi
+  src=$log; [ -f "$log" ] || src=/dev/null
+  IFS=, read -r instrs cycles ipc launches wall idle status link_rd link_wr link_bytes \
+    link_stall mem_lrd mem_lwr mem_rrd mem_rwr mem_pages idle_pct per_launch < <(parse_log "$src")
+  [ -f "$log" ] || status=MISSING
+  echo "$label,$clusters,$cores,$n,\"$configs\",$instrs,$cycles,$ipc,$launches,$wall,$idle,$status,$link_rd,$link_wr,$link_bytes,$link_stall,$mem_lrd,$mem_lwr,$mem_rrd,$mem_rwr,$mem_pages,$idle_pct,$per_launch" >> "$OUT"
+  echo "    $label: wall_cycles=$wall ($per_launch) idle=${idle_pct}% link_rd=$link_rd mem_local_rd=$mem_lrd mem_remote_rd=$mem_rrd $status"
 done < "$SPEC"
 
 echo "Wrote $OUT"

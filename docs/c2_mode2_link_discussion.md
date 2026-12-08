@@ -218,7 +218,7 @@ At this scale the stock KMU is not dynamic in any useful sense. A core holds up 
    Which write rule is right depends on the link protocol assumed. Decide it explicitly, or report both.
 4. **It inherits mode 1's shortfalls** (`c2_mode1_discussion.md` §5): the descriptor broadcast is free, detecting the end of a kernel is free, and the KMUs together dispatch C CTAs per cycle against the coordinator's 1.
 5. **More cores per chiplet separate interleaved from stock.** Stock numbers its lanes cluster by cluster (`processor.cpp`), so with K cores per chiplet it starts by sending runs of K consecutive CTAs to each chiplet. Measured in §4.4: stock reads as many blocks as interleaved at 2×4, 3–9% fewer at 4×4 and 14–23% fewer at 4×8, so its link traffic stays much closer to interleaved than to contiguous. Its run time is 5–11% worse than interleaved.
-6. **Every chiplet sees the same latency to the L3.** There is no NUMA effect, as noted in `c2_stock_discussion.md` §4.4, item 4.
+6. **Every chiplet sees the same latency to the L3.** There is no NUMA effect, as noted in `c2_stock_discussion.md` §4.4, item 4. That holds for hub memory, which every run in this note uses. A per-chiplet memory model added on 2026-12-08 gives each chiplet its own memory, so distance depends on where a page lives ([chiplet_memory_discussion.md](chiplet_memory_discussion.md)).
 
 ## 6. What this means for the project
 

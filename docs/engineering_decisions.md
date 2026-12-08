@@ -18,6 +18,7 @@ Numbers marked as estimates are back-of-envelope figures. Check them against mea
 | D6 | How big is each CTA? | One CTA per core as the main case; one-warp CTAs as a sensitivity point | Proposed |
 | D7 | How do we test claims 1 and 2? | Analytical model first, then a few targeted runs | Proposed |
 | D8 | What design space do we explore, and how do real link technologies map onto SimX? | Link technology, chiplet count, cores per chiplet and cache hierarchy, one factor at a time then a small factorial; bandwidth scaled per core | Proposed |
+| D9 | Where does the memory sit: on the hub or on each compute chiplet? | Report both; hub memory stays the main configuration; state the hop count with every per-chiplet result | Proposed |
 
 ## Background: what stock SimX does
 
@@ -74,6 +75,8 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 
 **Caution (2026-12-07, read from the code, not from a run).** Option (c) says caches stay warm across the chain. They cannot simply do so. The L1 and L2 caches are private and nothing invalidates them across cores or clusters; the reset before each launch is what clears stale lines. In `sgemm_chain`, which swaps its two buffers every kernel, a warm cache would return stale data from the third kernel on. Option (c) needs either the reset kept at each kernel boundary or an invalidation step. See [c2_stock_discussion.md](c2_stock_discussion.md) §4.4, item 6.
 
+**Precedent (2026-12-08).** MCM-GPU does not keep its private caches warm across kernels either. It uses software coherence and flushes them at every kernel boundary, and its module-side cache is write-through for the same reason (ISCA 2017, §4 and §5.1). Keeping the reset at each kernel boundary is therefore the choice the literature makes, not only a simulator artifact. See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §2.4.
+
 **Plan impact.**
 - Moves part of stretch goal 1 into the core plan.
 - Adds completion messages to the control-link byte counts (D3).
@@ -106,6 +109,11 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 **Plan impact.**
 - One more mode in the KMU's target selection (`kmu.cpp:128`).
 - Claim 3 then tests a policy that actually uses the global view, which also supports the "room for smarter logic" argument.
+
+**Measured since (2026-12-08).** Option (b) is not built. Two things bear on it:
+
+- MCM-GPU's distributed scheduling is our contiguous dispatch, and the paper itself names a dynamic scheduler as future work: two of its workloads have CTAs of unequal work and lose to the coarse static split (ISCA 2017, §5.2 and §5.4).
+- With per-chiplet memory (D9), chiplets run at different speeds depending on where shared data lives. At 2 chiplets × 4 cores the stock round-robin then beats both static splits by 3–9%. At 4 chiplets it is still the slowest of the three. See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.2.
 
 ## D3. What CTA message format goes over the control link?
 
@@ -163,6 +171,13 @@ AMD's MI300X documentation confirms that (b) is the assignment a shipping produc
 - The code rounds the contiguous chunk up to ⌈G/C⌉, not the split written in (a), so the last chiplet can get fewer CTAs or none.
 
 Details are in [c2_mode1_discussion.md](c2_mode1_discussion.md) and [c2_mode2_link_discussion.md](c2_mode2_link_discussion.md) §4.4. Which mode is the main baseline is still open.
+
+**Measured since (2026-12-08).** Contiguous is the split MCM-GPU proposes ("distributed scheduling", ISCA 2017, §5.2), and it pairs it with first-touch page placement. With per-chiplet memory (D9):
+
+- Contiguous with first touch keeps each chiplet's band of the chained matrices on that chiplet. Under interleaved dispatch every page is used by every chiplet, and the model's tie-break then gives them all to one chiplet (D9).
+- Interleaved is still the faster dispatch at 4 chiplets under every memory model.
+
+See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.3.
 
 ## D5. What stays the same across builds?
 
@@ -265,8 +280,45 @@ For the bandwidth mapping:
 - Owner: shared.
 - Add two instructor questions: recommended figures per packaging technology, and whether per-core bandwidth scaling is acceptable.
 
+**One published design point (2026-12-08).** MCM-GPU assumes 32 cycles per hop and 768 GB/s per link for a module of 64 SMs at 1 GHz (ISCA 2017, Table 3). That is 12 B/cycle per SM. Scaled per core as in (ii), a chiplet of 4–8 cores gets 48–96 B/cycle. The placeholder used so far (64 B/cycle per chiplet, 21 cycles per crossing) is in that range. It is one design, not a preset per packaging technology. D9 adds a memory axis to this design space: two memory organizations, two page placements and the hop count.
+
+## D9. Where does the memory sit: on the hub or on each compute chiplet?
+
+**Question.** The proposal puts the L3 and DRAM on a shared base die (the hub). Should the study also model memory on each compute chiplet, as MCM-GPU does, and which is the main configuration?
+
+**Context.**
+- **Hub memory** is what every result before 2026-12-08 uses. With compute chiplets on every side of the hub, the hub has no free edge for DRAM, so this is the design point with memory stacked on the hub.
+- **Per-chiplet memory** gives each compute chiplet its own memory-side cache and DRAM, and leaves only the coordinator on the hub. A page homed on another chiplet is fetched across the links. It is MCM-GPU's organization.
+- **Both are built.** `VX_CFG_CHIPLET_MEMORY` selects between them, and hub memory reproduces every earlier run line for line. An independent review of the per-chiplet model found no functional bug.
+- **Per-chiplet memory is what gives page placement a meaning** (interleaved or first touch), and data-aware dispatch (stretch goal 2) a home chiplet to place work near.
+
+**Options.**
+- (a) Hub memory only, as proposed.
+- (b) Per-chiplet memory only.
+- (c) Both, with hub memory as the main configuration.
+
+**Measured (2026-12-08).** `sgemm_chain` at 2×4, 4×4 and 4×8 with the data link on; details in [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.
+
+- When a remote access routes through the hub (2 link crossings), per-chiplet memory is slower than hub memory in 17 of 18 comparisons, and by 3–12% in 16 of them. With a direct chiplet-to-chiplet link (1 crossing) it is 0.4–1.5% faster.
+- First touch is slower than interleaved pages in every run. Matrix B is read whole by every chiplet and lands on one of them.
+- At 2 chiplets × 4 cores the stock central dispatch beats both static splits by 3–9% under per-chiplet memory (D2).
+- Two biases to state with these numbers: a per-chiplet build has C times the hub's DRAM bandwidth, and at 4 KB pages the workloads touch only 7 to 16 pages.
+- The review showed that where first touch puts shared pages (B, the code, the arguments) is decided by a tie-break in the model: every chiplet fetches the first code page in the same cycle, and the winner then takes every later shared page. The first-touch results for shared data are provisional.
+- At 256×256 with contiguous dispatch and first touch, each chiplet owns exactly its band of the chained matrices and every write is local, but hub memory is still 10.9% faster.
+
+**Recommendation.** (c).
+- Keep hub memory as the main configuration. It is the proposal's model and every earlier result uses it.
+- Report per-chiplet memory as a second design point, and state the hop count with every result.
+- Under per-chiplet memory, use contiguous dispatch with first touch as the local-view baseline (D4).
+- For placement results, use a smaller `VX_CFG_MEM_PAGE_SIZE` or 256×256 matrices, so a matrix spans tens of pages.
+- Fix or bound the first-touch tie-break before quoting first-touch numbers for shared data. The hub against interleaved-pages comparison and the hop-count effect do not depend on it.
+
+**Plan impact.**
+- The model, the sweep spec (`scripts/specs/chiplet_memory.txt`) and the first results (`results/chiplet_memory.csv`) exist. The simulator change is not committed yet.
+- Add a question for the instructor: whether remote memory accesses should be modeled as routing through the hub or over direct chiplet-to-chiplet links.
+
 ## Next steps
 
-- Discuss D1–D8 together, and mark each one Accepted or Rejected with the date.
+- Discuss D1–D9 together, and mark each one Accepted or Rejected with the date.
 - Update the proposal's builds table and milestones for whatever is accepted. D1 and D2 change the week-2 KMU work, and D8 adds design-space sweeps to weeks 3 and 4.
 - Add two questions for the instructor: which static baseline is fair (D4), and whether D1 counts as core scope.
