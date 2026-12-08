@@ -113,12 +113,12 @@ A clear result is one of two outcomes: the coordinator reduces launch overhead a
 
 ## 6. Milestones
 
-| Week | Dates | Goal |
-|---|---|---|
-| 1 | Nov 11–17 | Vortex built; `sgemm` running on 2 and 4 clusters; GEMM-chain harness; link latency settings in place |
-| 2 | Nov 18–24 | Both dispatch modes and the counters working. **Checkpoint 1:** basic multi-chiplet build working at 2 and 4 chiplets |
-| 3 | Nov 25–Dec 1 | Sweeps for claims 1–3. Start stretch goal 1 only if the sweeps are done |
-| 4 | Dec 2–8 | Remaining sweeps, plots and report. **Submission:** both builds running, with comparison data |
+| Week | Goal |
+|---|---|
+| 1 | Vortex built; `sgemm` running on 2 and 4 clusters; GEMM-chain harness; link latency settings in place |
+| 2 | Both dispatch modes and the counters working. **Checkpoint 1:** basic multi-chiplet build working at 2 and 4 chiplets |
+| 3 | Sweeps for claims 1–3. Start stretch goal 1 only if the sweeps are done |
+| 4 | Remaining sweeps, plots and report. **Submission:** both builds running, with comparison data |
 
 **Proposed split**
 - Arjun: link model and counters.

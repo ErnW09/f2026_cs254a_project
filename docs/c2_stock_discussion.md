@@ -162,7 +162,7 @@ Observations:
 4. **Apply D5 and D8 consistently.** Hold total L2 fixed, scale link bandwidth per core, and split each chiplet's link bandwidth across its 2 L3 ports (§4.4, item 5). Set the link latency one below the value wanted, because the link adds one cycle of its own (`c2_mode2_link_discussion.md` §2.2). Config only.
 5. **Wider warps (optional).** `NUM_THREADS` of 8–32 would make a core more like an SM, but it changes CTA size and costs simulation time. Lowest priority.
 
-The proposal's schedule ends on Dec 8, so items 2 and 4 are the ones that can go into the sweeps right away.
+Items 2 and 4 are config only, so they can go into the sweeps right away.
 
 ## 7. Estimating cores per reticle
 

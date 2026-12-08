@@ -32,12 +32,12 @@ We split a chiplet GPU into control and compute. A coordinator chiplet holds the
 
 ## 3. Milestones
 
-| Week | Dates | Goal | Status |
-|---|---|---|---|
-| 1 | Nov 11–17 | Vortex built; `sgemm` on 2 and 4 clusters; GEMM-chain harness; link latency settings | Done except the harness and the data link, moved to week 2 |
-| 2 | Nov 18–24 | Data link, both dispatch modes, counters, harness. **Checkpoint 1:** multi-chiplet build at 2 and 4 chiplets | Control link, buffer depth and launch accounting done |
-| 3 | Nov 25–Dec 1 | Sweeps for claims 1–3; design space stage 1 | Not started |
-| 4 | Dec 2–8 | Design space stage 2; plots and report | Not started |
+| Week | Goal | Status |
+|---|---|---|
+| 1 | Vortex built; `sgemm` on 2 and 4 clusters; GEMM-chain harness; link latency settings | Done except the harness and the data link, moved to week 2 |
+| 2 | Data link, both dispatch modes, counters, harness. **Checkpoint 1:** multi-chiplet build at 2 and 4 chiplets | Control link, buffer depth and launch accounting done |
+| 3 | Sweeps for claims 1–3; design space stage 1 | Not started |
+| 4 | Design space stage 2; plots and report | Not started |
 
 ## 4. Remaining tasks
 
