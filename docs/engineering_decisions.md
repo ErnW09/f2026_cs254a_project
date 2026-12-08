@@ -72,6 +72,8 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 
 **Recommendation.** (c), limited to straight-line chains: no branching, and no overlap between kernels. Fall back to (a) if (c) is not working by the end of week 2.
 
+**Caution (2026-12-07, read from the code, not from a run).** Option (c) says caches stay warm across the chain. They cannot simply do so. The L1 and L2 caches are private and nothing invalidates them across cores or clusters; the reset before each launch is what clears stale lines. In `sgemm_chain`, which swaps its two buffers every kernel, a warm cache would return stale data from the third kernel on. Option (c) needs either the reset kept at each kernel boundary or an invalidation step. See [c2_stock_discussion.md](c2_stock_discussion.md) §4.4, item 6.
+
 **Plan impact.**
 - Moves part of stretch goal 1 into the core plan.
 - Adds completion messages to the control-link byte counts (D3).
@@ -147,12 +149,20 @@ Each option is a one-line mapping from CTA id to chiplet. One way to model the b
 - Its lanes to its cores are on-die, so they get no link latency.
 - Only the kernel descriptor crosses the control link, once per chiplet per kernel.
 
-My understanding is that AMD's MI300X documentation describes workgroups being dispatched to its compute dies (XCDs) round-robin. If so, (b) is closest to a shipping product. **This needs checking.**
+AMD's MI300X documentation confirms that (b) is the assignment a shipping product uses (checked 2026-12-07). In SPX mode, the default, "Workgroups are distributed round-robin across all XCCs. You cannot control which XCC a workgroup runs on." An XCC is one compute die. AMD does not say whether each die dispatches for itself. Sources are listed in [c2_mode2_link_discussion.md](c2_mode2_link_discussion.md).
 
 **Recommendation.** Build both.
 - Use contiguous as the main baseline: it is the stronger opponent on uniform GEMMs.
 - Report interleaved alongside it.
 - Ask the instructor which they consider fair. This answers the first instructor question in the proposal.
+
+**Measured since (2026-12-07).** Both are built (`VX_CFG_CHIPLET_DISPATCH` = 1 and 2). The reason given above for making contiguous the main baseline holds only at 1 core per chiplet:
+
+- At 1 core per chiplet with a data link, contiguous is 0.7–1.0% faster than interleaved and sends 20–35% fewer reads across the dies.
+- At 4 or 8 cores per chiplet, contiguous still sends the fewest reads, but interleaved is 4–7% faster. Stock central dispatch is slower than both.
+- The code rounds the contiguous chunk up to ⌈G/C⌉, not the split written in (a), so the last chiplet can get fewer CTAs or none.
+
+Details are in [c2_mode1_discussion.md](c2_mode1_discussion.md) and [c2_mode2_link_discussion.md](c2_mode2_link_discussion.md) §4.4. Which mode is the main baseline is still open.
 
 ## D5. What stays the same across builds?
 
@@ -167,6 +177,7 @@ My understanding is that AMD's MI300X documentation describes workgroups being d
 - **Same total cores.** Monolithic is 1 cluster × N cores, and C chiplets are C clusters × N/C cores. For example, with 8 cores: 1×8, 2×4 and 4×2.
 - **Same total L2.** Set `VX_CFG_L2_SIZE` to (total L2)/C per cluster.
   - L2 bank counts are derived from the number of requesters, so they will differ between topologies. That difference is inherent to the topology; record it.
+  - L2-to-L3 ports differ too: every cluster has 2, so the total scales with the chiplet count (1×16 has 2, 4×4 has 8). See [c2_stock_discussion.md](c2_stock_discussion.md) §4.4, item 5.
   - Check that the derived MSHR sizes stay sensible.
 - **Same L3.** Use `--l2cache --l3cache` in every build.
 - **Record settings.** Save the full `CONFIGS` string with every result.
@@ -227,9 +238,9 @@ My understanding is that AMD's MI300X documentation describes workgroups being d
   - Both: under 2 ns for the interface.
   - These are specification targets and **need checking against the spec**. 3D stacking needs its own source.
 - **Clock.** SimX's platform clock is 400 MHz (`VX_CFG_PLATFORM_CLOCK_RATE`), and its DRAM model is timed against it. 1 ns is 0.4 cycles, so interface latencies come out under a cycle. End-to-end latency also includes on-die network hops and protocol, which we have no figures for yet.
-- **Bandwidth scale.** Each cluster's L2-to-L3 port moves at most 64 B per cycle, about 25.6 GB/s at 400 MHz. That is less than 1 mm of a standard-package UCIe link at its lowest rate. Real chiplets have tens of compute units; ours have 1 to 8 small cores. Taken directly, no technology's bandwidth would ever limit a simulated chiplet, and every technology would look the same.
+- **Bandwidth scale.** Each cluster has 2 L2-to-L3 ports, and each moves at most 64 B per cycle: 128 B per cycle per cluster, about 51 GB/s at 400 MHz. That is less than 2 mm of a standard-package UCIe link at its lowest rate. Real chiplets have tens of compute units; ours have 1 to 8 small cores. Taken directly, no technology's bandwidth would ever limit a simulated chiplet, and every technology would look the same.
 - **Working sets.** An n×n GEMM touches about 12n² bytes (12 KB at n=32, 768 KB at n=256). The cache axes only matter once the working set exceeds a cache, so they need n=128 to 256 or GEMM chains.
-- **Budget.** Six hardware axes with 2 to 5 values each, times three builds, is thousands of runs. At about 40 s per run, a full factorial is out of reach.
+- **Budget.** Six hardware axes with 2 to 5 values each, times three builds, is thousands of runs. At about 40 s per run, a full factorial is out of reach. (Runs on 2026-12-07 took 6–18 s each, rebuild included; see [c2_stock_discussion.md](c2_stock_discussion.md) §5. A full factorial is still thousands of runs.)
 
 **Options.**
 - (a) **No design space exploration.** Keep the proposal's link-latency and bandwidth sweeps at 2 and 4 chiplets. This is cheapest, but says nothing about which packaging the coordinator needs or how chiplet granularity matters.
