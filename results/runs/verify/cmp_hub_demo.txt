@@ -1,0 +1,26 @@
+### ENV='' CONFIGS='' blackbox --app=demo --l2cache --l3cache --clusters=4 --cores=2 
+CONFIGS=-DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2
+Running: CONFIGS="-DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2" make -C "./ci/../tests/regression/demo" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2" make -C "./ci/../tests/regression/demo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./demo -n64
+open device connection
+data type: integer
+number of points: 8192
+buffer size: 32768 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x38000
+dev_dst=0x40000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+grid_dim=20x1, block_dim=4x1
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=1bd0, core_idle_cycles=147, cores=8
+verify result
+cleanup
+PERF: instrs=19488, cycles=7115, IPC=2.739
+PASSED!

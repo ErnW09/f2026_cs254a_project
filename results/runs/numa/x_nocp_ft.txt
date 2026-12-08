@@ -1,0 +1,21 @@
+CONFIGS=-DVX_CFG_CP_LLC_CLIENT=0 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CP_LLC_CLIENT=0 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n32" CONFIGS="-DVX_CFG_CP_LLC_CLIENT=0 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32
+sgemm_chain vortex2: 32x32, chain=3
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=30118, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=5 local_rd=136 local_wr=256 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=136 remote_wr=256
+LAUNCH: wall_cycles=29126, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=6 local_rd=136 local_wr=256 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=136 remote_wr=256
+LAUNCH: wall_cycles=29122, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=7 local_rd=136 local_wr=256 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=136 remote_wr=256
+Elapsed: 592 ms
+PERF: instrs=143808, cycles=88354, IPC=1.628
+PASSED!

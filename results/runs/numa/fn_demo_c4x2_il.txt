@@ -1,0 +1,30 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./demo -n64
+open device connection
+data type: integer
+number of points: 8192
+buffer size: 32768 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x38000
+dev_dst=0x40000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+grid_dim=20x1, block_dim=4x1
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=1a3e, core_idle_cycles=154, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=1000, remote_hops=2, partitions=4
+MEMHOME: chiplet=0 pages=8 local_rd=84 local_wr=400 remote_rd=80 remote_wr=400
+MEMHOME: chiplet=1 pages=6 local_rd=0 local_wr=0 remote_rd=104 remote_wr=800
+MEMHOME: chiplet=2 pages=6 local_rd=0 local_wr=0 remote_rd=104 remote_wr=800
+MEMHOME: chiplet=3 pages=6 local_rd=80 local_wr=400 remote_rd=84 remote_wr=400
+verify result
+cleanup
+PERF: instrs=19488, cycles=6711, IPC=2.904
+PASSED!

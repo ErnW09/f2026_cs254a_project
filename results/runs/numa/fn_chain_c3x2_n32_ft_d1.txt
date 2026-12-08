@@ -1,0 +1,27 @@
+CONFIGS=-DVX_CFG_L3_SIZE=1572864 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=3 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_L3_SIZE=1572864 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=3 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n32" CONFIGS="-DVX_CFG_L3_SIZE=1572864 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=3 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32
+sgemm_chain vortex2: 32x32, chain=3
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=20975, core_idle_cycles=3612, cores=6
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=22,22,20
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=3
+MEMHOME: chiplet=0 pages=4 local_rd=96 local_wr=0 remote_rd=0 remote_wr=176
+MEMHOME: chiplet=1 pages=1 local_rd=0 local_wr=176 remote_rd=104 remote_wr=0
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=96 remote_wr=160
+LAUNCH: wall_cycles=20321, core_idle_cycles=3600, cores=6
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=22,22,20
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=3
+MEMHOME: chiplet=0 pages=4 local_rd=71 local_wr=176 remote_rd=25 remote_wr=0
+MEMHOME: chiplet=1 pages=2 local_rd=33 local_wr=0 remote_rd=71 remote_wr=176
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=96 remote_wr=160
+LAUNCH: wall_cycles=20300, core_idle_cycles=3566, cores=6
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=22,22,20
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=3
+MEMHOME: chiplet=0 pages=4 local_rd=95 local_wr=0 remote_rd=1 remote_wr=176
+MEMHOME: chiplet=1 pages=3 local_rd=1 local_wr=176 remote_rd=103 remote_wr=0
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=96 remote_wr=160
+Elapsed: 634 ms
+PERF: instrs=143904, cycles=61587, IPC=2.337
+PASSED!

@@ -1,0 +1,26 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/gbar_phase" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/gbar_phase" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./gbar_phase 
+open device connection
+num_cores=4, num_warps=4, num_threads=4
+num_groups=16
+allocate device memory
+load kernel module
+start device
+download results
+wait for completion
+LAUNCH: wall_cycles=731, core_idle_cycles=14, cores=4
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=3 local_rd=3 local_wr=4 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=3 remote_wr=4
+
+core  phase@N  phase@N+1  advanced
+  0        0          1        yes
+  1        0          1        yes
+  2        0          1        yes
+  3        0          1        yes
+phase errors: 0
+cleanup
+PERF: instrs=448, cycles=729, IPC=0.615
+PASSED!

@@ -1,0 +1,21 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./lazy_fetch -n16
+open device connection
+threads: 32, amo: 0, regions: 3072, buffer size: 196608 bytes
+upload buffers
+launch kernel (exercise)
+LAUNCH: wall_cycles=544062, core_idle_cycles=976, cores=2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=286 local_rd=2159 local_wr=11032 remote_rd=180 remote_wr=1160
+MEMHOME: chiplet=1 pages=286 local_rd=2001 local_wr=11100 remote_rd=347 remote_wr=1092
+launch kernel (re-check)
+LAUNCH: wall_cycles=1718071, core_idle_cycles=247, cores=2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=286 local_rd=277 local_wr=5160 remote_rd=1570 remote_wr=8
+MEMHOME: chiplet=1 pages=287 local_rd=312 local_wr=5168 remote_rd=1537 remote_wr=0
+download buffers
+verify result
+PERF: instrs=1436056, cycles=2262129, IPC=0.635
+PASSED!

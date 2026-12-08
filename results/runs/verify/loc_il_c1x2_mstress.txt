@@ -1,0 +1,28 @@
+### CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1' blackbox --app=mstress --clusters=1 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/mstress" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/mstress" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./mstress -n64
+open device connection
+number of points: 2048
+addr buffer size: 8220 bytes
+src buffer size: 8192 bytes
+dst buffer size: 8192 bytes
+allocate device memory
+dev_addr=0x30000
+dev_src=0x33000
+dev_dst=0x35000
+allocate host buffers
+upload address buffer
+upload source buffer
+load kernel module
+start device
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=88d9, core_idle_cycles=32, cores=2
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=1
+MEMHOME: chiplet=0 pages=9 local_rd=264 local_wr=2048 remote_rd=0 remote_wr=0
+verify result
+cleanup
+PERF: instrs=29896, cycles=35030, IPC=0.853
+PASSED!

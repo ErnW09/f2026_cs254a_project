@@ -1,0 +1,21 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_REMOTE_HOPS=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: DEBUG=3 CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_REMOTE_HOPS=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" runtime-simx > /dev/null
+Running: DEBUG=3 OPTS="-n16" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_REMOTE_HOPS=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" run-simx > /work/.claude/worktrees/numa-memory/logs/numa/trace_hop2.log 2>&1
+### run output from trace_hop2.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm -n16
+sgemm vortex2: 16x16
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=2, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x57fe30c71930
+LAUNCH: wall_cycles=11220, core_idle_cycles=1359, cores=2
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=0/0 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=0/0 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=0/0 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=0/0 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=19/152 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=18 rsp_bw_stall=2
+DATALINK: link=3 cluster=1 port=1 req_rd=21/168 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=18 rsp_bw_stall=3
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=3 local_rd=40 local_wr=64 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=40 remote_wr=64
+Elapsed: 1013 ms
+PERF: instrs=7520, cycles=11197, IPC=0.672
+[VXDRV] DEV_CLOSE: ctx=0x57fe30c71930
+PASSED!

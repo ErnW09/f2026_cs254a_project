@@ -1,0 +1,15 @@
+CONFIGS=-DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n32" CONFIGS="-DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32
+sgemm_chain vortex2: 32x32, chain=3
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=15153, core_idle_cycles=180, cores=8
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=32,32
+LAUNCH: wall_cycles=14918, core_idle_cycles=52, cores=8
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=32,32
+LAUNCH: wall_cycles=14910, core_idle_cycles=52, cores=8
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=32,32
+Elapsed: 580 ms
+PERF: instrs=144000, cycles=44948, IPC=3.204
+PASSED!

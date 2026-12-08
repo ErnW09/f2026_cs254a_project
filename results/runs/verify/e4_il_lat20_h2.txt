@@ -1,0 +1,22 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_DATA_LINK_LATENCY=20' blackbox --app=sgemm --clusters=2 --cores=1 --l2cache --l3cache --args=-n16 --debug=3 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: DEBUG=3 CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" runtime-simx > /dev/null
+Running: DEBUG=3 OPTS="-n16" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" run-simx > run.log 2>&1
+### run output from trace_e4_il_lat20_h2.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm -n16
+sgemm vortex2: 16x16
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=2, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x5e1592475930
+LAUNCH: wall_cycles=10774, core_idle_cycles=176, cores=2
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=9/72 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=9/648 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=11/88 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=64, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=29 local_rd=21 local_wr=32 remote_rd=19 remote_wr=32
+MEMHOME: chiplet=1 pages=27 local_rd=19 local_wr=32 remote_rd=21 remote_wr=32
+Elapsed: 1042 ms
+PERF: instrs=7520, cycles=10753, IPC=0.699
+[VXDRV] DEV_CLOSE: ctx=0x5e1592475930
+PASSED!

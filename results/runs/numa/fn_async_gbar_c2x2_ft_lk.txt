@@ -1,0 +1,24 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/async_gbarrier" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/async_gbarrier" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./async_gbarrier 
+open device connection
+num_cores=4, num_warps=4, num_threads=4
+num_groups=16
+allocate device memory
+load kernel module
+start device
+download results
+wait for completion
+LAUNCH: wall_cycles=70377, core_idle_cycles=1840, cores=4
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=1/72 req_amo=0/0 req_other=0/0 rsp_rd=15/568 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=13/104 req_wr=4/288 req_amo=0/0 req_other=0/0 rsp_rd=13/424 req_bw_stall=1 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=8/64 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=8/64 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=8/64 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=8/64 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=0 local_rd=0 local_wr=0 remote_rd=12 remote_wr=5
+MEMHOME: chiplet=1 pages=3 local_rd=10 local_wr=4 remote_rd=0 remote_wr=0
+cleanup
+PERF: instrs=99396, cycles=70375, IPC=1.412
+PASSED!

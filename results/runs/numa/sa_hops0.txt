@@ -1,0 +1,13 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_REMOTE_HOPS=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_REMOTE_HOPS=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" runtime-simx > /dev/null
+In file included from /work/.claude/worktrees/numa-memory/vortex/sim/simx/types.h:56,
+                 from /work/.claude/worktrees/numa-memory/vortex/sim/simx/mem/memory.h:16,
+                 from /work/.claude/worktrees/numa-memory/vortex/sim/simx/processor_impl.h:16,
+                 from /work/.claude/worktrees/numa-memory/vortex/sim/simx/processor.cpp:15:
+/work/.claude/worktrees/numa-memory/vortex/sim/simx/constants.h:165:42: error: static assertion failed: a remote access crosses the data link at least once each way (VX_CFG_MEM_REMOTE_HOPS >= 1)
+  165 | static_assert(VX_CFG_CHIPLET_MEMORY == 0 || VX_CFG_MEM_REMOTE_HOPS >= 1,
+compilation terminated due to -Wfatal-errors.
+make[2]: *** [Makefile:201: /work/.claude/worktrees/numa-memory/vortex/build/sw/runtime/obj/processor.o] Error 1
+make[1]: *** [Makefile:38: /work/.claude/worktrees/numa-memory/vortex/build/sw/runtime/libsimx.so] Error 2
+make: *** [../common.mk:241: runtime-simx] Error 2
+Error building driver: simx (via ./ci/../tests/regression/sgemm)

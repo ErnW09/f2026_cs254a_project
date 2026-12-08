@@ -1,0 +1,40 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=2' blackbox --app=flush_coherence --clusters=4 --cores=1 --l2cache --l3cache --args=-n256\ -r4 --debug=3 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: DEBUG=3 CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/flush_coherence" runtime-simx > /dev/null
+Running: DEBUG=3 OPTS="-n256 -r4" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/flush_coherence" run-simx > run.log 2>&1
+### run output from trace_sh_ft_p128_flush.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./flush_coherence -n256 -r4
+flush_coherence: n=256 rounds=4 burst=0 chain=0
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=4, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x63a4f114a940
+LAUNCH: wall_cycles=2862, core_idle_cycles=44, cores=4
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4
+MEMHOME: chiplet=0 pages=11 local_rd=10 local_wr=40 remote_rd=4 remote_wr=24
+MEMHOME: chiplet=1 pages=4 local_rd=2 local_wr=24 remote_rd=12 remote_wr=40
+MEMHOME: chiplet=2 pages=1 local_rd=2 local_wr=0 remote_rd=12 remote_wr=64
+MEMHOME: chiplet=3 pages=12 local_rd=8 local_wr=64 remote_rd=6 remote_wr=0
+LAUNCH: wall_cycles=2689, core_idle_cycles=29, cores=4
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4
+MEMHOME: chiplet=0 pages=12 local_rd=10 local_wr=5 remote_rd=12 remote_wr=123
+MEMHOME: chiplet=1 pages=4 local_rd=4 local_wr=48 remote_rd=18 remote_wr=80
+MEMHOME: chiplet=2 pages=1 local_rd=2 local_wr=0 remote_rd=20 remote_wr=128
+MEMHOME: chiplet=3 pages=12 local_rd=16 local_wr=128 remote_rd=6 remote_wr=0
+LAUNCH: wall_cycles=2608, core_idle_cycles=36, cores=4
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4
+MEMHOME: chiplet=0 pages=13 local_rd=4 local_wr=0 remote_rd=18 remote_wr=64
+MEMHOME: chiplet=1 pages=4 local_rd=2 local_wr=3 remote_rd=20 remote_wr=61
+MEMHOME: chiplet=2 pages=1 local_rd=2 local_wr=0 remote_rd=20 remote_wr=64
+MEMHOME: chiplet=3 pages=12 local_rd=8 local_wr=8 remote_rd=14 remote_wr=56
+LAUNCH: wall_cycles=2691, core_idle_cycles=27, cores=4
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4
+MEMHOME: chiplet=0 pages=14 local_rd=10 local_wr=65 remote_rd=12 remote_wr=63
+MEMHOME: chiplet=1 pages=4 local_rd=0 local_wr=0 remote_rd=22 remote_wr=128
+MEMHOME: chiplet=2 pages=1 local_rd=2 local_wr=0 remote_rd=20 remote_wr=128
+MEMHOME: chiplet=3 pages=12 local_rd=0 local_wr=0 remote_rd=22 remote_wr=128
+PERF: instrs=10752, cycles=10820, IPC=0.994
+[VXDRV] DEV_CLOSE: ctx=0x63a4f114a940
+PASSED!

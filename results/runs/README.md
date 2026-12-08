@@ -1,0 +1,138 @@
+# Preserved run outputs
+
+One `<set>/<label>.txt` per SimX run log, so that no run has to be repeated to
+read its numbers. The raw logs are git-ignored (`logs/`, `*.log`) and were
+850 MB, almost all of it build output and `--debug` traces. Each `.txt` here
+is the raw log with the build noise removed by `scripts/strip_log.py`:
+
+- kept: the wrapper's `### ...` line where there is one, the `CONFIGS=` line,
+  the `Running:` lines, every line from the program's command line
+  (`LD_LIBRARY_PATH=... VORTEX_DRIVER=simx ./app args`) to the end of the run,
+  compiler errors, and `real/user/sys` timing lines;
+- dropped: `make[N]: Entering/Leaving directory`, `Nothing to be done`, make's
+  quoted `CONFIGS="..."` echo, `OBJCOPY=`/`DESTDIR=` lines and compiler or
+  archiver command lines.
+
+Each file was loss-checked: the counts of lines with `LAUNCH:`, `DATALINK:`,
+`MEMHOME:`, `PERF:`, `PASSED!`, `FAILED`, and of `###`, `CONFIGS=`,
+`Running:` and `real/user/sys` lines are the same as in the raw log.
+
+The tables `results/all_runs.csv`, `per_core.csv`, `per_cluster.csv`,
+`memhome.csv` and `datalink.csv` are built from these files by
+`scripts/tabulate_runs.py` (no arguments). Each sub-directory is one set; the
+column definitions are in the script's header.
+
+**`--debug` runs.** A `--debug` run sends the program's output to a separate
+file, which the study scripts kept as a trace (`trace_<name>.log`, up to 127 MB
+each, mostly `DEBUG`/`TRACE` lines). The traces are not preserved. For each
+such run, the run log is followed by a `### run output from trace_<name>.log`
+marker and the trace's non-`DEBUG`/`TRACE` lines, stripped the same way, so the
+run's `LAUNCH`, `MEMHOME`, `PERF` and `PASSED!` lines are kept. The trace
+pairing is `<name>.log` with `trace_<name>.log`, `dbg_<x>.log` with
+`trace_<x>.log`, and a run whose `Running:` line names its output file
+(`b3_trace_hop2.log` with `trace_hop2.log`).
+
+**Hexadecimal output.** Some tests (`demo`, `printf`, `io_addr`, `fence`,
+`mstress`) leave `std::cout` in hex mode, so the SimX lines printed after them
+(`LAUNCH`, `DATALINK`, `MEMHOME`) are hexadecimal. The files keep them as
+printed; the tables leave those columns empty and say so in `notes`.
+
+Producing a set (one command; `--dir` takes every `*.log` of a directory):
+
+```bash
+scripts/strip_log.py --dir <raw-log-dir> results/runs/<set> [--include GLOB] [--exclude GLOB]
+scripts/strip_log.py [--run-log trace.log] <raw.log> <out.txt>     # one file
+scripts/tabulate_runs.py                                           # rebuild the CSVs
+```
+
+## Sets
+
+### sgemm_chain (47 runs)
+
+The dispatch-mode and data-link study of `sgemm_chain`: stock, contiguous
+(`CHIPLET_DISPATCH=1`) and interleaved (`=2`) dispatch at 2, 4 and 8 cores
+per chiplet, link on and off, launch-credit and link-setting variants, scaling
+runs, and the `--perf=1/4/5` counter runs. Described in
+`docs/c2_stock_discussion.md`, `docs/c2_mode1_discussion.md` and
+`docs/c2_mode2_link_discussion.md` (each has a "Run logs" table). Raw logs:
+`logs/sgemm_chain/` in the main checkout. Produced with
+`strip_log.py --dir logs/sgemm_chain results/runs/sgemm_chain`. The perf level
+is not in these logs; the tables infer it from the PERF lines printed.
+
+### ctrl_link_sweep (24 runs), quick (3 runs)
+
+`sgemm -n16/-n32` on 2 clusters x 2 cores with the control-link latency
+(`KMU_LINK_LATENCY`) and launch-buffer depth (`KMU_LAUNCH_CREDITS`) swept
+(claim 1 in `docs/engineering_decisions.md`). Spec:
+`scripts/specs/ctrl_link.txt`; table: `results/ctrl_link_sweep.csv`. `quick`
+is a 3-run trial of the same sweep. Raw logs: `logs/sweeps/ctrl_link_sweep/`
+and `logs/sweeps/quick/` in the main checkout.
+
+### default_topology, stock_topology (6 runs each)
+
+Equal-resource topologies (1x4, 2x2, 4x1; 4 cores, 1 MB L2 in total) with
+`sgemm -n16/-n32`. Spec: `scripts/specs/topology.txt`; tables:
+`results/default_topology.csv` and `results/stock_topology.csv`.
+`stock_topology` ran on stock Vortex, before the `LAUNCH` line existed, so it
+has no launch counts. Raw logs: `logs/sweeps/{default,stock}_topology/` in the
+main checkout.
+
+### smoke (1 file, 2 runs)
+
+The stock-Vortex smoke test (`sgemm -n16`, first 1 cluster without caches,
+then 2 clusters with L2 and L3), recorded before any project change;
+`docs/c2_stock_discussion.md` §4.1. Raw log: `logs/smoke-test.log` in the main
+checkout. It holds two blackbox runs; the tables list them as `smoke-test#1`
+and `smoke-test#2`.
+
+### chiplet_memory (32 runs), chiplet_memory_smoke (1 run)
+
+The per-chiplet memory sweep: hub memory against per-chiplet memory with
+interleaved and first-touch pages, at 2x4, 4x4 and 4x8, all dispatch modes.
+Described in `docs/chiplet_memory_discussion.md` §4.1-4.3. Spec:
+`scripts/specs/chiplet_memory.txt`; table: `results/chiplet_memory.csv`.
+`chiplet_memory_smoke` is one trial run of the sweep script. Raw logs:
+`logs/sweeps/chiplet_memory{,_smoke}/` in this worktree. Produced with
+`strip_log.py --dir logs/sweeps/chiplet_memory results/runs/chiplet_memory`.
+These are the runs from before the first-touch tie-break fix.
+
+### numa (89 runs)
+
+The runs of the per-chiplet memory model's implementer: hub gate runs, the
+functional matrix over regression tests, static-assert checks (`sa_*`, which
+must fail to build), timing tables (`tbl_*`, `shp_*`, `n128_*`), perf-counter
+runs and extras. Described in `docs/chiplet_memory_discussion.md` (§3, §4.1,
+§4.4). Raw logs: `logs/numa/` in this worktree. `notes/` holds the summary
+files the scripts printed, `tools/` the scripts that made the runs
+(`tools/run.sh` is the wrapper). `run_env.tsv` lists the 5 runs made with a
+host environment variable, which `run.sh` did not write into the log.
+`b3_trace_hop1` is a `--debug` run whose output file (`trace_hop1.log`) no
+longer exists, so it has no output. `configure.log` (empty) was not copied.
+
+### verify (160 runs)
+
+The independent review's runs, by batch script in `tools/`: hub-mode
+regression gate (`hub_*`, `hub_batch.sh`), functional stress A/B/C over
+regression tests (`fnA_*`, `fnB_*`, `fnC_*`, `fn_batch.sh`), local-access
+timing at 1 cluster (`loc_*`, `local_batch.sh`), timing at 4x4 (`t_*`,
+`timing_batch.sh`), cold-start runs (`n1_*`, `noalloc_batch.sh`), output
+comparison against the hub build and the multi-threaded executor (`cmp_*`,
+`mt_*`, `big_*`, `cmp_batch.sh`), `perf6_*`/`perf7_*`/`x_*` extras, and the
+`--debug` runs whose traces it read (`e4_*`, `p5a_*`, `sh_*`, `dbg_*`,
+`trace_batch*.sh`).
+`docs/chiplet_memory_discussion.md` §3.7 and §4.4. Raw logs: `logs/verify/`
+in this worktree. `notes/` holds the per-batch summary files, `tools/` the
+scripts (`tools/run.sh`, `tools/run2.sh` write the `###` line with ENV and the
+blackbox arguments). The 14 trace files (19-127 MB each, 819 MB in all) are
+not copied; their run output is attached to the matching run as described
+above.
+
+### probes (4 runs)
+
+Loose runs at the top of `logs/` in this worktree: `probe_n256_pc_ft_d1` and
+`probe_n256_hub_d1` (256x256, 4x4, contiguous dispatch, `--perf=5`, timed with
+`time`; `docs/chiplet_memory_discussion.md` §4.5), and `base_sgemm_c2`
+(`sgemm`, 2 clusters) and `base_chain_c4x8_link` (`sgemm_chain` 4x8 with the
+link), reference runs the docs do not describe. Produced
+with `strip_log.py --dir logs results/runs/probes --include 'probe_*.log'
+--include 'base_*.log'`. Build logs (`numa-build*.log`) were left out.

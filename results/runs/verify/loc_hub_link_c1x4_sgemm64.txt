@@ -1,0 +1,13 @@
+### CONFIGS=' -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32' blackbox --app=sgemm --clusters=1 --cores=4 --l2cache --l3cache --args=-n64
+CONFIGS= -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS=" -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" runtime-simx > /dev/null
+Running: OPTS="-n64" CONFIGS=" -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm -n64
+sgemm vortex2: 64x64
+LAUNCH: wall_cycles=205781, core_idle_cycles=72, cores=4
+DATALINK: clusters=1, ports_per_cluster=2, links=2
+DATALINK: link=0 cluster=0 port=0 req_rd=260/2080 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=260/18720 req_bw_stall=1110 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=260/2080 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=260/18720 req_bw_stall=1113 rsp_bw_stall=0
+Elapsed: 1430 ms
+PERF: instrs=334912, cycles=205763, IPC=1.628
+PASSED!

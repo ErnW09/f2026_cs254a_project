@@ -1,0 +1,13 @@
+CONFIGS=-DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n32" CONFIGS="-DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32
+sgemm_chain vortex2: 32x32, chain=3
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=29372, core_idle_cycles=18, cores=4
+LAUNCH: wall_cycles=29166, core_idle_cycles=18, cores=4
+LAUNCH: wall_cycles=29159, core_idle_cycles=18, cores=4
+Elapsed: 559 ms
+PERF: l3cache: reqs=2618, miss_r=404 (hit=54%), miss_w=507 (hit=71%), evicts=0
+PERF: instrs=143808, cycles=87685, IPC=1.640
+PASSED!

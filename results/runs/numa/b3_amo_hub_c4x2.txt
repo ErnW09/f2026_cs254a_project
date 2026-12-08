@@ -1,0 +1,55 @@
+CONFIGS=-DVX_CFG_EXT_A_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_EXT_A_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/amo" runtime-simx > /dev/null
+Running: OPTS="-n8" CONFIGS="-DVX_CFG_EXT_A_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/amo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./amo -n8
+iters per hart: 8
+kernel: kernel.vxbin
+num_harts: 128
+shared_addr=0x30000, per_hart_addr=0x32000
+Test0: amoadd
+LAUNCH: wall_cycles=16721, core_idle_cycles=2452, cores=8
+Test0-amoadd PASSED
+Test1: amoor
+LAUNCH: wall_cycles=16323, core_idle_cycles=1206, cores=8
+Test1-amoor PASSED
+Test2: amoand
+LAUNCH: wall_cycles=16380, core_idle_cycles=1206, cores=8
+Test2-amoand PASSED
+Test3: amoxor
+LAUNCH: wall_cycles=29606, core_idle_cycles=948, cores=8
+Test3-amoxor PASSED
+Test4: amomax
+LAUNCH: wall_cycles=25108, core_idle_cycles=2886, cores=8
+Test4-amomax PASSED
+Test5: amominu
+LAUNCH: wall_cycles=7983, core_idle_cycles=240, cores=8
+Test5-amominu PASSED
+Test6: amoswap
+LAUNCH: wall_cycles=16358, core_idle_cycles=1206, cores=8
+Test6-amoswap PASSED
+Test7: lrsc_counter
+LAUNCH: wall_cycles=89106, core_idle_cycles=31786, cores=8
+Test7-lrsc_counter PASSED
+Test8: amoadd_aqrl
+LAUNCH: wall_cycles=15388, core_idle_cycles=1074, cores=8
+Test8-amoadd_aqrl PASSED
+Test9: lrsc_counter_aqrl
+LAUNCH: wall_cycles=931025, core_idle_cycles=1179500, cores=8
+Test9-lrsc_counter_aqrl PASSED
+Test10: atomic_reduction
+LAUNCH: wall_cycles=2752, core_idle_cycles=14568, cores=8
+Test10-atomic_reduction PASSED
+Test11-atomic_critical SKIPPED (multi-core)
+Test12: self_consistency
+LAUNCH: wall_cycles=2640, core_idle_cycles=322, cores=8
+Test12-self_consistency PASSED
+Test13: amoadd_lmem
+LAUNCH: wall_cycles=14103, core_idle_cycles=84, cores=8
+Test13-amoadd_lmem PASSED
+Test14: lrsc_lmem
+LAUNCH: wall_cycles=11112, core_idle_cycles=60, cores=8
+Test14-lrsc_lmem PASSED
+Test15: amo_ops_lmem
+LAUNCH: wall_cycles=6741, core_idle_cycles=137, cores=8
+Test15-amo_ops_lmem PASSED
+PERF: instrs=246726, cycles=1193682, IPC=0.207

@@ -1,0 +1,30 @@
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n32" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32
+sgemm_chain vortex2: 32x32, chain=3
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=30123, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=4 local_rd=129 local_wr=256 remote_rd=7 remote_wr=0
+MEMHOME: chiplet=1 pages=1 local_rd=7 local_wr=0 remote_rd=129 remote_wr=256
+LAUNCH: wall_cycles=29161, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=5 local_rd=129 local_wr=256 remote_rd=7 remote_wr=0
+MEMHOME: chiplet=1 pages=1 local_rd=7 local_wr=0 remote_rd=129 remote_wr=256
+LAUNCH: wall_cycles=29159, core_idle_cycles=18, cores=4
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=2
+MEMHOME: chiplet=0 pages=6 local_rd=129 local_wr=256 remote_rd=7 remote_wr=0
+MEMHOME: chiplet=1 pages=1 local_rd=7 local_wr=0 remote_rd=129 remote_wr=256
+Elapsed: 596 ms
+PERF: core0: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core0: coalescer: misses=0
+PERF: core1: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core1: coalescer: misses=0
+PERF: core2: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core2: coalescer: misses=0
+PERF: core3: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core3: coalescer: misses=0
+PERF: memory: reqs=376 (r=162, w=214), lat=16.1 cyc, bank_st=0 (utility=100%)
+PERF: instrs=143808, cycles=88431, IPC=1.626
+PASSED!
