@@ -53,7 +53,7 @@ import sys
 ENC = dict(encoding="utf-8", errors="surrogateescape")
 
 ALL_COLS = ("set label app args clusters cores_per_cluster n chain dispatch memory placement "
-            "page_size remote_hops tie_seed link_latency link_bw kmu_link_latency "
+            "page_size remote_hops tie_seed code_local link_latency link_bw kmu_link_latency "
             "launch_credits l2_size perf configs instrs cycles ipc launches wall_cycles "
             "wall_per_launch core_idle_cycles idle_pct link_rd link_wr link_bytes "
             "link_bw_stall mem_local_rd mem_local_wr mem_remote_rd mem_remote_wr mem_pages "
@@ -139,6 +139,7 @@ def parse_identity(lines, label, env_override):
                  page_size=g("MEM_PAGE_SIZE", "4096") if pc else "",
                  remote_hops=g("MEM_REMOTE_HOPS", "2") if pc else "",
                  tie_seed=g("MEM_TIE_SEED", "0"),
+                 code_local=g("MEM_CODE_LOCAL", "") if pc else "",
                  link_latency=g("DATA_LINK_LATENCY", "0"), link_bw=g("DATA_LINK_BW", "0"),
                  kmu_link_latency=g("KMU_LINK_LATENCY", "1"),
                  launch_credits=g("KMU_LAUNCH_CREDITS", "2"),
@@ -337,6 +338,9 @@ def parse_run(lines, set_name, label, env_override):
             for k, v in want.items():
                 if v and K.get(k) not in (None, v):
                     notes.append(f"MEMHOME {k}={K.get(k)}, configs give {v}")
+            # A per-chiplet run made before VX_CFG_MEM_CODE_LOCAL existed prints no
+            # code_local key: it fetched code over the link, which is the setting's 0.
+            ident["code_local"] = K.get("code_local", "0")
 
     if passed:
         status = "PASSED"

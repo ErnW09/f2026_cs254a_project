@@ -9,6 +9,10 @@
 #   --build-dir=DIR  build dir to run in, relative to /work in the container
 #                    (default: vortex/build)
 #   --flags='...'    extra blackbox.sh flags for every run, e.g. --flags='--perf=1'
+#   --timeout=SEC    abort a run that makes no progress for SEC seconds
+#                    (default: 120; raise it for 256x256 and larger)
+#   --env='K=V ...'  environment for every run, e.g.
+#                    --env='VORTEX_CP_NO_ALLOC_MIN=1'
 #   --log-dir=DIR    where logs are written, or read with --offline
 #                    (default: logs/sweeps/<csv name>)
 #   --offline        run nothing: build the CSV from existing logs, one
@@ -25,7 +29,7 @@
 #   <label> <clusters> <cores-per-cluster> <n> [extra -D flags ...]
 # Every run has L2 and L3 on. Total L2 is held at 1 MB (D5): each cluster
 # gets 1 MB / clusters unless a line sets VX_CFG_L2_SIZE itself.
-# A run that stops making progress for 120 s is aborted and marked FAILED.
+# A run that stops making progress for the timeout is aborted and marked FAILED.
 # Full logs go to logs/sweeps/<csv name>/<label>.log (git-ignored).
 set -euo pipefail
 
@@ -34,6 +38,8 @@ usage() { awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "$0"; }
 APP=sgemm
 BUILD_DIR=vortex/build
 BLACKBOX_FLAGS=
+POLL_TIMEOUT=120
+RUN_ENV=
 LOG_DIR=
 OFFLINE=0
 while [ $# -gt 0 ]; do
@@ -41,6 +47,8 @@ while [ $# -gt 0 ]; do
     --app=*)       APP=${1#*=} ;;
     --build-dir=*) BUILD_DIR=${1#*=} ;;
     --flags=*)     BLACKBOX_FLAGS=${1#*=} ;;
+    --timeout=*)   POLL_TIMEOUT=${1#*=} ;;
+    --env=*)       RUN_ENV=${1#*=} ;;
     --log-dir=*)   LOG_DIR=${1#*=} ;;
     --offline)     OFFLINE=1 ;;
     -h|--help)     usage; exit 0 ;;
@@ -138,7 +146,7 @@ while read -r label clusters cores n extra; do
   if [ "$OFFLINE" != 1 ]; then
     echo "[$(date +%H:%M:%S)] $label: ${clusters}x${cores}, n=$n, $configs"
     "$PROJECT_DIR/container.sh" exec \
-      "cd $BUILD_DIR && VORTEX_CP_POLL_TIMEOUT_S=120 CONFIGS='$configs' ./ci/blackbox.sh --driver=simx --app=$APP \
+      "cd $BUILD_DIR && VORTEX_CP_POLL_TIMEOUT_S=$POLL_TIMEOUT $RUN_ENV CONFIGS='$configs' ./ci/blackbox.sh --driver=simx --app=$APP \
        --clusters=$clusters --cores=$cores --l2cache --l3cache $BLACKBOX_FLAGS --args=-n$n" \
       > "$log" 2>&1 < /dev/null || true
   fi
