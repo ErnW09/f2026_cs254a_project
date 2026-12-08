@@ -9,9 +9,6 @@ container, not on the host):
 Inside the container, from the same directory, `python3 scripts/plot_results.py`
 is enough. Options:
 
-    --ft-set SET   take every first-touch run from results set SET instead of
-                   the sets in FIRST_TOUCH below (for the post-fix reruns)
-    --final        drop the "provisional" stamp from first-touch figures
     --only NAME    draw only the figures whose name contains NAME
     --out DIR      write somewhere other than results/figures (for trials)
 
@@ -20,13 +17,20 @@ results/figures/data/<name>.csv with the numbers each one plots (the table
 view of a static figure). It also prints those numbers, so they can be
 checked against the docs.
 
+The per-chiplet memory figures take their runs from the sets named in
+PC_SETS below (the corrected simulator: first-touch ties broken by a page
+hash, code fetched locally). The dispatch, data-link and control-link
+figures use the sgemm_chain and ctrl_link_sweep sets.
+
 Runs are picked by their fields in results/all_runs.csv (set, app, clusters,
 cores, n, chain, dispatch, memory, placement, hops, link settings, ...),
 never by row position. A selection that finds no run, or more than one,
 stops the script with the criteria and the candidates it saw. Where a set
 holds two runs of the same configuration (the review's verify set repeats
 some runs across its batches), the batch is named with a label prefix. By default a
-selection also requires an empty `env`, `perf` and `debug` and no -D flags
+selection also requires an empty `env`, `perf` and `debug`, the default
+tie seed (0) and, for per-chiplet memory, code fetched locally
+(`code_local` 1), and no -D flags
 beyond the ones that have their own column (see KNOWN_FLAGS), so a variant
 run such as `x_ft_nocp_d1` (-DVX_CFG_CP_LLC_CLIENT=0) is never picked by
 accident. Runs whose SimX output was printed in hexadecimal (`notes` starts
@@ -36,26 +40,23 @@ Standard library + matplotlib only.
 """
 import argparse
 import csv
-import os
 import sys
 from pathlib import Path
 
 # --------------------------------------------------------------------------
-# First-touch source. A simulator fix to first-touch placement (the
-# tie-break, docs/chiplet_memory_discussion.md §4.3) is being made, and the
-# first-touch runs will be redone. Point these at the new sets when they
-# land (or pass --ft-set), and set "provisional" to False (or pass --final).
+# Sources of the per-chiplet memory figures, all on the corrected simulator
+# (docs/chiplet_memory_discussion.md §3.8). Hub-memory rows of the memory
+# figures come from the same sets.
 # --------------------------------------------------------------------------
-FIRST_TOUCH = {
-    "sweep_set": "chiplet_memory",   # 2x4 / 4x4 / 4x8 sweep, 4x4 1-hop runs
-    "n256_set": "probes",            # 256x256, 4x4, contiguous dispatch
-    "cold_start_set": "verify",      # 4x4 64x64 contiguous, link on and off
-    "match": {},                     # extra fields every first-touch run must
-                                     # match, e.g. {"tie_seed": "0"}
-    "provisional": True,
-    "note": ("▲ First touch: these runs are from before the tie-break fix and are "
-             "provisional (chiplet_memory_discussion.md §4.3)."),
+PC_SETS = {
+    "sweep": "chiplet_memory",                   # 2x4 / 4x4 / 4x8, all dispatch, 1 hop, link off
+    "code_remote": "chiplet_memory_code_remote", # the sweep's per-chiplet rows, code over the link
+    "seeds": "chiplet_memory_seeds",             # first touch, tie seeds 1-3
+    "large": "chiplet_memory_large",             # 128x128 and 256x256, 4x4, contiguous
+    "cold_warm": "cold_start_warm",              # 4x4 64x64 contiguous, link on/off
+    "cold_cold": "cold_start_cold",              # the same, VORTEX_CP_NO_ALLOC_MIN=1
 }
+SEEDS = (0, 1, 2, 3)
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -69,6 +70,7 @@ KNOWN_FLAGS = {
     "VX_CFG_MEM_PLACEMENT", "VX_CFG_MEM_PAGE_SIZE", "VX_CFG_MEM_REMOTE_HOPS",
     "VX_CFG_MEM_TIE_SEED", "VX_CFG_DATA_LINK_LATENCY", "VX_CFG_DATA_LINK_BW",
     "VX_CFG_KMU_LINK_LATENCY", "VX_CFG_KMU_LAUNCH_CREDITS", "PERF_ENABLE",
+    "VX_CFG_MEM_CODE_LOCAL",
 }
 ANY = object()   # selection value meaning "any value of this field"
 DEFAULTS = {"env": "", "perf": "", "debug": "", "extra": ""}
@@ -154,6 +156,15 @@ class Runs:
             raise SelectionError(f"run {r['set']}/{r['label']} has no wall cycles")
         return r
 
+    def maybe(self, set_, **want):
+        """Like one(), but returns None when no run matches."""
+        try:
+            return self.one(set_, **want)
+        except SelectionError as e:
+            if "found no run" in str(e):
+                return None
+            raise
+
     def cores(self, run):
         rows = [c for c in self.per_core if c["set"] == run["set"] and c["label"] == run["label"]]
         want = int(run["clusters"]) * int(run["cores_per_cluster"])
@@ -176,26 +187,20 @@ def chain_run(R, set_, c, k, n, d, **kw):
     kw.setdefault("tie_seed", 0)
     if kw["memory"] == "per-chiplet":
         kw.setdefault("page_size", 4096)
+        kw.setdefault("remote_hops", 2)
+        kw.setdefault("code_local", 1)          # the corrected model's default
+    else:
+        kw.setdefault("code_local", "")         # not recorded for hub memory
     return R.one(set_, app="sgemm_chain", clusters=c, cores_per_cluster=k, n=n,
                  chain=3, dispatch=d, **kw)
 
 
-def ft_run(R, which, c, k, n, d, **kw):
-    """A first-touch run from the FIRST_TOUCH source for `which`."""
-    crit = dict(memory="per-chiplet", placement="first-touch")
-    crit.update(kw)
-    crit.update(FIRST_TOUCH["match"])
-    return chain_run(R, FIRST_TOUCH[which], c, k, n, d, **crit)
+def pc_run(R, set_, c, k, n, d, placement, **kw):
+    """A per-chiplet memory run; placement is 'interleaved' or 'first-touch'."""
+    return chain_run(R, set_, c, k, n, d, memory="per-chiplet", placement=placement, **kw)
 
 
-def il_run(R, set_, c, k, n, d, **kw):
-    return chain_run(R, set_, c, k, n, d, memory="per-chiplet",
-                     placement="interleaved", **kw)
-
-
-def M():
-    """The provisional mark put after first-touch labels ('' once final)."""
-    return " \u25b2" if FIRST_TOUCH["provisional"] else ""
+PLACEMENTS = {"il": ("interleaved", "interleaved pages"), "ft": ("first-touch", "first touch")}
 
 
 def wall(r):
@@ -254,6 +259,7 @@ def setup_style():
         "legend.frameon": False,
         "legend.fontsize": 8,
         "svg.fonttype": "path",      # exact glyphs in any viewer
+        "svg.hashsalt": "plot_results",   # fixed element ids: reruns give identical SVGs
         "lines.linewidth": 1.6,
         "lines.solid_capstyle": "round",
         "lines.solid_joinstyle": "round",
@@ -280,13 +286,11 @@ def thousands(x, _pos=None):
 class Figure:
     """One figure: a headline, a subtitle, notes, saved as PNG + SVG + CSV."""
 
-    def __init__(self, plt, name, title, subtitle, size, notes=(), provisional=False):
+    def __init__(self, plt, name, title, subtitle, size, notes=()):
         self.plt, self.name = plt, name
         self.fig = plt.figure(figsize=size)
         self.title, self.subtitle = title, subtitle
         self.notes = list(notes)
-        if provisional and FIRST_TOUCH["provisional"]:
-            self.notes.insert(0, FIRST_TOUCH["note"])
         self.table = []        # rows written to data/<name>.csv
         self.header = None
         self.bottom_legend = None   # (handles, labels, ncol): a legend under the plots
@@ -354,7 +358,8 @@ class Figure:
         fig.tight_layout(rect=[0, bottom_in / h, 1, 1 - top_in / h], h_pad=1.2, w_pad=1.6)
         OUT.mkdir(parents=True, exist_ok=True)
         fig.savefig(OUT / f"{self.name}.png", dpi=DPI, facecolor=SURFACE)
-        fig.savefig(OUT / f"{self.name}.svg", facecolor=SURFACE)
+        fig.savefig(OUT / f"{self.name}.svg", facecolor=SURFACE,
+                    metadata={"Date": None})   # no timestamp: reruns give identical files
         self.plt.close(fig)
         if self.header:
             (OUT / "data").mkdir(exist_ok=True)
@@ -623,86 +628,139 @@ def fig_ctrl_link(R, plt):
     F.save()
 
 
-def fig_hub_vs_pc(R, plt):
-    F = Figure(plt, "hub_vs_per_chiplet",
-               "Routed through the hub, per-chiplet memory is slower than hub memory; with a direct link it "
-               "is level or slightly ahead",
-               "Change in cycles of per-chiplet memory against hub memory, same design point and dispatch. "
-               "Data link on (setting 20,\n32 B/cycle per lane). 2 hops: a remote access crosses the "
-               "link twice each way (via the hub); 1 hop: once (direct link). Positive is slower.",
-               (6.8, 6.0), provisional=True,
-               notes=["4 KB pages: the 32×32 chain touches 7 pages, the 64×64 chain 16 "
-                      "(chiplet_memory_discussion.md §5)."])
-    ax = F.fig.add_subplot(111)
-    groups = []
-    for (c, k, n) in DESIGN_POINTS[:3]:
-        groups.append(((c, k, n), "interleaved pages, 2 hops", "il", {}))
-        groups.append(((c, k, n), f"first touch, 2 hops{M()}", "ft", {}))
-        if (c, k, n) == (4, 4, 64):
-            groups.append(((c, k, n), f"first touch, 1 hop{M()}", "ft", {"remote_hops": 1}))
+def grouped_change_bars(F, ax, groups, value_of, xlim, xlabel):
+    """Horizontal bars, three per group (one per dispatch mode), from a zero line.
+
+    groups: list of (section key, row label, payload); a gap separates sections.
+    value_of(payload, d) -> (value %, data row) for dispatch d.
+    """
     rows, yt, yl = [], [], []
     h = 0.26
-    y0 = 0.0
-    prev_dp = None
-    for (dp, lab, kind, kw) in groups:
-        if prev_dp is not None and dp != prev_dp:
+    y0, prev = 0.0, None
+    for (section, lab, payload) in groups:
+        if prev is not None and section != prev:
             y0 -= 0.5
-        prev_dp = dp
-        c, k, n = dp
+        prev = section
         for j, d in enumerate((0, 1, 2)):
-            hub = chain_run(R, "chiplet_memory", c, k, n, d, **LINK_ON)
-            if kind == "il":
-                r = il_run(R, "chiplet_memory", c, k, n, d, remote_hops=2, **LINK_ON)
-            else:
-                r = ft_run(R, "sweep_set", c, k, n, d, **{"remote_hops": 2, **kw, **LINK_ON})
-            v = pct(wall(r), wall(hub))
+            v, row = value_of(payload, d)
             y = y0 + (1 - j) * (h + 0.02)
             ax.barh(y, v, height=h, color=DISPATCH[d][1], edgecolor=SURFACE, linewidth=0.6,
                     label=DISPATCH[d][0] if len(rows) < 3 else None)
             bar_label(ax, v, y, fmt_pct(v), fontsize=7)
-            rows.append([dp_label(c, k, n), lab.replace(" \u25b2", ""), DISPATCH[d][0], wall(hub),
-                         wall(r), round(v, 2), src(hub), src(r)])
+            rows.append(row)
         yt.append(y0)
-        yl.append(f"{dp_label(c, k, n)}\n{lab}")
+        yl.append(lab)
         y0 -= 1.0
     ax.set_yticks(yt)
     ax.set_yticklabels(yl, fontsize=7.8)
     ax.axvline(0, color=INK2, linewidth=0.9)
-    ax.set_xlim(-3.5, 14)
-    ax.set_xlabel("Change in cycles against hub memory (%)")
+    ax.set_xlim(*xlim)
+    ax.set_xlabel(xlabel)
+    from matplotlib.ticker import MultipleLocator
+    ax.xaxis.set_major_locator(MultipleLocator(2))   # whole-percent ticks only
     ax.xaxis.set_major_formatter(lambda x, _: f"{x:+.0f}%".replace("-", MINUS) if x else "0")
     vgrid(ax)
     ax.legend(loc="lower right", ncol=3, handlelength=1.2, bbox_to_anchor=(1.0, 1.0),
               borderaxespad=0.2)
+    return rows
+
+
+def fig_hub_vs_pc(R, plt):
+    S = PC_SETS["sweep"]
+    F = Figure(plt, "hub_vs_per_chiplet",
+               "Routed through the hub, per-chiplet memory is slower than hub memory; with a "
+               "direct link, first touch is faster",
+               "Change in cycles of per-chiplet memory against hub memory, same design point and "
+               "dispatch. Data link on (setting 20, 32 B/cycle per lane). 2 hops: a remote access "
+               "crosses the link twice each way (via the hub); 1 hop: once (direct link). "
+               "Positive is slower.",
+               (6.8, 6.0),
+               notes=["Per-chiplet runs: code fetched locally, first-touch ties broken by page hash "
+                      "(seed 0). 4 KB pages: the 32×32 chain touches 7 pages, the 64×64 "
+                      "chain 16 (chiplet_memory_discussion.md §5)."])
+    ax = F.fig.add_subplot(111)
+    groups = []
+    for (c, k, n) in DESIGN_POINTS[:3]:
+        dp = dp_label(c, k, n)
+        groups.append(((c, k, n), f"{dp}\ninterleaved pages, 2 hops", ("il", (c, k, n), 2)))
+        groups.append(((c, k, n), f"{dp}\nfirst touch, 2 hops", ("ft", (c, k, n), 2)))
+        if (c, k, n) == (4, 4, 64):
+            groups.append(((c, k, n), f"{dp}\nfirst touch, 1 hop", ("ft", (c, k, n), 1)))
+
+    def value(payload, d):
+        kind, (c, k, n), hops = payload
+        hub = chain_run(R, S, c, k, n, d, **LINK_ON)
+        r = pc_run(R, S, c, k, n, d, PLACEMENTS[kind][0], remote_hops=hops, **LINK_ON)
+        v = pct(wall(r), wall(hub))
+        return v, [dp_label(c, k, n), f"{PLACEMENTS[kind][1]}, {hops} hop{'s' if hops > 1 else ''}",
+                   DISPATCH[d][0], wall(hub), wall(r), round(v, 2), src(hub), src(r)]
+
+    rows = grouped_change_bars(F, ax, groups, value, (-6, 13),
+                               "Change in cycles against hub memory (%)")
     F.data(["design point", "memory", "dispatch", "hub cycles", "per-chiplet cycles",
             "change %", "hub run", "per-chiplet run"], rows)
     F.save()
 
 
+def fig_code_local(R, plt):
+    F = Figure(plt, "code_local_change",
+               "Fetching code locally speeds up the static splits in every case; under central "
+               "dispatch it moves cycles either way",
+               "Change in cycles when every chiplet holds the program (the corrected default) "
+               "instead of fetching code over the link from one chiplet's memory "
+               "(VX_CFG_MEM_CODE_LOCAL=0). Per-chiplet memory, 2 hops, data link on, "
+               "first-touch ties broken by page hash (seed 0). Negative is faster.",
+               (6.8, 5.4),
+               notes=["Central dispatch hands out CTAs by timing, so a timing change also changes "
+                      "which CTAs each core gets (chiplet_memory_discussion.md §3.8)."])
+    ax = F.fig.add_subplot(111)
+    groups = []
+    for (c, k, n) in DESIGN_POINTS[:3]:
+        for kind in ("il", "ft"):
+            groups.append(((c, k, n), f"{dp_label(c, k, n)}\n{PLACEMENTS[kind][1]}",
+                           (kind, (c, k, n))))
+
+    def value(payload, d):
+        kind, (c, k, n) = payload
+        far = pc_run(R, PC_SETS["code_remote"], c, k, n, d, PLACEMENTS[kind][0], code_local=0,
+                     **LINK_ON)
+        near = pc_run(R, PC_SETS["sweep"], c, k, n, d, PLACEMENTS[kind][0], **LINK_ON)
+        v = pct(wall(near), wall(far))
+        return v, [dp_label(c, k, n), PLACEMENTS[kind][1], DISPATCH[d][0], wall(far), wall(near),
+                   round(v, 2), src(far), src(near)]
+
+    rows = grouped_change_bars(F, ax, groups, value, (-6.5, 7.5),
+                               "Change in cycles from code over the link to code local (%)")
+    F.data(["design point", "placement", "dispatch", "code over link cycles",
+            "code local cycles", "change %", "code-over-link run", "code-local run"], rows)
+    F.save()
+
+
 def fig_central_wins(R, plt):
+    S = PC_SETS["sweep"]
     F = Figure(plt, "central_wins_2x4",
-               "At 2\u00d74 with per-chiplet memory, central dispatch is the fastest; the static splits "
-               "idle 6\u20139% of core time",
-               "2 chiplets \u00d7 4 cores, 32\u00d732, data link on, per-chiplet memory with 2 hops. "
-               "A 32\u00d732 matrix is one 4 KB page, so each matrix lives whole on one chiplet; "
-               "central dispatch lets the chiplet nearer its data take more CTAs.",
-               (6.8, 3.9), provisional=True,
-               notes=["Left: dots, axis not from zero. Hub memory is the reference row."])
+               "At 2×4, per-chiplet memory makes every dispatch mode idle 4–8% of core "
+               "time; central dispatch is fastest only under interleaved pages",
+               "2 chiplets × 4 cores, 32×32, data link on, per-chiplet memory with 2 hops. "
+               "A 32×32 matrix is one 4 KB page, so each matrix lives whole on one chiplet and "
+               "the chiplets run at different speeds; under hub memory every chiplet is equally "
+               "far from the data.",
+               (6.8, 3.9),
+               notes=["Left: dots, axis not from zero. Per-chiplet runs: code fetched locally, "
+                      "first-touch ties broken by page hash (seed 0)."])
     gs = F.fig.add_gridspec(1, 2, width_ratios=[1.25, 1])
     ax1 = F.fig.add_subplot(gs[0])
     ax2 = F.fig.add_subplot(gs[1], sharey=ax1)
-    mems = [("hub memory", None), ("interleaved pages", "il"), (f"first touch{M()}", "ft")]
+    mems = [("hub memory", None), ("interleaved pages", "il"), ("first touch", "ft")]
     rows = []
     h = 0.24
     for i, (lab, kind) in enumerate(mems):
         y0 = len(mems) - 1 - i
         for j, d in enumerate((0, 1, 2)):
             if kind is None:
-                r = chain_run(R, "chiplet_memory", 2, 4, 32, d, **LINK_ON)
-            elif kind == "il":
-                r = il_run(R, "chiplet_memory", 2, 4, 32, d, remote_hops=2, **LINK_ON)
+                r = chain_run(R, S, 2, 4, 32, d, **LINK_ON)
             else:
-                r = ft_run(R, "sweep_set", 2, 4, 32, d, remote_hops=2, **LINK_ON)
+                r = pc_run(R, S, 2, 4, 32, d, PLACEMENTS[kind][0], **LINK_ON)
             y = y0 + (1 - j) * (h + 0.03)
             cy, idle = wall(r), float(r["idle_pct"])
             ax1.plot([47, cy / 1000], [y, y], color=GRID, linewidth=0.8, zorder=1)
@@ -711,17 +769,15 @@ def fig_central_wins(R, plt):
             bar_label(ax1, cy / 1000, y, f"{cy:,}", fontsize=6.9)
             ax2.barh(y, idle, height=h, color=DISPATCH[d][1], edgecolor=SURFACE, linewidth=0.6)
             bar_label(ax2, idle, y, f"{idle:.2f}%", fontsize=6.9)
-            rows.append([lab.replace(" \u25b2", ""), DISPATCH[d][0], cy, r["idle_pct"], src(r)])
+            rows.append([lab, DISPATCH[d][0], cy, r["idle_pct"], src(r)])
     ax1.set_yticks(range(len(mems)))
     ax1.set_yticklabels([m[0] for m in reversed(mems)], fontsize=8.2)
     ax1.set_ylim(-0.55, len(mems) - 0.45)
-    ax1.set_xlim(47, 58.5)
+    ax1.set_xlim(47, 57.5)
     ax1.set_xlabel("Cycles over the chain (thousands)")
-    ax1.set_title("Cycles (fewer is faster)", fontsize=8.5)
     vgrid(ax1)
-    ax2.set_xlim(0, 11.5)
+    ax2.set_xlim(0, 10)
     ax2.set_xlabel("Cores idle (% of core time)")
-    ax2.set_title("Idle share of core time", fontsize=8.5)
     ax2.xaxis.set_major_formatter(lambda x, _: f"{x:.0f}%")
     ax2.tick_params(axis="y", labelleft=False)
     ax2.axvline(0, color=AXIS, linewidth=0.8)
@@ -734,35 +790,67 @@ def fig_central_wins(R, plt):
     F.save()
 
 
+def seed_variants(R, c, k, n, d):
+    """First-touch runs of one configuration by tie seed: {seed: run}, seed 0 required."""
+    out = {0: pc_run(R, PC_SETS["sweep"], c, k, n, d, "first-touch", **LINK_ON)}
+    for s in SEEDS[1:]:
+        r = R.maybe(PC_SETS["seeds"], app="sgemm_chain", clusters=c, cores_per_cluster=k, n=n,
+                    chain=3, dispatch=d, memory="per-chiplet", placement="first-touch",
+                    page_size=4096, remote_hops=2, code_local=1, tie_seed=s,
+                    launch_credits=2, kmu_link_latency=1, **LINK_ON)
+        if r is not None:
+            out[s] = r
+    return out
+
+
+def seed_text(seeds):
+    seeds = sorted(seeds)
+    if len(seeds) > 1 and seeds == list(range(seeds[0], seeds[-1] + 1)):
+        return f"seeds {seeds[0]}–{seeds[-1]}"
+    return ("seed " if len(seeds) == 1 else "seeds ") + ", ".join(map(str, seeds))
+
+
 def fig_pages(R, plt):
     from matplotlib.colors import LinearSegmentedColormap
     cmap = LinearSegmentedColormap.from_list("blue", BLUE_RAMP)
     vmax = 16
     F = Figure(plt, "page_homes",
-               "First touch puts the shared pages on one chiplet; at 4 chiplets, contiguous dispatch keeps "
-               "each chiplet's band local",
+               "At 4 chiplets, first touch gives the shared pages to one chiplet; the tie-break "
+               "seed changes only which one (central dispatch, 4×4)",
                "Pages homed on each chiplet after the last launch. Per-chiplet memory, 4 KB pages, "
-               "data link on, 2 hops. Interleaved pages give the same split under all three dispatch "
-               "modes (the script checks), so they get one row.",
-               (6.4, 6.0), provisional=True,
-               notes=["Which chiplet takes the shared pages (B, code, arguments) is decided by a "
-                      "tie-break in the model, not by the workload (\u00a74.3). Counts include code "
-                      "and argument pages. \u2013: the 2\u00d74 build has 2 chiplets."])
+               "data link on, 2 hops, code fetched locally. Interleaved pages give the same split "
+               "under all three dispatch modes (the script checks), so they get one row. Right: "
+               "the tie-break seeds run for each first-touch row.",
+               (6.6, 6.3),
+               notes=["Counts include the argument page. –: the 2×4 build has 2 chiplets. "
+                      "Seeds 1–3 were run at 4×4 for every dispatch mode and at 2×4 "
+                      "and 4×8 for contiguous dispatch only (chiplet_memory_discussion.md "
+                      "§4.3)."])
     ax = F.fig.add_subplot(111)
     rows, yt, yl = [], [], []
     y = 0.0
-    for gi, (c, k, n) in enumerate(DESIGN_POINTS[:3]):
-        il = [il_run(R, "chiplet_memory", c, k, n, d, remote_hops=2, **LINK_ON) for d in (0, 1, 2)]
+    for (c, k, n) in DESIGN_POINTS[:3]:
+        il = [pc_run(R, PC_SETS["sweep"], c, k, n, d, "interleaved", **LINK_ON) for d in (0, 1, 2)]
         if len({r["mem_pages"] for r in il}) != 1:
             raise SelectionError(f"interleaved pages differ by dispatch at {dp_label(c, k, n)}: "
                                  f"{[r['mem_pages'] for r in il]}")
-        lines = [("interleaved pages, any dispatch", il[0])]
+        lines = [("interleaved pages, any dispatch", il[0], "")]
         for d in (0, 1, 2):
-            lines.append((f"first touch{M()}, {DISPATCH[d][0]} dispatch",
-                          ft_run(R, "sweep_set", c, k, n, d, remote_hops=2, **LINK_ON)))
+            runs = seed_variants(R, c, k, n, d)
+            splits = {}
+            for s, r in sorted(runs.items()):
+                splits.setdefault(r["mem_pages"], []).append(s)
+            for split, seeds in splits.items():
+                r = runs[seeds[0]]
+                lines.append((f"first touch, {DISPATCH[d][0]} dispatch", r, seed_text(seeds)))
+                for s in seeds:
+                    rows.append([dp_label(c, k, n), f"first touch, {DISPATCH[d][0]}", s,
+                                 runs[s]["mem_pages"], wall(runs[s]), src(runs[s])])
+        rows.append([dp_label(c, k, n), "interleaved pages (all dispatch)", 0, il[0]["mem_pages"],
+                     "", " ".join(src(r) for r in il)])
         ax.text(-0.04, y - 0.12, dp_label(c, k, n), transform=ax.get_yaxis_transform(),
                 ha="right", va="bottom", fontsize=8.5, fontweight="bold", color=INK)
-        for lab, r in lines:
+        for lab, r, seeds in lines:
             pages = [int(p) for p in r["mem_pages"].split("/")]
             if len(pages) != c:
                 raise SelectionError(f"{src(r)}: {len(pages)} page counts for {c} chiplets")
@@ -770,7 +858,7 @@ def fig_pages(R, plt):
                 if ch >= c:
                     ax.add_patch(plt.Rectangle((ch, y), 1, 1, facecolor="#f6f6f6",
                                                edgecolor=SURFACE, linewidth=2))
-                    ax.text(ch + 0.5, y + 0.5, "\u2013", ha="center", va="center",
+                    ax.text(ch + 0.5, y + 0.5, "–", ha="center", va="center",
                             fontsize=8, color=AXIS)
                     continue
                 v = pages[ch]
@@ -778,9 +866,9 @@ def fig_pages(R, plt):
                                            edgecolor=SURFACE, linewidth=2))
                 ax.text(ch + 0.5, y + 0.5, str(v), ha="center", va="center", fontsize=8.5,
                         color=SURFACE if v > 7 else INK, fontweight="bold" if v else "normal")
+            ax.text(4.06, y + 0.5, seeds, ha="left", va="center", fontsize=7.6, color=INK2)
             yt.append(y + 0.5)
             yl.append(lab)
-            rows.append([dp_label(c, k, n), lab.replace(" \u25b2", ""), r["mem_pages"], src(r)])
             y += 1
         y += 0.7
     ax.set_xlim(0, 4)
@@ -792,26 +880,57 @@ def fig_pages(R, plt):
     ax.tick_params(axis="x", size=0, labeltop=True, labelbottom=False, labelcolor=INK)
     for s_ in ax.spines.values():
         s_.set_visible(False)
-    F.data(["design point", "placement / dispatch", "pages per chiplet", "run"], rows)
+    F.data(["design point", "placement / dispatch", "tie seed", "pages per chiplet", "cycles",
+            "run"], rows)
     F.save()
 
 
 def fig_n256(R, plt):
     F = Figure(plt, "n256_first_touch",
-               "At 256×256, first touch keeps every write local but leaves B on one chiplet",
-               "4 chiplets × 4 cores, contiguous dispatch, data link on. Left: per-chiplet memory "
-               "with first touch, 2 hops, reads leaving\neach chiplet's L2 per kernel (mean of 3). "
-               "Right: cycles per kernel against hub memory.",
-               (6.8, 3.4), provisional=True,
-               notes=["Which chiplet holds B, and that one chiplet holds all of it, follows from the "
-                      "tie-break (§4.3). Writes: 0 remote in every kernel."])
-    ax1 = F.fig.add_subplot(121)
-    ax2 = F.fig.add_subplot(122)
-    ft = ft_run(R, "n256_set", 4, 4, 256, 1, remote_hops=2, perf=ANY, **LINK_ON)
-    hub = chain_run(R, "probes", 4, 4, 256, 1, perf=ANY, **LINK_ON)
-    homes = R.homes(ft)
+               "Hub memory's lead grows with the matrix; at 256×256 first touch leaves all of B "
+               "on one chiplet",
+               "4 chiplets × 4 cores, contiguous dispatch, data link on, per-chiplet memory with "
+               "2 hops. Right panel: reads leaving each chiplet's L2 per kernel, mean of the 3 "
+               "kernels.",
+               (6.8, 3.9),
+               notes=["64×64 runs are from the main sweep. Which chiplet holds B is arbitrary "
+                      "(§4.3); that one chiplet holds all of it is not. Remote writes: 0 on "
+                      "every chiplet."])
+    gs = F.fig.add_gridspec(1, 2, width_ratios=[1, 1.15])
+    ax1 = F.fig.add_subplot(gs[0])
+    ax2 = F.fig.add_subplot(gs[1])
     rows = []
+    sizes = [64, 128, 256]
+    w = 0.36
+    for i, n in enumerate(sizes):
+        S = PC_SETS["sweep"] if n == 64 else PC_SETS["large"]
+        hub = chain_run(R, S, 4, 4, n, 1, **LINK_ON)
+        for j, kind in enumerate(("il", "ft")):
+            r = pc_run(R, S, 4, 4, n, 1, PLACEMENTS[kind][0], **LINK_ON)
+            v = pct(wall(r), wall(hub))
+            x = i + (j - 0.5) * (w + 0.03)
+            ax1.bar(x, v, width=w, color=MEMORY[PLACEMENTS[kind][1]], edgecolor=SURFACE,
+                    linewidth=0.6, label=PLACEMENTS[kind][1] if i == 0 else None)
+            bar_label(ax1, x, v, fmt_pct(v), horizontal=False, fontsize=7)
+            rows.append(["cycles", f"{n}×{n}", PLACEMENTS[kind][1], wall(hub), wall(r),
+                         round(v, 2), r["idle_pct"], "", "", "", f"{src(hub)} / {src(r)}"])
+    ax1.set_xticks(range(len(sizes)))
+    ax1.set_xticklabels([f"{n}×{n}" for n in sizes], fontsize=8)
+    ax1.tick_params(axis="x", size=0, labelcolor=INK)
+    ax1.tick_params(axis="y", labelcolor=INK2, size=3)
+    ax1.set_ylim(0, 13)
+    ax1.set_title("Chain cycles against hub memory", fontsize=8.5, pad=20)
+    from matplotlib.ticker import MultipleLocator
+    ax1.yaxis.set_major_locator(MultipleLocator(2))   # whole-percent ticks only
+    ax1.yaxis.set_major_formatter(lambda x, _: f"+{x:.0f}%" if x else "0")
+    ax1.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=7.4,
+               handlelength=1.0, borderaxespad=0.2)
+    hgrid(ax1)
+
+    ft = pc_run(R, PC_SETS["large"], 4, 4, 256, 1, "first-touch", **LINK_ON)
+    homes = R.homes(ft)
     launches = sorted({int(m["launch"]) for m in homes})
+    labels = []
     for ch in range(4):
         mine = [m for m in homes if int(m["chiplet"]) == ch]
         if len(mine) != len(launches):
@@ -819,64 +938,42 @@ def fig_n256(R, plt):
         loc = sum(int(m["local_rd"]) for m in mine) / len(mine)
         rem = sum(int(m["remote_rd"]) for m in mine) / len(mine)
         rw = sum(int(m["remote_wr"]) for m in mine)
-        pg = [int(m["pages"]) for m in mine]
-        pages = str(pg[0]) if min(pg) == max(pg) else f"{min(pg)}–{max(pg)}"
+        last = max(mine, key=lambda m: int(m["launch"]))["pages"]
         y = 3 - ch
-        ax1.barh(y, loc / 1000, height=0.55, color="#c2c2c2", edgecolor=SURFACE, linewidth=0.8,
+        ax2.barh(y, loc / 1000, height=0.55, color="#c2c2c2", edgecolor=SURFACE, linewidth=0.8,
                  label="local reads" if ch == 0 else None)
-        ax1.barh(y, rem / 1000, left=loc / 1000, height=0.55, color="#1757ac", edgecolor=SURFACE,
+        ax2.barh(y, rem / 1000, left=loc / 1000, height=0.55, color="#1757ac", edgecolor=SURFACE,
                  linewidth=0.8, label="remote reads" if ch == 0 else None)
         share = 100 * rem / (loc + rem)
-        bar_label(ax1, (loc + rem) / 1000, y, f"{share:.0f}% remote")
-        rows.append(["first touch", f"chiplet {ch}", pages, round(loc), round(rem), rw,
-                     round(share, 1), "", src(ft)])
-    ax1.set_yticks([3, 2, 1, 0])
-    ax1.set_yticklabels([f"chiplet {ch}\n{r[2]} pages" for ch, r in zip(range(4), rows)], fontsize=7.8)
-    ax1.set_xlim(0, 30)
-    ax1.set_xlabel("Reads per kernel (thousands)")
-    ax1.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=7.4,
-               handlelength=1.0, borderaxespad=0.2)
-    vgrid(ax1)
-    hk, fk = per_launch(hub), per_launch(ft)
-    if len(hk) != 3 or len(fk) != 3:
-        raise SelectionError("expected 3 launches in the 256x256 runs")
-    w = 0.36
-    for i in range(3):
-        for j, (lab, v, col) in enumerate((("hub memory", hk[i], MEMORY["hub"]),
-                                          (f"first touch{M()}", fk[i], MEMORY["first touch"]))):
-            x = i + (j - 0.5) * (w + 0.02)
-            ax2.bar(x, v / 1e6, width=w, color=col, edgecolor=SURFACE, linewidth=0.6,
-                    label=lab if i == 0 else None)
-        bar_label(ax2, i + 0.5 * (w + 0.02), fk[i] / 1e6, fmt_pct(pct(fk[i], hk[i])),
-                  horizontal=False, fontsize=7)
-        rows.append(["cycles", f"kernel {i + 1}", "", "", "", "", "", f"{hk[i]} / {fk[i]}",
-                     f"{src(hub)} / {src(ft)}"])
-    ax2.set_xticks(range(3))
-    ax2.set_xticklabels([f"kernel {i + 1}" for i in range(3)], fontsize=8)
-    ax2.tick_params(axis="x", size=0, labelcolor=INK)
-    ax2.tick_params(axis="y", labelcolor=INK2, size=3)
-    ax2.set_ylim(0, 4.0)
-    ax2.set_ylabel("Cycles per kernel (millions)")
+        bar_label(ax2, (loc + rem) / 1000, y, f"{share:.0f}% remote")
+        labels.append(f"chiplet {ch}\n{last} pages")
+        rows.append(["reads, 256×256 first touch", f"chiplet {ch}", "", "", "", "", "",
+                     round(loc), round(rem), rw, src(ft)])
+    ax2.set_yticks([3, 2, 1, 0])
+    ax2.set_yticklabels(labels, fontsize=7.8)
+    ax2.set_xlim(0, 27)
+    ax2.set_xlabel("Reads per kernel (thousands)")
+    ax2.set_title("256\u00d7256, first touch: reads per chiplet", fontsize=8.5, pad=20)
     ax2.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, fontsize=7.4,
                handlelength=1.0, borderaxespad=0.2)
-    hgrid(ax2)
-    F.data(["memory", "chiplet / kernel", "pages", "local rd per kernel", "remote rd per kernel",
-            "remote wr (chain)", "remote share %", "cycles hub / first touch", "run"], rows)
-    rows.append(["chain", "", "", "", "", "", "", f"{wall(hub)} / {wall(ft)}", ""])
-    print(f"  chain: hub {wall(hub):,}  first touch {wall(ft):,}  ({fmt_pct(pct(wall(ft), wall(hub)))});"
-          f" idle hub {hub['idle_pct']}%, first touch {ft['idle_pct']}%")
+    vgrid(ax2)
+    F.data(["what", "size / chiplet", "memory", "hub cycles", "per-chiplet cycles",
+            "change vs hub %", "idle %", "local rd per kernel", "remote rd per kernel",
+            "remote wr (chain)", "run"], rows)
     F.save()
 
 
 def fig_cold_start(R, plt):
-    F = Figure(plt, "cold_start",
-               "Started equally cold, the memory models tie with the link off; with it on, first touch stays behind",
-               "Cycles of each kernel in the chain. 4 chiplets × 4 cores, 64×64, contiguous "
-               "dispatch, per-chiplet memory with 2 hops. “Cold” forces every host upload "
-               "around the caches (VORTEX_CP_NO_ALLOC_MIN=1); first touch always starts that way.",
-               (6.8, 4.2), provisional=True)
     from matplotlib.ticker import MultipleLocator
+    F = Figure(plt, "cold_start",
+               "Started equally cold, the memory models tie with the link off; with it on, first "
+               "touch stays behind",
+               "Cycles of each kernel in the chain. 4 chiplets × 4 cores, 64×64, contiguous "
+               "dispatch, per-chiplet memory with 2 hops. “Cold” sends every host upload "
+               "around the caches (VORTEX_CP_NO_ALLOC_MIN=1); first touch always starts that way.",
+               (6.8, 4.2))
     SPAN = 6.5
+    COLD = "VORTEX_CP_NO_ALLOC_MIN=1"
     rows = []
     axes = [F.fig.add_subplot(121), F.fig.add_subplot(122)]
     series = [("hub", "warm"), ("hub", "cold"), ("interleaved pages", "warm"),
@@ -884,21 +981,24 @@ def fig_cold_start(R, plt):
     for ax, (link_name, link) in zip(axes, (("Data link on", LINK_ON), ("Data link off", LINK_OFF))):
         allv = []
         for mem, start in series:
-            env = "VORTEX_CP_NO_ALLOC_MIN=1" if start == "cold" and mem != "first touch" else ""
-            # The review ran these in two batches, timing (t_*) and cold start
-            # (n1_*); its hub gate (hub_*) repeats some, so name the batch.
-            batch = "n1_" if env else "t_"
-            if mem == "hub":
-                r = chain_run(R, "verify", 4, 4, 64, 1, env=env, label_prefix=batch, **link)
-            elif mem == "interleaved pages":
-                r = il_run(R, "verify", 4, 4, 64, 1, env=env, remote_hops=2,
-                           label_prefix=batch, **link)
+            if mem == "first touch":
+                # first touch starts cold either way; plot its warm-set run and check
+                # that the cold-set run matches it
+                r = pc_run(R, PC_SETS["cold_warm"], 4, 4, 64, 1, "first-touch", **link)
+                rc = pc_run(R, PC_SETS["cold_cold"], 4, 4, 64, 1, "first-touch", env=COLD, **link)
+                if per_launch(r) != per_launch(rc):
+                    raise SelectionError(f"first touch differs between {src(r)} and {src(rc)}")
             else:
-                r = ft_run(R, "cold_start_set", 4, 4, 64, 1, remote_hops=2, **link)
+                S, env = ((PC_SETS["cold_cold"], COLD) if start == "cold"
+                          else (PC_SETS["cold_warm"], ""))
+                if mem == "hub":
+                    r = chain_run(R, S, 4, 4, 64, 1, env=env, **link)
+                else:
+                    r = pc_run(R, S, 4, 4, 64, 1, "interleaved", env=env, **link)
             ks = per_launch(r)
             allv += ks
             dashed = start == "cold" and mem != "first touch"
-            lab = f"{mem}, {start}" if mem != "first touch" else f"first touch{M()} (always cold)"
+            lab = f"{mem}, {start}" if mem != "first touch" else "first touch (always cold)"
             ax.plot([1, 2, 3], [v / 1000 for v in ks], color=MEMORY[mem],
                     linestyle=(0, (3, 2)) if dashed else "-",
                     marker="D" if mem == "first touch" else "o", markersize=5.5 if not dashed else 5,
@@ -917,7 +1017,6 @@ def fig_cold_start(R, plt):
         ax.yaxis.set_major_locator(MultipleLocator(1))
         ax.yaxis.set_major_formatter(thousands)
         hgrid(ax)
-        # where the kernel-1 points pile up, say what is under them
         cold1 = [r_[3] for r_ in rows if r_[0] == link_name and r_[2] == "cold"]
         warm1 = [r_[3] for r_ in rows if r_[0] == link_name and r_[2] == "warm"]
         if pct(max(cold1), min(cold1)) < 1 and pct(max(warm1), min(warm1)) < 1:
@@ -930,36 +1029,29 @@ def fig_cold_start(R, plt):
     F.bottom_legend = (h_, l_, 3)
     F.data(["link", "memory", "start", "kernel 1", "kernel 2", "kernel 3", "chain", "run"], rows)
     F.notes.append(f"Both panels span {SPAN * 1000:,.0f} cycles. After kernel 1 the warm and cold "
-                   "lines of a memory model coincide.")
+                   "lines of a memory model coincide. First touch's run in the cold set gives the "
+                   "same cycles (checked).")
     F.save()
 
 
 FIGURES = [fig_dispatch_hub, fig_core_busy, fig_reads_vs_cycles, fig_latency_vs_bw,
-           fig_ctrl_link, fig_hub_vs_pc, fig_central_wins, fig_pages, fig_n256, fig_cold_start]
+           fig_ctrl_link, fig_hub_vs_pc, fig_code_local, fig_central_wins, fig_pages, fig_n256,
+           fig_cold_start]
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--ft-set", help="results set holding every first-touch run")
-    ap.add_argument("--final", action="store_true", help="first-touch runs are final")
     ap.add_argument("--only", help="draw only figures whose name contains this")
     ap.add_argument("--out", help="output directory (default results/figures)")
     a = ap.parse_args()
     global OUT
     if a.out:
         OUT = Path(a.out).resolve()
-    if a.ft_set:
-        for k in ("sweep_set", "n256_set", "cold_start_set"):
-            FIRST_TOUCH[k] = a.ft_set
-    if a.final:
-        FIRST_TOUCH["provisional"] = False
     plt = setup_style()
     R = Runs()
     print(f"all_runs.csv: {len(R.rows) + len(R.hex)} runs, {len(R.hex)} with hexadecimal "
           f"output excluded")
-    print(f"first-touch sources: {FIRST_TOUCH['sweep_set']} (sweep), {FIRST_TOUCH['n256_set']} "
-          f"(256x256), {FIRST_TOUCH['cold_start_set']} (cold start); match {FIRST_TOUCH['match']}; "
-          f"provisional={FIRST_TOUCH['provisional']}")
+    print(f"per-chiplet memory sources: {PC_SETS}")
     try:
         for f in FIGURES:
             if a.only and a.only not in f.__name__:

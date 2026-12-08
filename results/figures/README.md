@@ -1,7 +1,7 @@
 # Figures
 
-Ten figures, each answering one question from the dispatch, link and memory
-studies. All are drawn by one script from the tables in `results/`:
+Eleven figures, each answering one question from the dispatch, link and
+memory studies. All are drawn by one script from the tables in `results/`:
 
 ```bash
 # from the worktree root, on the host (matplotlib is in the project container)
@@ -12,11 +12,26 @@ Inside the container, `python3 scripts/plot_results.py` from the worktree
 root does the same. The container has matplotlib 3.5.1 and Python 3.10; the
 script needs nothing else. It writes `<name>.png` (180 dpi) and `<name>.svg`
 here, and `data/<name>.csv` with the numbers each figure plots, and prints
-those numbers. Runs are picked by their fields in `all_runs.csv` (set,
-design point, dispatch, memory, placement, hops, link settings, and an empty
-`env`/`perf` unless named); a missing or duplicated run stops the script with
-the criteria it used. Runs whose SimX output was printed in hexadecimal are
-dropped before any selection.
+those numbers. `--only NAME` draws one figure; `--out DIR` writes a trial
+set elsewhere.
+
+Runs are picked by their fields in `all_runs.csv` (set, design point,
+dispatch, memory, placement, hops, link settings), with an empty
+`env`/`perf`, tie seed 0 and, for per-chiplet memory, code fetched locally
+(`code_local` 1) unless a figure names something else; a missing or
+duplicated run stops the script with the criteria it used. Runs whose SimX
+output was printed in hexadecimal are dropped before any selection.
+
+**Sources.** Figures 1–5 (the dispatch, data-link and control-link studies,
+hub memory only) use the `sgemm_chain` and `ctrl_link_sweep` sets. Figures
+6–11 (memory) use the sets in `PC_SETS` at the top of the script, all on the
+corrected simulator (`docs/chiplet_memory_discussion.md` §3.8: first-touch
+ties broken by a page hash, instruction fetches served locally):
+`chiplet_memory` (the main sweep, hub rows included),
+`chiplet_memory_code_remote`, `chiplet_memory_seeds`,
+`chiplet_memory_large`, `cold_start_warm` and `cold_start_cold`. The first
+sweep (`chiplet_memory_v1`) and the implementer's `tiefix` runs are not
+plotted.
 
 Vocabulary is the docs': *central* (stock KMU), *contiguous* and
 *interleaved* dispatch; *hub memory* and *per-chiplet memory*; *interleaved
@@ -24,13 +39,8 @@ pages* and *first touch* (placement, a separate axis from dispatch).
 "Cycles" is the sum of a run's launch wall cycles. "Design point" is
 chiplets × cores per chiplet, matrix size. The data link is at setting 20
 (21 cycles per crossing) and 32 B/cycle per lane wherever it is "on".
-
-**Provisional data.** Every figure that uses first-touch runs marks them
-with ▲ and says so in a note under the plot: they are from before the
-first-touch tie-break fix (`docs/chiplet_memory_discussion.md` §4.3) and will
-be regenerated. Those are `hub_vs_per_chiplet`, `central_wins_2x4`,
-`page_homes`, `n256_first_touch` and `cold_start`. See
-[Regenerating after the first-touch reruns](#regenerating-after-the-first-touch-reruns).
+"2 hops" means a remote access crosses the link twice each way (through the
+hub), "1 hop" once (a direct chiplet-to-chiplet link).
 
 | Figure | Question |
 |---|---|
@@ -39,11 +49,12 @@ be regenerated. Those are `hub_vs_per_chiplet`, `central_wins_2x4`,
 | [reads_vs_cycles](#3-fewer-link-reads-did-not-mean-fewer-cycles) | Did fewer link reads mean fewer cycles? |
 | [link_latency_vs_bandwidth](#4-the-links-cost-is-latency-not-bandwidth) | Is the link's cost latency or bandwidth? |
 | [ctrl_link_latency](#5-control-link-latency-claim-1) | How do cycles and idle time respond to control-link latency? |
-| [hub_vs_per_chiplet](#6-hub-memory-against-per-chiplet-memory) ▲ | Is per-chiplet memory faster or slower than hub memory? |
-| [central_wins_2x4](#7-where-central-dispatch-wins) ▲ | Where does central dispatch win? |
-| [page_homes](#8-where-pages-land) ▲ | Where do the pages land? |
-| [n256_first_touch](#9-256256) ▲ | What does first touch do at 256×256? |
-| [cold_start](#10-cold-start) ▲ | How much of first touch's deficit is its cold start? |
+| [hub_vs_per_chiplet](#6-hub-memory-against-per-chiplet-memory) | Is per-chiplet memory faster or slower than hub memory? |
+| [code_local_change](#7-what-the-code-local-correction-changed) | What did serving instruction fetches locally change? |
+| [central_wins_2x4](#8-dispatch-at-2-chiplets-under-per-chiplet-memory) | Which dispatch mode wins at 2×4 under per-chiplet memory, and how much do cores idle? |
+| [page_homes](#9-where-pages-land) | Where do the pages land, and does the tie-break seed matter? |
+| [n256_first_touch](#10-larger-matrices) | How do the memory models compare as the matrix grows, and where do first touch's reads go at 256×256? |
+| [cold_start](#11-cold-start) | How much of first touch's deficit is its cold start? |
 
 ---
 
@@ -160,9 +171,9 @@ per-chiplet memory, with interleaved pages, first touch, and first touch
 with a direct link (1 hop), by dispatch mode and design point?
 
 **Takeaway.** Through the hub (2 hops) per-chiplet memory is slower in 17
-of 18 comparisons, by 3–12% in 16; with a direct chiplet-to-chiplet link
-(1 hop, 4×4 only) first touch is level with hub memory or slightly ahead
-(0.4–1.5% faster).
+of 18 comparisons, by 1.2–10.1%; the exception is central dispatch with
+interleaved pages at 2×4 (1.3% faster). With a direct link (1 hop, run at
+4×4 only) first touch is 1.3–3.9% faster than hub memory.
 
 ![hub_vs_per_chiplet](hub_vs_per_chiplet.png)
 
@@ -170,142 +181,154 @@ of 18 comparisons, by 3–12% in 16; with a direct chiplet-to-chiplet link
 and `c4x4_n64_pc_ft_h1_d{0,1,2}`. Matches `chiplet_memory_discussion.md`
 §4.1 for all 21 bars.
 
-**Caveats.** ▲ The first-touch rows are from before the tie-break fix and
-will be regenerated; until then they are provisional (where first touch
-puts B, the code and the arguments is decided by a tie-break, §4.3). The
-interleaved-pages rows do not depend on it. Per-chiplet builds have 4× the
-DRAM bandwidth of a hub build at 4 chiplets, which favours them (§5 item 4).
-4 KB pages: these chains touch only 7 or 16 pages.
+**Caveats.** Per-chiplet builds have 4× the DRAM bandwidth of a hub build
+at 4 chiplets, which favours them (§5). At 4 KB pages these chains touch
+only 7 or 16 pages. The 1-hop rows exist for first touch at 4×4 only.
 
-## 7. Where central dispatch wins
+## 7. What the code-local correction changed
 
-**Question.** Is there a configuration where central dispatch beats the
-static splits?
+**Question.** The corrected model serves instruction fetches on every
+chiplet (`VX_CFG_MEM_CODE_LOCAL=1`) instead of from one chiplet's memory
+over the link. How much did that change each per-chiplet result?
 
-**Takeaway.** At 2×4 with per-chiplet memory central dispatch is the
-fastest of the three (by 3–9%), because the static splits idle 6–9% of core
-time waiting for the chiplet farther from the data; under hub memory it was
-the slowest.
+**Takeaway.** Under the static dispatch modes code local is faster in all
+12 cases, by 0.4–3.6%; under central dispatch it moves cycles either way,
+from 3.4% faster to 5.3% slower, because central dispatch hands out CTAs by
+timing.
+
+![code_local_change](code_local_change.png)
+
+**Runs.** Code over the link: set `chiplet_memory_code_remote`,
+`c{2x4_n32,4x4_n64,4x8_n64}_pc_{il,ft}_d{0,1,2}` (`code_local` 0). Code
+local: the same labels in set `chiplet_memory`. Matches the table in §3.8.
+
+**Caveats.** Both columns use the corrected tie-break; this isolates the
+code-fetch change only. The interleaved-pages runs with code over the link
+equal the first sweep exactly (§3.8). The 1-hop and link-off rows of
+`chiplet_memory_code_remote` are not plotted (they are not in the §3.8
+table).
+
+## 8. Dispatch at 2 chiplets under per-chiplet memory
+
+**Question.** At 2×4, where each 32×32 matrix is one page and lives whole
+on one chiplet, which dispatch mode is fastest under each memory model, and
+how much of the core time is idle?
+
+**Takeaway.** Per-chiplet memory makes every dispatch mode idle 4–8% of
+core time (under 0.4% with hub memory). Central dispatch is the fastest
+only under interleaved pages (50,196 cycles, against 50,451 for interleaved
+dispatch and 53,373 for contiguous); under first touch interleaved dispatch
+is fastest (51,551, against 53,930 central and 54,523 contiguous).
 
 ![central_wins_2x4](central_wins_2x4.png)
 
 **Runs.** Set `chiplet_memory`: `c2x4_n32_{hub,pc_il,pc_ft}_d{0,1,2}`.
 Matches §4.1 and §4.2.
 
-**Caveats.** ▲ The first-touch row is provisional (tie-break fix pending).
-The result does not depend on it: it holds under interleaved pages, where
-placement is fixed by address (§4.2). The cycles panel uses dots on an axis
-that does not start at zero; the idle panel uses bars from zero. It does
-not hold at 4 chiplets (figure 6).
+**Caveats.** The file keeps its old name, `central_wins_2x4`, because
+`chiplet_memory_discussion.md` §4.2 links to it; the title now states the
+narrower finding. The first sweep's 3–9% win for central dispatch under both
+placements does not hold on the corrected model (§4.2, §3.8). The cycles
+panel uses dots on an axis that does not start at zero; the idle panel uses
+bars from zero. At 4 chiplets central dispatch is the slowest under every
+memory model (figure 6). The lowest idle share, 3.76% (central dispatch,
+interleaved pages), is what "4–8%" rounds from.
 
-## 8. Where pages land
+## 9. Where pages land
 
 **Question.** Which chiplet do the pages end up on, under interleaved pages
-and under first touch with each dispatch mode?
+and under first touch with each dispatch mode, and does the tie-break seed
+change that?
 
 **Takeaway.** Interleaved pages spread them 5/4/4/3 (5/2 at 2 chiplets).
-First touch puts the shared pages (B, code, arguments) on one chiplet under
-every dispatch mode. Under central and interleaved dispatch that is all or
-nearly all pages (16/0/0/0, 15/0/0/1); under contiguous dispatch at 4
-chiplets each chiplet also keeps its own band (2 pages). At 2×4 all 7 pages
-land on one chiplet under every dispatch, since a 32×32 matrix is one page.
+At 4 chiplets, first touch gives the shared pages to one chiplet: 14–16 of
+16 pages under central and interleaved dispatch, and B plus the argument
+page under contiguous dispatch, where each chiplet also keeps its own band.
+At 2×4 all 7 pages land on one chiplet under the static splits, and split
+3/4 under central dispatch. Seeds 0–3
+give the same split everywhere they were run except central dispatch at
+4×4, where the winner moves from chiplet 0 (14/0/2/0) to chiplet 1
+(3/12/0/1).
 
 ![page_homes](page_homes.png)
 
 **Runs.** Set `chiplet_memory`: `mem_pages` of
-`c{2x4_n32,4x4_n64,4x8_n64}_pc_ft_d{0,1,2}` and `…_pc_il_d0`. The script
-checks that `…_pc_il_d1` and `…_pc_il_d2` give the same split before
-drawing one row for them. Matches §4.3.
+`c{2x4_n32,4x4_n64,4x8_n64}_pc_ft_d{0,1,2}` (seed 0) and `…_pc_il_d0` (the
+script checks that `_d1` and `_d2` give the same split). Set
+`chiplet_memory_seeds`: `c4x4_n64_pc_ft_s{1,2,3}_d{0,1,2}`,
+`c2x4_n32_pc_ft_s{1,2,3}_d1`, `c4x8_n64_pc_ft_s{1,2,3}_d1`. The script
+groups seeds with equal splits into one row. Matches §4.3.
 
-**Caveats.** ▲ All first-touch rows are provisional: which chiplet takes
-the shared pages, and that one chiplet takes them all, is the model's
-tie-break, not a property of first touch (§4.3). Only a chiplet's own band
-under contiguous dispatch is unaffected. Counts are cumulative after the
-last launch and include code and argument pages.
+**Caveats.** Seeds 1–3 were run only where the right-hand column says so;
+rows marked "seed 0" were not tested with other seeds. Counts are
+cumulative after the last launch and include the argument page. Which
+chiplet wins is arbitrary in this model; that one chiplet takes the shared
+pages held for every seed tried (§4.3, §5). Run time moves only with the
+4×4 central-dispatch winner: 186,224 cycles at seed 0, 186,566 at seeds 1–3
+(in `data/page_homes.csv`).
 
-## 9. 256×256
+## 10. Larger matrices
 
-**Question.** At 256×256 (64 pages per matrix), what does first touch do to
-local and remote reads, and to cycles against hub memory?
+**Question.** As the matrix grows from 64×64 to 256×256 (4×4, contiguous
+dispatch), how do interleaved pages and first touch compare with hub
+memory, and where do first touch's reads go at 256×256?
 
-**Takeaway.** Each chiplet owns its band of the chained matrices and every
-write is local, but all of B sits on chiplet 1, so the other three send
-about 91% of their reads across chiplets; every kernel takes about 11% more
-cycles than under hub memory.
+**Takeaway.** Hub memory's lead grows with the matrix: interleaved pages
+are 2.6%, 2.9% and 8.0% behind at 64×64, 128×128 and 256×256, first touch
+6.8%, 4.3% and 10.8%. At 256×256 first touch puts all of B on chiplet 0,
+and the other three chiplets send about 91% of their reads across the
+link; every write is local.
 
 ![n256_first_touch](n256_first_touch.png)
 
-**Runs.** Set `probes`: `probe_n256_pc_ft_d1` (per-chiplet, first touch,
-2 hops; its `memhome.csv` rows, averaged over the 3 launches) and
-`probe_n256_hub_d1` (hub memory). 4×4, contiguous dispatch, `--perf=5`.
-Matches §4.5.
+**Runs.** Set `chiplet_memory_large`: `c4x4_n{128,256}_{hub,pc_il,pc_ft}_d1`;
+set `chiplet_memory`: `c4x4_n64_{hub,pc_il,pc_ft}_d1`. Reads per chiplet:
+the `memhome.csv` rows of `chiplet_memory_large/c4x4_n256_pc_ft_d1`, mean
+of the 3 kernels. The file keeps its old name because §4.5 links to it.
 
-**Caveats.** ▲ Provisional: which chiplet holds B, and that one chiplet
-holds all of it, follows from the tie-break (§4.3). Idle time is 4.9% under
-first touch against 0.05% under hub memory (not plotted).
+**Caveats.** The read counts are means over the three kernels. The
+per-kernel table in §4.5 matches kernel 2's counts instead (local reads
+about 1,760 / 1,880 / 1,840 on chiplets 1–3 against means of 1,837 / 1,812
+/ 1,758; remote about 18,950 against 19,032–19,043); the remote shares
+(91–92%) are the same either way. Which chiplet holds B is arbitrary; that
+one holds all of it is not (§4.3). Cores idle: 0.05% hub, 1.56%
+interleaved pages, 4.87% first touch at 256×256 (in `data/`).
 
-## 10. Cold start
+## 11. Cold start
 
 **Question.** How much of first touch's extra cycles is its cold first
-kernel (host uploads to unplaced pages skip the caches), and how much
-persists?
+kernel (host uploads to pages without a home skip the caches), and how
+much persists?
 
 **Takeaway.** With the link off, starting hub memory and interleaved pages
 equally cold removes the difference: kernel 1 is within 0.3% for all three
 and later kernels within 0.1%. With the link on, first touch stays behind
-interleaved pages in every kernel, by about 2,360 cycles from kernel 2 on.
+interleaved pages in every kernel, by about 2,350 cycles from kernel 2 on.
 
 ![cold_start](cold_start.png)
 
-**Runs.** Set `verify`, 4×4, 64×64, contiguous dispatch, 2 hops: warm
-`t_{hub,il}_{lk,nl}_d1`; cold `n1_{hub,il}_{lk,nl}_d1_noalloc`
-(`VORTEX_CP_NO_ALLOC_MIN=1`); first touch `t_ft_{lk,nl}_d1`. Matches the
-table in §4.4 to the cycle.
+**Runs.** 4×4, 64×64, contiguous dispatch, 2 hops. Set `cold_start_warm`:
+`{hub,pc_il,pc_ft}_{lk,nl}_d1`; set `cold_start_cold`
+(`VORTEX_CP_NO_ALLOC_MIN=1`): `{hub,pc_il}_{lk,nl}_d1`. First touch always
+starts cold, so it has one line; the script checks that
+`cold_start_cold/pc_ft_*` give the same cycles. Matches the table in §4.4
+to the cycle.
 
-**Caveats.** ▲ The first-touch lines are provisional. First touch always
-starts cold, so it has one line; `n1_ft_*_noalloc` give the same cycles.
-The review's hub gate (`hub_*`) repeats some of these runs, so the script
-names the batch (`t_` or `n1_`) to pick one. Both panels span the same
-6,500 cycles but start at different values.
+**Caveats.** Both panels span the same 6,500 cycles but start at different
+values. The doc's "within 0.4%" for the cold starts with the link off is
+kernel 1's 0.34%.
 
 ---
 
 ## Candidate questions
 
-All ten candidate questions had a clear picture in the data, so none was
-dropped and none added. Considered and left out: link-off points in
-figure 1 (they would answer a different question; §4.4 has them), the
-1-hop interleaved-pages run (`numa/shp_il_d0_hop1`, a single point), and
-the remote-read share under central dispatch at 2×4 (44% against 50%,
-§4.2), which needs per-chiplet `memhome` sums the figure 7 question does
-not.
-
-## Regenerating after the first-touch reruns
-
-The first-touch source is the `FIRST_TOUCH` setting at the top of
-`scripts/plot_results.py`:
-
-- `sweep_set` (now `chiplet_memory`): figures 6, 7, 8, and the 1-hop rows
-  of figure 6;
-- `n256_set` (now `probes`): figure 9;
-- `cold_start_set` (now `verify`): figure 10;
-- `match`: extra fields every first-touch run must match, for example
-  `{"tie_seed": "0"}` if the reruns sweep the tie seed;
-- `provisional`: the ▲ marks and the note.
-
-Once `scripts/tabulate_runs.py` has added the new sets to `all_runs.csv`,
-point those at them (or pass `--ft-set SET` when one set holds all of
-them) and pass `--final` when the data is final:
-
-```bash
-./container.sh exec "cd /work/.claude/worktrees/numa-memory && python3 scripts/plot_results.py --ft-set <set> --final"
-```
-
-Hub-memory and interleaved-pages runs keep their current sources. The
-titles state today's findings (for example "first touch piles the shared
-pages onto one chiplet"); reread them against the new numbers, and update
-this README's takeaways, after regenerating. `--out DIR` writes a trial set
-elsewhere; `--only NAME` draws one figure.
+Phase 1 kept all ten candidate questions. On the corrected data, figure 7
+(what the code-local correction changed) was added, and figures 8 and 10
+were reframed: figure 8 no longer claims that central dispatch wins at
+2×4, and figure 10 compares three memory models across three matrix sizes
+instead of first touch against hub memory at 256×256 only. Left out: the
+remote-read share under central dispatch at 2×4 (41% against 47%, §4.2),
+the 1-hop interleaved-pages run, and link-off points in figure 1.
 
 ## Style
 
@@ -314,6 +337,8 @@ orange (contiguous), aqua (interleaved); memory organisation is violet
 (hub), green (interleaved pages), pink (first touch). Both trios pass the
 colour-vision checks of the dataviz validator for any pair; neither relies
 on a red/green distinction. Control-link depth is one blue from light
-(depth 1) to dark (depth 4). Every coloured mark also has a legend or a
-direct label, and every number is in `data/<name>.csv`. SVGs carry text as
-paths, so they render the same in any viewer.
+(depth 1) to dark (depth 4); page counts are one blue from light to dark.
+Every coloured mark also has a legend or a direct label, and every number
+is in `data/<name>.csv`. SVGs carry text as paths and no timestamp, so they
+render the same in any viewer and a rerun on the same data gives identical
+files.
