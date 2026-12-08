@@ -1,0 +1,30 @@
+###  CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_TIE_SEED=1' blackbox --app=sgemm_chain --l2cache --l3cache --clusters=4 --cores=4 --args=-n32\ -c1 --debug=3 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4
+Running: DEBUG=3 CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: DEBUG=3 OPTS="-n32 -c1" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4" make -C "./ci/../tests/regression/sgemm_chain" run-simx > run.log 2>&1
+### run output from trace_cl_p64_d2_s1.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n32 -c1
+sgemm_chain vortex2: 32x32, chain=1
+CONFIGS: num_threads=4, num_warps=4, num_cores=4, num_clusters=4, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x5ab511916930
+grid 8x8 (64 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=9693, core_idle_cycles=7282, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=16,16,16,16
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=54/432 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=68 rsp_bw_stall=4
+DATALINK: link=1 cluster=0 port=1 req_rd=58/464 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=58/4176 req_bw_stall=66 rsp_bw_stall=4
+DATALINK: link=2 cluster=1 port=0 req_rd=22/176 req_wr=28/2016 req_amo=0/0 req_other=0/0 rsp_rd=22/1584 req_bw_stall=27 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=21/168 req_wr=28/2016 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=27 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=52/416 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=33 rsp_bw_stall=4
+DATALINK: link=5 cluster=2 port=1 req_rd=51/408 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=35 rsp_bw_stall=4
+DATALINK: link=6 cluster=3 port=0 req_rd=64/512 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=64/4608 req_bw_stall=68 rsp_bw_stall=11
+DATALINK: link=7 cluster=3 port=1 req_rd=65/520 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=65/4680 req_bw_stall=66 rsp_bw_stall=12
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=64, remote_hops=2, partitions=4, tie_seed=1, code_local=1
+MEMHOME: chiplet=0 pages=19 local_rd=24 local_wr=0 remote_rd=112 remote_wr=128
+MEMHOME: chiplet=1 pages=124 local_rd=93 local_wr=72 remote_rd=43 remote_wr=56
+MEMHOME: chiplet=2 pages=56 local_rd=33 local_wr=56 remote_rd=103 remote_wr=72
+MEMHOME: chiplet=3 pages=1 local_rd=7 local_wr=0 remote_rd=129 remote_wr=128
+Elapsed: 6746 ms
+PERF: instrs=48128, cycles=9655, IPC=4.985
+[VXDRV] DEV_CLOSE: ctx=0x5ab511916930
+PASSED!

@@ -85,20 +85,72 @@ then 2 clusters with L2 and L3), recorded before any project change;
 checkout. It holds two blackbox runs; the tables list them as `smoke-test#1`
 and `smoke-test#2`.
 
-### chiplet_memory (32 runs), chiplet_memory_smoke (1 run)
+### chiplet_memory (32 runs)
 
-The per-chiplet memory sweep: hub memory against per-chiplet memory with
-interleaved and first-touch pages, at 2x4, 4x4 and 4x8, all dispatch modes.
-Described in `docs/chiplet_memory_discussion.md` §4.1-4.3. Spec:
-`scripts/specs/chiplet_memory.txt`; table: `results/chiplet_memory.csv`.
-`chiplet_memory_smoke` is one trial run of the sweep script. Raw logs:
-`logs/sweeps/chiplet_memory{,_smoke}/` in this worktree. Produced with
+The per-chiplet memory sweep on the corrected model (Vortex `5c0e100`: ties
+broken by a page hash, instruction fetches local): hub memory against
+per-chiplet memory with interleaved and first-touch pages, at 2x4, 4x4 and
+4x8, all dispatch modes. Described in `docs/chiplet_memory_discussion.md`
+§4.1-4.3. Spec: `scripts/specs/chiplet_memory.txt`; table:
+`results/chiplet_memory.csv`. Raw logs: `logs/sweeps/chiplet_memory/` in this
+worktree. Produced with
 `strip_log.py --dir logs/sweeps/chiplet_memory results/runs/chiplet_memory`.
-These are the runs from before the first-touch tie-break fix.
+
+### chiplet_memory_v1 (32 runs), chiplet_memory_smoke (1 run)
+
+The same spec run on the model as first written (Vortex `c0e8a1c`), before the
+two corrections: simultaneous first touches were ordered by cycle number, and
+instruction fetches crossed the link. Kept because the docs cite it
+(`docs/chiplet_memory_discussion.md` §3.8). Table:
+`results/chiplet_memory_v1.csv`. `chiplet_memory_smoke` is one trial run of
+the sweep script from the same time. Raw logs:
+`logs/sweeps/chiplet_memory_v1/` and `logs/sweeps/chiplet_memory_smoke/`.
+
+### chiplet_memory_code_remote (23 runs)
+
+The per-chiplet rows of the sweep on the corrected model with
+`-DVX_CFG_MEM_CODE_LOCAL=0`, so that instruction fetches cross the link as
+they did at first. Same labels as `chiplet_memory`. Its interleaved-pages rows
+equal `chiplet_memory_v1` exactly. Spec:
+`scripts/specs/chiplet_memory_code_remote.txt`. Described in §3.8.
+
+### chiplet_memory_seeds (15 runs)
+
+First touch with `-DVX_CFG_MEM_TIE_SEED=` 1, 2 and 3, on the corrected model:
+4x4 under all three dispatch modes, 2x4 and 4x8 under contiguous dispatch.
+Seed 0 is in `chiplet_memory`. Spec: `scripts/specs/chiplet_memory_seeds.txt`.
+Described in §4.3.
+
+### cold_start_warm, cold_start_cold (6 runs each)
+
+Hub memory, interleaved pages and first touch at 4x4, 64x64, contiguous
+dispatch, link on and off, on the corrected model. The cold set was run with
+`--env='VORTEX_CP_NO_ALLOC_MIN=1'`, which sends every host upload around the
+caches; that is recorded in `cold_start_cold/run_env.tsv` because the logs do
+not show it. Spec: `scripts/specs/cold_start.txt`. Described in §4.4.
+
+### chiplet_memory_large (6 runs)
+
+128x128 and 256x256 at 4x4 with contiguous dispatch and the link on: hub
+memory, interleaved pages and first touch, on the corrected model. Run with
+`--timeout=900`. Spec: `scripts/specs/chiplet_memory_large.txt`. Described in
+§4.5.
+
+### tiefix (148 runs)
+
+The runs made while correcting the model: the tie-break change (Vortex
+`848486e`; names without a `cl` prefix) and the code-local change (`5c0e100`;
+`cl_*` are code local, `cl0_*` are `-DVX_CFG_MEM_CODE_LOCAL=0`, `clfn*` the
+functional tests). Gates, functional matrix, seed sensitivity and the `--debug`
+runs whose traces were read. `notes/` holds the batch summaries and the
+`placement_*.txt` files, which list for each page the cycle each chiplet first
+reached it (`docs/chiplet_memory_discussion.md` §4.3). `tools/` holds the
+scripts. The traces themselves (about 2 GB) are not copied. Raw logs:
+`logs/tiefix/` in this worktree.
 
 ### numa (89 runs)
 
-The runs of the per-chiplet memory model's implementer: hub gate runs, the
+These predate the two corrections (Vortex `c0e8a1c`). The runs of the per-chiplet memory model's implementer: hub gate runs, the
 functional matrix over regression tests, static-assert checks (`sa_*`, which
 must fail to build), timing tables (`tbl_*`, `shp_*`, `n128_*`), perf-counter
 runs and extras. Described in `docs/chiplet_memory_discussion.md` (§3, §4.1,
@@ -111,7 +163,7 @@ longer exists, so it has no output. `configure.log` (empty) was not copied.
 
 ### verify (160 runs)
 
-The independent review's runs, by batch script in `tools/`: hub-mode
+These predate the two corrections (Vortex `c0e8a1c`). The first independent review's runs, by batch script in `tools/`: hub-mode
 regression gate (`hub_*`, `hub_batch.sh`), functional stress A/B/C over
 regression tests (`fnA_*`, `fnB_*`, `fnC_*`, `fn_batch.sh`), local-access
 timing at 1 cluster (`loc_*`, `local_batch.sh`), timing at 4x4 (`t_*`,
@@ -129,7 +181,8 @@ above.
 
 ### probes (4 runs)
 
-Loose runs at the top of `logs/` in this worktree: `probe_n256_pc_ft_d1` and
+These predate the two corrections (Vortex `c0e8a1c`); `chiplet_memory_large`
+repeats the 256x256 runs on the corrected model. Loose runs at the top of `logs/` in this worktree: `probe_n256_pc_ft_d1` and
 `probe_n256_hub_d1` (256x256, 4x4, contiguous dispatch, `--perf=5`, timed with
 `time`; `docs/chiplet_memory_discussion.md` §4.5), and `base_sgemm_c2`
 (`sgemm`, 2 clusters) and `base_chain_c4x8_link` (`sgemm_chain` 4x8 with the

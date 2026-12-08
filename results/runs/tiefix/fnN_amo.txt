@@ -1,0 +1,151 @@
+###  CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3' blackbox --app=amo --clusters=4 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/amo" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/amo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./amo -n32
+iters per hart: 32
+kernel: kernel.vxbin
+num_harts: 128
+shared_addr=0x30000, per_hart_addr=0x32000
+Test0: amoadd
+LAUNCH: wall_cycles=61725, core_idle_cycles=2422, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=3 local_rd=133 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+Test0-amoadd PASSED
+Test1: amoor
+LAUNCH: wall_cycles=61990, core_idle_cycles=1182, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=4 local_rd=132 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1024
+Test1-amoor PASSED
+Test2: amoand
+LAUNCH: wall_cycles=62066, core_idle_cycles=1182, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=5 local_rd=133 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=133 remote_wr=1024
+Test2-amoand PASSED
+Test3: amoxor
+LAUNCH: wall_cycles=114964, core_idle_cycles=924, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=6 local_rd=134 local_wr=2048 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2048
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2048
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2048
+Test3-amoxor PASSED
+Test4: amomax
+LAUNCH: wall_cycles=96510, core_idle_cycles=11946, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=7 local_rd=219 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=216 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=206 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=226 remote_wr=1024
+Test4-amomax PASSED
+Test5: amominu
+LAUNCH: wall_cycles=29482, core_idle_cycles=216, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=8 local_rd=5 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=5 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=5 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=5 remote_wr=1024
+Test5-amominu PASSED
+Test6: amoswap
+LAUNCH: wall_cycles=62056, core_idle_cycles=1182, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=10 local_rd=132 local_wr=1040 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1040
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1040
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=132 remote_wr=1040
+Test6-amoswap PASSED
+Test7: lrsc_counter
+LAUNCH: wall_cycles=353280, core_idle_cycles=69087, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=11 local_rd=7 local_wr=59332 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=59102
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=63694
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=62904
+Test7-lrsc_counter PASSED
+Test8: amoadd_aqrl
+LAUNCH: wall_cycles=58187, core_idle_cycles=1008, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=12 local_rd=38 local_wr=1024 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=38 remote_wr=1024
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=38 remote_wr=1024
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=38 remote_wr=1024
+Test8-amoadd_aqrl PASSED
+Test9: lrsc_counter_aqrl
+[VXDRV] Warning: CP has not retired a command in 10s.
+[VXDRV]   Q_SEQNUM=287 target=288 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
+[VXDRV]   RING_BASE=0x0000618e4cf790c0 HEAD_ADDR=0x0000618e4cf89180 CMPL_ADDR=0x0000618e4cf89280
+[VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x0000000000004800
+[VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
+LAUNCH: wall_cycles=3774218, core_idle_cycles=2700843, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=13 local_rd=261 local_wr=90636 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=260 remote_wr=85042
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=259 remote_wr=91422
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=258 remote_wr=79878
+Test9-lrsc_counter_aqrl PASSED
+Test10: atomic_reduction
+LAUNCH: wall_cycles=2766, core_idle_cycles=14544, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=14 local_rd=7 local_wr=32 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=32
+MEMHOME: chiplet=2 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=32
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=7 remote_wr=32
+Test10-atomic_reduction PASSED
+Test11-atomic_critical SKIPPED (multi-core)
+Test12: self_consistency
+LAUNCH: wall_cycles=2666, core_idle_cycles=464, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=15 local_rd=69 local_wr=48 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=69 remote_wr=48
+MEMHOME: chiplet=2 pages=1 local_rd=64 local_wr=32 remote_rd=5 remote_wr=16
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=69 remote_wr=48
+Test12-self_consistency PASSED
+Test13: amoadd_lmem
+LAUNCH: wall_cycles=53136, core_idle_cycles=60, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=16 local_rd=134 local_wr=2 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2
+MEMHOME: chiplet=2 pages=1 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=134 remote_wr=2
+Test13-amoadd_lmem PASSED
+Test14: lrsc_lmem
+LAUNCH: wall_cycles=41020, core_idle_cycles=36, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=17 local_rd=8 local_wr=2 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=0 local_rd=0 local_wr=0 remote_rd=8 remote_wr=2
+MEMHOME: chiplet=2 pages=1 local_rd=0 local_wr=0 remote_rd=8 remote_wr=2
+MEMHOME: chiplet=3 pages=0 local_rd=0 local_wr=0 remote_rd=8 remote_wr=2
+Test14-lrsc_lmem PASSED
+Test15: amo_ops_lmem
+LAUNCH: wall_cycles=6855, core_idle_cycles=56, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=3
+MEMHOME: chiplet=0 pages=26 local_rd=30 local_wr=112 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=8 local_rd=16 local_wr=96 remote_rd=14 remote_wr=16
+MEMHOME: chiplet=2 pages=9 local_rd=16 local_wr=96 remote_rd=14 remote_wr=16
+MEMHOME: chiplet=3 pages=8 local_rd=16 local_wr=96 remote_rd=14 remote_wr=16
+Test15-amo_ops_lmem PASSED
+PERF: instrs=992541, cycles=4765416, IPC=0.208
