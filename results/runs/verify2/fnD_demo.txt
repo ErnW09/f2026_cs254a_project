@@ -1,0 +1,32 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3' blackbox --app=demo --clusters=4 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./demo -n64
+open device connection
+data type: integer
+number of points: 8192
+buffer size: 32768 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x38000
+dev_dst=0x40000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+grid_dim=20x1, block_dim=4x1
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=1b20, core_idle_cycles=c8, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=8,8,8,8
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4, tie_seed=3, code_local=1
+MEMHOME: chiplet=0 pages=194 local_rd=260 local_wr=2048 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=193 local_rd=259 local_wr=2048 remote_rd=1 remote_wr=0
+MEMHOME: chiplet=2 pages=192 local_rd=259 local_wr=2048 remote_rd=1 remote_wr=0
+MEMHOME: chiplet=3 pages=192 local_rd=259 local_wr=2048 remote_rd=1 remote_wr=0
+verify result
+cleanup
+PERF: instrs=19488, cycles=6942, IPC=2.807
+PASSED!

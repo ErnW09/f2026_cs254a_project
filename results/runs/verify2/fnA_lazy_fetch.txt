@@ -1,0 +1,49 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=0' blackbox --app=lazy_fetch --clusters=4 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./lazy_fetch -n16
+open device connection
+threads: 128, amo: 1, regions: 12288, buffer size: 786432 bytes
+upload buffers
+launch kernel (exercise)
+LAUNCH: wall_cycles=610691, core_idle_cycles=26793, cores=8
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=1095/8760 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1095/8760 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=1095/8760 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1095/8760 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=1281/10248 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1281/20424 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=1122/8976 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1122/8976 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=1296/10368 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1296/20928 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=1131/9048 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1131/9048 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=1046/8368 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1046/15216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=939/7512 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=939/7512 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=64, remote_hops=1, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=3082 local_rd=5281 local_wr=26432 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=3083 local_rd=5070 local_wr=26432 remote_rd=159 remote_wr=0
+MEMHOME: chiplet=2 pages=3082 local_rd=5093 local_wr=26432 remote_rd=165 remote_wr=0
+MEMHOME: chiplet=3 pages=3080 local_rd=5057 local_wr=26432 remote_rd=107 remote_wr=0
+launch kernel (re-check)
+[VXDRV] Warning: CP has not retired a command in 10s.
+[VXDRV]   Q_SEQNUM=52 target=53 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
+[VXDRV]   RING_BASE=0x000058f557992e40 HEAD_ADDR=0x000058f5579a2ec0 CMPL_ADDR=0x000058f5579a2fc0
+[VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x0000000000000d40
+[VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
+LAUNCH: wall_cycles=1792996, core_idle_cycles=18722, cores=8
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=729/5832 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=729/52488 req_bw_stall=0 rsp_bw_stall=46
+DATALINK: link=1 cluster=0 port=1 req_rd=744/5952 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=744/53568 req_bw_stall=0 rsp_bw_stall=40
+DATALINK: link=2 cluster=1 port=0 req_rd=742/5936 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=742/53424 req_bw_stall=0 rsp_bw_stall=73
+DATALINK: link=3 cluster=1 port=1 req_rd=730/5840 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=730/52560 req_bw_stall=0 rsp_bw_stall=71
+DATALINK: link=4 cluster=2 port=0 req_rd=729/5832 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=729/52488 req_bw_stall=0 rsp_bw_stall=38
+DATALINK: link=5 cluster=2 port=1 req_rd=744/5952 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=744/53568 req_bw_stall=0 rsp_bw_stall=34
+DATALINK: link=6 cluster=3 port=0 req_rd=738/5904 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=738/53136 req_bw_stall=0 rsp_bw_stall=67
+DATALINK: link=7 cluster=3 port=1 req_rd=735/5880 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=735/52920 req_bw_stall=0 rsp_bw_stall=68
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=64, remote_hops=1, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=3744 local_rd=2194 local_wr=13408 remote_rd=1473 remote_wr=0
+MEMHOME: chiplet=1 pages=3745 local_rd=2195 local_wr=13408 remote_rd=1472 remote_wr=0
+MEMHOME: chiplet=2 pages=3743 local_rd=2194 local_wr=13408 remote_rd=1473 remote_wr=0
+MEMHOME: chiplet=3 pages=3741 local_rd=2194 local_wr=13408 remote_rd=1473 remote_wr=0
+download buffers
+verify result
+PERF: instrs=5921376, cycles=2403347, IPC=2.464
+PASSED!

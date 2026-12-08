@@ -113,7 +113,8 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 **Measured since (2026-12-08).** Option (b) is not built. Two things bear on it:
 
 - MCM-GPU's distributed scheduling is our contiguous dispatch, and the paper itself names a dynamic scheduler as future work: two of its workloads have CTAs of unequal work and lose to the coarse static split (ISCA 2017, §5.2 and §5.4).
-- With per-chiplet memory (D9), chiplets run at different speeds depending on where shared data lives. At 2 chiplets × 4 cores the stock round-robin then beats both static splits by 3–9%. At 4 chiplets it is still the slowest of the three. See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.2.
+- With per-chiplet memory (D9), chiplets run at different speeds depending on where shared data lives. At 2 chiplets × 4 cores with interleaved pages the stock round-robin is then level with interleaved dispatch and 4–7% ahead of contiguous. Under first touch, and at 4 chiplets, it is behind. See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.2.
+- Stock round-robin numbers are good to about ±2%. Moving the link latency by one cycle moves them by up to 3.6% in either direction, while the static splits move smoothly. Under hub memory it stays the slowest policy at every design point and setting (§4.6 of the same note).
 
 ## D3. What CTA message format goes over the control link?
 
@@ -174,7 +175,7 @@ Details are in [c2_mode1_discussion.md](c2_mode1_discussion.md) and [c2_mode2_li
 
 **Measured since (2026-12-08).** Contiguous is the split MCM-GPU proposes ("distributed scheduling", ISCA 2017, §5.2), and it pairs it with first-touch page placement. With per-chiplet memory (D9):
 
-- Contiguous with first touch keeps each chiplet's band of the chained matrices on that chiplet. Under interleaved dispatch every page is used by every chiplet, and the model's tie-break then gives them all to one chiplet (D9).
+- Contiguous with first touch keeps each chiplet's band of the chained matrices on that chiplet. Under interleaved dispatch every page is used by every chiplet, and first touch then gives nearly all of them to one chiplet (D9).
 - Interleaved is still the faster dispatch at 4 chiplets under every memory model.
 
 See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.3.
@@ -289,7 +290,7 @@ For the bandwidth mapping:
 **Context.**
 - **Hub memory** is what every result before 2026-12-08 uses. With compute chiplets on every side of the hub, the hub has no free edge for DRAM, so this is the design point with memory stacked on the hub.
 - **Per-chiplet memory** gives each compute chiplet its own memory-side cache and DRAM, and leaves only the coordinator on the hub. A page homed on another chiplet is fetched across the links. It is MCM-GPU's organization.
-- **Both are built.** `VX_CFG_CHIPLET_MEMORY` selects between them, and hub memory reproduces every earlier run line for line. An independent review of the per-chiplet model found no functional bug.
+- **Both are built.** `VX_CFG_CHIPLET_MEMORY` selects between them, and hub memory reproduces every earlier run line for line. Two independent reviews of the per-chiplet model found no functional bug.
 - **Per-chiplet memory is what gives page placement a meaning** (interleaved or first touch), and data-aware dispatch (stretch goal 2) a home chiplet to place work near.
 
 **Options.**
@@ -299,19 +300,19 @@ For the bandwidth mapping:
 
 **Measured (2026-12-08).** `sgemm_chain` at 2×4, 4×4 and 4×8 with the data link on; details in [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.
 
-- When a remote access routes through the hub (2 link crossings), per-chiplet memory is slower than hub memory in 17 of 18 comparisons, and by 3–12% in 16 of them. With a direct chiplet-to-chiplet link (1 crossing) it is 0.4–1.5% faster.
-- First touch is slower than interleaved pages in every run. Matrix B is read whole by every chiplet and lands on one of them.
-- At 2 chiplets × 4 cores the stock central dispatch beats both static splits by 3–9% under per-chiplet memory (D2).
-- Two biases to state with these numbers: a per-chiplet build has C times the hub's DRAM bandwidth, and at 4 KB pages the workloads touch only 7 to 16 pages.
-- The review showed that where first touch puts shared pages (B, the code, the arguments) is decided by a tie-break in the model: every chiplet fetches the first code page in the same cycle, and the winner then takes every later shared page. The first-touch results for shared data are provisional.
-- At 256×256 with contiguous dispatch and first touch, each chiplet owns exactly its band of the chained matrices and every write is local, but hub memory is still 10.9% faster.
+- When a remote access routes through the hub (2 link crossings), per-chiplet memory is slower than hub memory in 17 of 18 comparisons, by 1–10%. With a direct chiplet-to-chiplet link (1 crossing), first touch is 1–4% faster than hub memory.
+- First touch is slower than interleaved pages in 8 of 9 comparisons, by 2–7%. Matrix B is read whole by every chiplet and all of it lands on one of them.
+- That concentration survived two corrections to the model: ties are now broken by a hash, and instruction fetches no longer cross the link. A head start of one cycle is enough for one chiplet to take every shared page, and the seed changes the run time by 0.2% at most.
+- At 2 chiplets × 4 cores under interleaved pages the stock central dispatch is level with interleaved dispatch and 4–7% ahead of contiguous. Under first touch it is behind (D2).
+- Two biases to state with these numbers: a per-chiplet build has C times the hub's DRAM bandwidth, and at 4 KB pages the 32×32 and 64×64 workloads touch only 7 to 16 pages.
+- At 256×256 with contiguous dispatch, hub memory is 8.0% faster than interleaved pages and 10.8% faster than first touch. First touch keeps each chiplet's band and every write local, but all of B sits on one chiplet.
 
 **Recommendation.** (c).
 - Keep hub memory as the main configuration. It is the proposal's model and every earlier result uses it.
 - Report per-chiplet memory as a second design point, and state the hop count with every result.
 - Under per-chiplet memory, use contiguous dispatch with first touch as the local-view baseline (D4).
 - For placement results, use a smaller `VX_CFG_MEM_PAGE_SIZE` or 256×256 matrices, so a matrix spans tens of pages.
-- Fix or bound the first-touch tie-break before quoting first-touch numbers for shared data. The hub against interleaved-pages comparison and the hop-count effect do not depend on it.
+- Treat interleaved pages as the placement to beat on these GEMMs. First touch helps only data that one chiplet touches alone.
 
 **Plan impact.**
 - The model, the sweep spec (`scripts/specs/chiplet_memory.txt`) and the first results (`results/chiplet_memory.csv`) exist. The simulator change is not committed yet.

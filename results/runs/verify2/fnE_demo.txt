@@ -1,0 +1,34 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3' blackbox --app=demo --clusters=2 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_PAGE_SIZE=64 -DVX_CFG_MEM_REMOTE_HOPS=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/demo" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./demo -n64
+open device connection
+data type: integer
+number of points: 4096
+buffer size: 16384 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x34000
+dev_dst=0x38000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+grid_dim=10x1, block_dim=4x1
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=1ad0, core_idle_cycles=5d, cores=4
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=40/200 req_wr=200/9000 req_amo=0/0 req_other=0/0 rsp_rd=40/1200 req_bw_stall=85 rsp_bw_stall=13
+DATALINK: link=1 cluster=0 port=1 req_rd=40/200 req_wr=200/9000 req_amo=0/0 req_other=0/0 rsp_rd=40/1200 req_bw_stall=7d rsp_bw_stall=18
+DATALINK: link=2 cluster=1 port=0 req_rd=41/208 req_wr=200/9000 req_amo=0/0 req_other=0/0 rsp_rd=41/1248 req_bw_stall=fb rsp_bw_stall=15
+DATALINK: link=3 cluster=1 port=1 req_rd=40/200 req_wr=200/9000 req_amo=0/0 req_other=0/0 rsp_rd=40/1200 req_bw_stall=fe rsp_bw_stall=14
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=64, remote_hops=1, partitions=2, tie_seed=3, code_local=1
+MEMHOME: chiplet=0 pages=387 local_rd=132 local_wr=1024 remote_rd=128 remote_wr=1024
+MEMHOME: chiplet=1 pages=385 local_rd=131 local_wr=1024 remote_rd=129 remote_wr=1024
+verify result
+cleanup
+PERF: instrs=9744, cycles=6861, IPC=1.420
+PASSED!

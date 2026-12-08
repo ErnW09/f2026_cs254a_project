@@ -198,6 +198,14 @@ The first two configurations with the data link off:
 - The link amplifies the effect. With it off, the spread is 1.4% and stock idles 0.86% (`c2_stock_discussion.md` §5).
 - More CTAs per core remove the waiting but not the gap. At 64 CTAs per core (4×4, 128×128) every core still runs exactly the same number, the spread falls to 0.4% and idle time to 0.3%. Contiguous is still 1.4% faster than stock and interleaved 5.3% faster, because every stock core is slower, not because some wait.
 
+**Checked since (2026-12-08): how much the stock numbers move with timing.** The link latency setting was moved by one, to 19 and 21. The static modes move smoothly, by 0.2–1.6% per step. Stock dispatch moves by up to 3.6% in either direction: at 4×8 it takes 89,210, 92,441 and 90,387 cycles at settings 19, 20 and 21, and idles 3.7%, 6.2% and 3.3% of core time.
+
+- Stock is still the slowest of the three at every design point and setting.
+- It is 0.9–2.1% behind contiguous and 5.0–9.3% behind interleaved, except at 4×8 with setting 20, where it is 5.0% and 10.7% behind. The "1–5%" and "5–11%" above take their upper ends from that one run.
+- The mechanism above stands. Its size at 4×8 is about half of what setting 20 alone shows.
+
+The runs and the table are in [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.6.
+
 At this scale the stock KMU is not dynamic in any useful sense. A core holds up to 4 CTAs it has been given (`c2_stock_discussion.md` §2), the KMU sees only buffer room, and so it equalizes CTA counts, not finish times.
 
 ## 5. Where the model falls short

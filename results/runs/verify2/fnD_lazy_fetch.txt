@@ -1,0 +1,33 @@
+### ENV='' CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3' blackbox --app=lazy_fetch --clusters=4 --cores=2 --l2cache --l3cache 
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_EXT_A_ENABLE -DVX_CFG_MEM_TIE_SEED=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/lazy_fetch" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./lazy_fetch -n16
+open device connection
+threads: 128, amo: 1, regions: 12288, buffer size: 786432 bytes
+upload buffers
+launch kernel (exercise)
+LAUNCH: wall_cycles=594768, core_idle_cycles=20241, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4, tie_seed=3, code_local=1
+MEMHOME: chiplet=0 pages=1933 local_rd=5105 local_wr=26432 remote_rd=0 remote_wr=0
+MEMHOME: chiplet=1 pages=1929 local_rd=4956 local_wr=26416 remote_rd=103 remote_wr=16
+MEMHOME: chiplet=2 pages=1927 local_rd=5016 local_wr=26416 remote_rd=90 remote_wr=16
+MEMHOME: chiplet=3 pages=1931 local_rd=5006 local_wr=26432 remote_rd=89 remote_wr=0
+launch kernel (re-check)
+[VXDRV] Warning: CP has not retired a command in 10s.
+[VXDRV]   Q_SEQNUM=52 target=53 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
+[VXDRV]   RING_BASE=0x00006552e3fd9100 HEAD_ADDR=0x00006552e3fe91c0 CMPL_ADDR=0x00006552e3fe92c0
+[VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x0000000000000d40
+[VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
+LAUNCH: wall_cycles=1789469, core_idle_cycles=2943, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=128, remote_hops=2, partitions=4, tie_seed=3, code_local=1
+MEMHOME: chiplet=0 pages=2132 local_rd=478 local_wr=13408 remote_rd=3201 remote_wr=0
+MEMHOME: chiplet=1 pages=2126 local_rd=466 local_wr=13392 remote_rd=3202 remote_wr=16
+MEMHOME: chiplet=2 pages=2128 local_rd=467 local_wr=13408 remote_rd=3200 remote_wr=0
+MEMHOME: chiplet=3 pages=2129 local_rd=466 local_wr=13392 remote_rd=3202 remote_wr=16
+download buffers
+verify result
+PERF: instrs=5921376, cycles=2384116, IPC=2.484
+PASSED!

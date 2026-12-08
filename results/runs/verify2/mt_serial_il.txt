@@ -1,0 +1,55 @@
+### ENV='' CONFIGS='-DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_TIE_SEED=1' blackbox --app=sgemm_chain --clusters=4 --cores=4 --l2cache --l3cache --args=-n64 
+CONFIGS=-DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n64" CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_MEM_PAGE_SIZE=128 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_MEM_TIE_SEED=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n64
+sgemm_chain vortex2: 64x64, chain=3
+grid 16x16 (256 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=58526, core_idle_cycles=6520, cores=16
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=128/1024 req_wr=128/9216 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=125 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=128/1024 req_wr=128/9216 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=129 rsp_bw_stall=1
+DATALINK: link=2 cluster=1 port=0 req_rd=144/1152 req_wr=160/11520 req_amo=0/0 req_other=0/0 rsp_rd=144/10368 req_bw_stall=164 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=145/1160 req_wr=160/11520 req_amo=0/0 req_other=0/0 rsp_rd=145/10440 req_bw_stall=163 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=160/1280 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=160/11520 req_bw_stall=278 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=161/1288 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=161/11592 req_bw_stall=262 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=144/1152 req_wr=224/16128 req_amo=0/0 req_other=0/0 rsp_rd=144/10368 req_bw_stall=230 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=145/1160 req_wr=224/16128 req_amo=0/0 req_other=0/0 rsp_rd=145/10440 req_bw_stall=230 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=128, remote_hops=2, partitions=4, tie_seed=1, code_local=1
+MEMHOME: chiplet=0 pages=98 local_rd=136 local_wr=256 remote_rd=256 remote_wr=256
+MEMHOME: chiplet=1 pages=97 local_rd=103 local_wr=192 remote_rd=289 remote_wr=320
+MEMHOME: chiplet=2 pages=97 local_rd=71 local_wr=0 remote_rd=321 remote_wr=512
+MEMHOME: chiplet=3 pages=97 local_rd=103 local_wr=64 remote_rd=289 remote_wr=448
+LAUNCH: wall_cycles=62975, core_idle_cycles=43564, cores=16
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=192/1536 req_wr=176/12672 req_amo=0/0 req_other=0/0 rsp_rd=192/13824 req_bw_stall=182 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=192/1536 req_wr=176/12672 req_amo=0/0 req_other=0/0 rsp_rd=192/13824 req_bw_stall=190 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=160/1280 req_wr=160/11520 req_amo=0/0 req_other=0/0 rsp_rd=160/11520 req_bw_stall=163 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=161/1288 req_wr=160/11520 req_amo=0/0 req_other=0/0 rsp_rd=161/11592 req_bw_stall=168 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=176/1408 req_wr=208/14976 req_amo=0/0 req_other=0/0 rsp_rd=176/12672 req_bw_stall=231 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=177/1416 req_wr=208/14976 req_amo=0/0 req_other=0/0 rsp_rd=177/12744 req_bw_stall=220 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=144/1152 req_wr=224/16128 req_amo=0/0 req_other=0/0 rsp_rd=144/10368 req_bw_stall=230 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=145/1160 req_wr=224/16128 req_amo=0/0 req_other=0/0 rsp_rd=145/10440 req_bw_stall=240 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=128, remote_hops=2, partitions=4, tie_seed=1, code_local=1
+MEMHOME: chiplet=0 pages=99 local_rd=136 local_wr=160 remote_rd=384 remote_wr=352
+MEMHOME: chiplet=1 pages=97 local_rd=135 local_wr=192 remote_rd=321 remote_wr=320
+MEMHOME: chiplet=2 pages=97 local_rd=103 local_wr=96 remote_rd=353 remote_wr=416
+MEMHOME: chiplet=3 pages=97 local_rd=103 local_wr=64 remote_rd=289 remote_wr=448
+LAUNCH: wall_cycles=62635, core_idle_cycles=58252, cores=16
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=128/1024 req_wr=128/9216 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=128 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=128/1024 req_wr=128/9216 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=127 rsp_bw_stall=0
+DATALINK: link=2 cluster=1 port=0 req_rd=185/1480 req_wr=176/12672 req_amo=0/0 req_other=0/0 rsp_rd=185/13320 req_bw_stall=186 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=188/1504 req_wr=176/12672 req_amo=0/0 req_other=0/0 rsp_rd=188/13536 req_bw_stall=181 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=161/1288 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=161/11592 req_bw_stall=282 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=160/1280 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=160/11520 req_bw_stall=276 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=137/1096 req_wr=208/14976 req_amo=0/0 req_other=0/0 rsp_rd=137/9864 req_bw_stall=210 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=140/1120 req_wr=208/14976 req_amo=0/0 req_other=0/0 rsp_rd=140/10080 req_bw_stall=216 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=128, remote_hops=2, partitions=4, tie_seed=1, code_local=1
+MEMHOME: chiplet=0 pages=100 local_rd=136 local_wr=256 remote_rd=256 remote_wr=256
+MEMHOME: chiplet=1 pages=97 local_rd=131 local_wr=160 remote_rd=373 remote_wr=352
+MEMHOME: chiplet=2 pages=97 local_rd=71 local_wr=0 remote_rd=321 remote_wr=512
+MEMHOME: chiplet=3 pages=97 local_rd=99 local_wr=96 remote_rd=277 remote_wr=416
+Elapsed: 5405 ms
+PERF: instrs=1005312, cycles=181186, IPC=5.549
+PASSED!

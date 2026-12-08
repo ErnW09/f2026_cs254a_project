@@ -148,6 +148,27 @@ reached it (`docs/chiplet_memory_discussion.md` §4.3). `tools/` holds the
 scripts. The traces themselves (about 2 GB) are not copied. Raw logs:
 `logs/tiefix/` in this worktree.
 
+### verify2 (160 runs)
+
+The second independent review's runs, of the two corrections (Vortex
+`5c0e100`): hub-mode regression and output comparison against the base logs,
+`-DVX_CFG_MEM_CODE_LOCAL=0` reproduction of the first sweep (`cl0_*`),
+functional stress over 16 regression tests under six configurations (`fn*`),
+larger cases (`big_*`), seeds 0 to 7 (`seed_*`), link latency 19 / 20 / 21 for
+interleaved pages (`il_*`), link-off runs (`nl_*`) and the `--debug` runs
+whose traces it read (`t1` to `t9`). `notes/` holds the batch summaries and
+`tools/` the scripts. Described in `docs/chiplet_memory_discussion.md` §3.7
+and §4.6. The traces are not copied. Raw logs: `logs/verify2/` in this
+worktree.
+
+### central_sensitivity (36 runs)
+
+The link-latency setting moved by one (19 and 21, against the sweeps' 20), for
+hub memory and per-chiplet interleaved pages at 2x4, 4x4 and 4x8 under all
+three dispatch modes, on the corrected model. It shows how much central
+dispatch's cycle counts move with a one-cycle change in timing. Spec:
+`scripts/specs/central_sensitivity.txt`. Described in §4.6.
+
 ### numa (89 runs)
 
 These predate the two corrections (Vortex `c0e8a1c`). The runs of the per-chiplet memory model's implementer: hub gate runs, the

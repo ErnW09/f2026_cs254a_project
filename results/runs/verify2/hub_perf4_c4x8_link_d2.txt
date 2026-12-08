@@ -1,0 +1,75 @@
+### ENV='' CONFIGS='-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_CHIPLET_DISPATCH=2' blackbox --app=sgemm_chain --clusters=4 --cores=8 --l2cache --l3cache --args=-n64 --perf=4 
+CONFIGS=-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n64" CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/numa-memory/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n64
+sgemm_chain vortex2: 64x64, chain=3
+grid 16x16 (256 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=28080, core_idle_cycles=1764, cores=32
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64,64,64
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=231 rsp_bw_stall=16
+DATALINK: link=1 cluster=0 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=222 rsp_bw_stall=35
+DATALINK: link=2 cluster=1 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=228 rsp_bw_stall=15
+DATALINK: link=3 cluster=1 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=224 rsp_bw_stall=31
+DATALINK: link=4 cluster=2 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=244 rsp_bw_stall=12
+DATALINK: link=5 cluster=2 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=227 rsp_bw_stall=26
+DATALINK: link=6 cluster=3 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=234 rsp_bw_stall=28
+DATALINK: link=7 cluster=3 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=238 rsp_bw_stall=31
+LAUNCH: wall_cycles=27767, core_idle_cycles=1242, cores=32
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64,64,64
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=229 rsp_bw_stall=16
+DATALINK: link=1 cluster=0 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=216 rsp_bw_stall=38
+DATALINK: link=2 cluster=1 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=214 rsp_bw_stall=22
+DATALINK: link=3 cluster=1 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=217 rsp_bw_stall=37
+DATALINK: link=4 cluster=2 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=215 rsp_bw_stall=21
+DATALINK: link=5 cluster=2 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=221 rsp_bw_stall=36
+DATALINK: link=6 cluster=3 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=216 rsp_bw_stall=20
+DATALINK: link=7 cluster=3 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=226 rsp_bw_stall=36
+LAUNCH: wall_cycles=27646, core_idle_cycles=2144, cores=32
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64,64,64
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=234 rsp_bw_stall=16
+DATALINK: link=1 cluster=0 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=232 rsp_bw_stall=15
+DATALINK: link=2 cluster=1 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=234 rsp_bw_stall=16
+DATALINK: link=3 cluster=1 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=232 rsp_bw_stall=15
+DATALINK: link=4 cluster=2 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=234 rsp_bw_stall=16
+DATALINK: link=5 cluster=2 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=232 rsp_bw_stall=15
+DATALINK: link=6 cluster=3 port=0 req_rd=261/2088 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=261/18792 req_bw_stall=234 rsp_bw_stall=16
+DATALINK: link=7 cluster=3 port=1 req_rd=259/2072 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=259/18648 req_bw_stall=232 rsp_bw_stall=15
+Elapsed: 5688 ms
+PERF: core0: dcache: reqs=25208, miss_r=5458 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=116 (utility=100%)
+PERF: core1: dcache: reqs=25256, miss_r=5920 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=339 (utility=99%)
+PERF: core2: dcache: reqs=25232, miss_r=6028 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=325 (utility=99%)
+PERF: core3: dcache: reqs=25207, miss_r=5643 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=109 (utility=100%)
+PERF: core4: dcache: reqs=25230, miss_r=5505 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=244 (utility=99%)
+PERF: core5: dcache: reqs=25222, miss_r=5790 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=152 (utility=99%)
+PERF: core6: dcache: reqs=25236, miss_r=5088 (hit=80%), miss_w=192 (hit=0%), evicts=0, bank_st=205 (utility=99%)
+PERF: core7: dcache: reqs=25261, miss_r=5868 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=281 (utility=99%)
+PERF: core8: dcache: reqs=25232, miss_r=5070 (hit=80%), miss_w=192 (hit=0%), evicts=0, bank_st=116 (utility=100%)
+PERF: core9: dcache: reqs=25261, miss_r=5771 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=339 (utility=99%)
+PERF: core10: dcache: reqs=25269, miss_r=5559 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=325 (utility=99%)
+PERF: core11: dcache: reqs=25223, miss_r=5070 (hit=80%), miss_w=192 (hit=0%), evicts=0, bank_st=109 (utility=100%)
+PERF: core12: dcache: reqs=25277, miss_r=5521 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=244 (utility=99%)
+PERF: core13: dcache: reqs=25240, miss_r=5800 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=152 (utility=99%)
+PERF: core14: dcache: reqs=25299, miss_r=5688 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=205 (utility=99%)
+PERF: core15: dcache: reqs=25272, miss_r=6056 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=281 (utility=99%)
+PERF: core16: dcache: reqs=25229, miss_r=5332 (hit=79%), miss_w=192 (hit=0%), evicts=0, bank_st=116 (utility=100%)
+PERF: core17: dcache: reqs=25277, miss_r=5989 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=339 (utility=99%)
+PERF: core18: dcache: reqs=25288, miss_r=5656 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=325 (utility=99%)
+PERF: core19: dcache: reqs=25216, miss_r=5290 (hit=79%), miss_w=192 (hit=0%), evicts=0, bank_st=109 (utility=100%)
+PERF: core20: dcache: reqs=25240, miss_r=5928 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=244 (utility=99%)
+PERF: core21: dcache: reqs=25202, miss_r=6294 (hit=75%), miss_w=192 (hit=0%), evicts=0, bank_st=152 (utility=99%)
+PERF: core22: dcache: reqs=25253, miss_r=5524 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=205 (utility=99%)
+PERF: core23: dcache: reqs=25250, miss_r=6048 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=281 (utility=99%)
+PERF: core24: dcache: reqs=25218, miss_r=5612 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=116 (utility=100%)
+PERF: core25: dcache: reqs=25254, miss_r=6020 (hit=76%), miss_w=192 (hit=0%), evicts=0, bank_st=339 (utility=99%)
+PERF: core26: dcache: reqs=25251, miss_r=5880 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=325 (utility=99%)
+PERF: core27: dcache: reqs=25231, miss_r=5447 (hit=78%), miss_w=192 (hit=0%), evicts=0, bank_st=109 (utility=100%)
+PERF: core28: dcache: reqs=25248, miss_r=5660 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=244 (utility=99%)
+PERF: core29: dcache: reqs=25240, miss_r=5242 (hit=79%), miss_w=192 (hit=0%), evicts=0, bank_st=152 (utility=99%)
+PERF: core30: dcache: reqs=25247, miss_r=5684 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=205 (utility=99%)
+PERF: core31: dcache: reqs=25261, miss_r=5880 (hit=77%), miss_w=192 (hit=0%), evicts=0, bank_st=281 (utility=99%)
+PERF: instrs=1006080, cycles=83444, IPC=12.057
+PASSED!
