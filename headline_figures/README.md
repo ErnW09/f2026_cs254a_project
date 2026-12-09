@@ -41,11 +41,14 @@ Both panels are measured against the same monolithic GPU: with a single chiplet,
 - **The stock coordinator trails the interleaved split on the mean under hub memory,** by 1.0–3.4 points.
   - With per-chiplet memory it is ahead at 2 × 4 and 2 × 8 (5.8% and 6.8% against 6.9% and 7.6%), and behind at 4 × 2 and 4 × 4.
   - Its lead comes from `pathfinder`. Packing its four CTAs onto one chiplet, where they share an L2 (`docs/workloads_char_discussion.md` §6), cuts its cost from 22–26% to 4–6% at 2 × 4, 2 × 8 and 4 × 4. At 4 × 2 it does not (26.7%).
-- **On the mean, per-chiplet memory costs less than hub memory, the reverse of `sgemm_chain`.**
-  - `nw`, `lud` and `guassian` are within 4% of monolithic with per-chiplet memory, against 6–16% with hub memory.
-  - This favours per-chiplet memory unfairly: each chiplet's memory has a full copy of the DRAM model, so per-chiplet memory has C times the hub's DRAM bandwidth (`docs/TODO.md` §4). The kernels that gain are the memory-bound ones; `sgemm_chain` and `sgemm_layers` cost more with per-chiplet memory.
+- **On the mean, per-chiplet memory costs less than hub memory, the reverse of `sgemm_chain`, but read its lead as an upper bound.** Under the interleaved split the lead is 0.2–4.2 points, and it comes from `nw`, `lud` and `guassian`: within 4% of monolithic with per-chiplet memory, against 5–16% with hub memory. `sgemm_chain` and `sgemm_layers` cost more with per-chiplet memory.
+  - **Those three are bound by the link's write bandwidth.** The L2 writes through to the L3, so every store crosses the link as a full block. Under hub memory they send 8–22 writes per read across it (every other workload at most 2), and the link stalls on bandwidth about once per write. With pages interleaved, 1/C of those writes go to the chiplet's own memory and never cross.
+  - **The extra memory hardware is not the reason.** Each chiplet's memory has a full copy of the DRAM model and an L3 with all the hub's banks, so a C-chiplet build has C times the hub's DRAM bandwidth (`docs/TODO.md` §4). But with the link off, per-chiplet memory is within 0.6 points of hub memory on the mean (`nw` 1.5–3.2 points, every other workload under 0.8), against a lead of up to 13.1 points with the link on (`lud` at 2 × 8). Giving each chiplet a fair share of DRAM would change little.
+  - **Two shortcuts of the model favour it.** A remote write is charged to the sender's link only and never contends on its home chiplet's link (`docs/chiplet_memory_discussion.md` §5 item 5). And each write is charged a full 64 B block, though it carries 4–8 B (`docs/TODO.md` §3), which is what makes these three link-bound. Both make the writes kept local worth more. Neither is fixed or measured.
 - **The contiguous split has the widest spread:** up to 30.6% (hub) and 45.0% (per-chiplet) on `sgemm_layers` at 4 × 4.
-- **The cost is crossing the link, not splitting the memory** (`sgemm_chain`). With the link off, both memory models are within −0.6% to +2.4% of monolithic, and per-chiplet memory is within 0.25 points of hub memory at every build and dispatch. The other workloads were run with the link on only.
+- **The cost is crossing the link, not splitting the memory.** With the link off:
+  - `sgemm_chain`, under every build and dispatch: both memory models are within −0.6% to +2.4% of monolithic, and per-chiplet memory is within 0.25 points of hub memory.
+  - All 7 workloads, under the interleaved split only: each is within −5.8% to +2.4% of monolithic, and the mean is −1.2% to −0.3% with hub memory and −1.8% to −0.8% with per-chiplet memory. These runs are the `*_nolink_d2` labels of sets `equal_cores_wl` and `equal_cores_wl_pc`.
 - **Pages placed by first touch** make the chiplets unequal; that case is in figure 3.
 
 ## 2. Sending every CTA across a die costs almost nothing
@@ -82,4 +85,4 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 ./container.sh exec "cd /work && python3 headline_figures/make_figures.py"
 ```
 
-It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.
+It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `equal_cores_wl`, `equal_cores_wl_pc`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.

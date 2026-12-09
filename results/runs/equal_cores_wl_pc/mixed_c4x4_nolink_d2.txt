@@ -1,0 +1,50 @@
+### run_spec mixed_c4x4_nolink_d2: cd /work/.claude/worktrees/rerun-vortex/build-wl-8 &&  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=262144' ./ci/blackbox.sh --driver=simx --app=sgemm_layers --clusters=4 --cores=4 --l2cache --l3cache --args='-p mixed'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-p mixed" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-wl-8/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p mixed
+sgemm_layers vortex2: M=32, dims 64,128,16,256,8,64, layers=5
+layer 0: 32x64 x 64x128, grid 32x8 (256 CTAs)
+layer 1: 32x128 x 128x16, grid 4x8 (32 CTAs)
+layer 2: 32x16 x 16x256, grid 64x8 (512 CTAs)
+layer 3: 32x256 x 256x8, grid 2x8 (16 CTAs)
+layer 4: 32x8 x 8x64, grid 16x8 (128 CTAs)
+block 4x4
+LAUNCH: wall_cycles=50858, core_idle_cycles=1128, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64,64,64
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=6 local_rd=200 local_wr=128 remote_rd=448 remote_wr=384
+MEMHOME: chiplet=1 pages=4 local_rd=199 local_wr=128 remote_rd=449 remote_wr=384
+MEMHOME: chiplet=2 pages=3 local_rd=135 local_wr=128 remote_rd=513 remote_wr=384
+MEMHOME: chiplet=3 pages=3 local_rd=135 local_wr=128 remote_rd=513 remote_wr=384
+LAUNCH: wall_cycles=12949, core_idle_cycles=318, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=8,8,8,8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=7 local_rd=135 local_wr=64 remote_rd=257 remote_wr=0
+MEMHOME: chiplet=1 pages=6 local_rd=136 local_wr=0 remote_rd=256 remote_wr=64
+MEMHOME: chiplet=2 pages=3 local_rd=71 local_wr=0 remote_rd=321 remote_wr=64
+MEMHOME: chiplet=3 pages=3 local_rd=71 local_wr=0 remote_rd=321 remote_wr=64
+LAUNCH: wall_cycles=37165, core_idle_cycles=1769, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=128,128,128,128
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=9 local_rd=103 local_wr=256 remote_rd=193 remote_wr=768
+MEMHOME: chiplet=1 pages=8 local_rd=71 local_wr=256 remote_rd=225 remote_wr=768
+MEMHOME: chiplet=2 pages=6 local_rd=72 local_wr=256 remote_rd=224 remote_wr=768
+MEMHOME: chiplet=3 pages=5 local_rd=71 local_wr=256 remote_rd=225 remote_wr=768
+LAUNCH: wall_cycles=11610, core_idle_cycles=192, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=9 local_rd=135 local_wr=32 remote_rd=257 remote_wr=0
+MEMHOME: chiplet=1 pages=8 local_rd=7 local_wr=0 remote_rd=385 remote_wr=32
+MEMHOME: chiplet=2 pages=7 local_rd=71 local_wr=0 remote_rd=321 remote_wr=32
+MEMHOME: chiplet=3 pages=7 local_rd=200 local_wr=0 remote_rd=192 remote_wr=32
+LAUNCH: wall_cycles=6872, core_idle_cycles=228, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=32,32,32,32
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=11 local_rd=56 local_wr=128 remote_rd=0 remote_wr=128
+MEMHOME: chiplet=1 pages=8 local_rd=7 local_wr=128 remote_rd=49 remote_wr=128
+MEMHOME: chiplet=2 pages=7 local_rd=7 local_wr=0 remote_rd=49 remote_wr=256
+MEMHOME: chiplet=3 pages=7 local_rd=7 local_wr=0 remote_rd=49 remote_wr=256
+Elapsed: 3965 ms
+PERF: instrs=770112, cycles=119335, IPC=6.453
+PASSED!

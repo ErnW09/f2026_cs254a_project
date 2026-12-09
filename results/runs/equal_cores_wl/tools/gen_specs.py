@@ -16,8 +16,17 @@ One sgemm_chain point per set (label chk_*) repeats an equal_cores /
 equal_cores_pc run through scripts/run_spec.sh, to check that this harness
 gives the same cycles as scripts/rerun/run.py did.
 
-Usage: gen_specs.py <out dir>   (writes equal_cores_wl_spec.txt and
-                                 equal_cores_wl_pc_spec.txt)
+The link-off specs (equal_cores_wl{,_pc}_nolink_spec.txt, labels
+<key>_<build>_nolink_d2) run the interleaved split at every build with the
+data link off, under each memory model. With no link, per-chiplet memory
+differs from hub memory only in its memory hardware (a DRAM model and a
+fully banked L3 per partition), so the two together bound how much of
+per-chiplet memory's lead that hardware explains. Their logs go into the
+same two sets.
+
+Usage: gen_specs.py <out dir>   (writes equal_cores_wl_spec.txt,
+                                 equal_cores_wl_pc_spec.txt and the two
+                                 *_nolink_spec.txt)
 """
 import os
 import sys
@@ -76,19 +85,33 @@ def spec(pc):
     return lines
 
 
+def nolink_spec(pc):
+    lines = []
+    for key, app, args in WORKLOADS:
+        for b, c, k in BUILDS:
+            flags = DISPATCH["d2"] + (PC if pc else []) + [l2(c)]
+            lines.append(f"{key}_{b}_nolink_d2 - {app} {c} {k} {args} {' '.join(flags)}")
+    return lines
+
+
 def main():
     out = sys.argv[1]
     for pc, name in ((False, "equal_cores_wl"), (True, "equal_cores_wl_pc")):
         mem = "per-chiplet memory, pages interleaved" if pc else "hub memory"
-        head = [
-            f"# Made by results/runs/equal_cores_wl/tools/gen_specs.py: set {name}, {mem}.",
-            "# Figure 1's equal-cores grid for the uniform workloads. Run with scripts/run_spec.sh.",
-            "# Line: <label> <ref> <app> <clusters> <cores> <args> <CONFIGS...>, '~' for a space.",
-        ]
-        body = spec(pc)
-        with open(os.path.join(out, f"{name}_spec.txt"), "w") as f:
-            f.write("\n".join(head + body) + "\n")
-        print(f"{name}: {len(body)} runs")
+        for kind, body, what in (
+                ("", spec(pc), "Figure 1's equal-cores grid for the uniform workloads."),
+                ("_nolink", nolink_spec(pc),
+                 "Figure 1's workloads with the data link off, interleaved split.")):
+            head = [
+                f"# Made by results/runs/equal_cores_wl/tools/gen_specs.py: set {name}, {mem}.",
+                f"# {what} Run with scripts/run_spec.sh.",
+                "# New data-link meaning: VX_CFG_DATA_LINK_LATENCY is the cycles a crossing adds, "
+                "VX_CFG_DATA_LINK_BW is B/cycle",
+                "# Line: <label> <ref> <app> <clusters> <cores> <args> <CONFIGS...>, '~' for a space.",
+            ]
+            with open(os.path.join(out, f"{name}{kind}_spec.txt"), "w") as f:
+                f.write("\n".join(head + body) + "\n")
+            print(f"{name}{kind}: {len(body)} runs")
 
 
 if __name__ == "__main__":

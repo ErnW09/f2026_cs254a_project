@@ -25,7 +25,20 @@ Figure 1 and its section of `headline_figures/README.md` give the geometric mean
 - **`sgemm_chain` is among the cheapest workloads.** `pathfinder` (21–26%) and `sgemm_layers` (14–25%) cost most.
 - **Mode 3 does steal here,** unlike with `sgemm_chain`: CTAs of `guassian` and `lud`, and of `sgemm_layers -p mixed` with per-chiplet memory. It stays within 0.12 points of the interleaved split on the mean.
 - **The stock coordinator packs `pathfinder`'s four CTAs onto one chiplet.** With per-chiplet memory that cuts `pathfinder`'s cost to 4–6% at three builds, and puts the stock coordinator's mean ahead at 2 × 4 and 2 × 8.
-- **Per-chiplet memory is cheaper than hub memory on `nw`, `lud` and `guassian`.** Each chiplet's memory models a full DRAM, a known bias in its favour (`docs/TODO.md` §4).
+- **Per-chiplet memory is cheaper than hub memory on `nw`, `lud` and `guassian`.** They are bound by the link's write bandwidth (8–22 writes per read under hub memory), and with pages interleaved 1/C of the writes stay on the writer's chiplet. Each chiplet's memory models a full DRAM, but that is not the reason: with the link off it is worth at most 0.6 points on the mean (below). The lead is an upper bound, because a remote write never contends on its home chiplet's link (`docs/TODO.md` §4).
+
+## The link-off runs
+
+Added the same day, on the same build: `<w>_c<C>x<K>_nolink_d2` for every workload key and build, with the data link off and the interleaved split, in both sets (72 runs, all pass; specs `scripts/specs/equal_cores_wl{,_pc}_nolink_spec.txt`). With no link, per-chiplet memory differs from hub memory only in its extra hardware: a DRAM model and an L3 with all the hub's banks per partition. Measured against the monolithic GPU, interleaved split:
+
+| Mean of the 7 workloads | 2 × 4 | 4 × 2 | 2 × 8 | 4 × 4 |
+|---|---|---|---|---|
+| Hub memory, link off | −0.6% | −1.1% | −0.3% | −1.2% |
+| Per-chiplet memory, link off | −0.8% | −1.5% | −0.9% | −1.8% |
+| Per-chiplet memory's lead, link off | 0.2 | 0.3 | 0.6 | 0.6 |
+| Per-chiplet memory's lead, link on | 2.9 | 0.2 | 4.2 | 1.3 |
+
+Per workload, the lead with the link off is 1.5–3.2 points on `nw`, at most 0.7 on `lud` and 0.3 on `guassian`, and at most 0.2 on the rest; with the link on it is 3.5–8.5 on `nw`, 7.3–13.1 on `lud` and 4.3–9.1 on `guassian`. Figure 1 states the link-off means in its panel notes, and `headline_figures/data/1_chiplet_cost.csv` has each workload's in `interleaved_link_off_pct`.
 
 ## Files
 
@@ -43,5 +56,6 @@ T=results/runs/workloads_char/tools
 python3 $T/split_spec.py scripts/specs/equal_cores_wl_spec.txt 6 logs/equal_cores_wl/piece
 bash $T/run_pieces.sh logs/equal_cores_wl logs/equal_cores_wl/piece <6 build dirs as /work paths>
 scripts/strip_log.py --dir logs/equal_cores_wl results/runs/equal_cores_wl
-# the same for equal_cores_wl_pc, then scripts/tabulate_runs.py and headline_figures/make_figures.py
+# the same for equal_cores_wl_pc, and for equal_cores_wl{,_pc}_nolink_spec.txt (logs into the
+# same two sets), then scripts/tabulate_runs.py and headline_figures/make_figures.py
 ```

@@ -1,0 +1,22 @@
+### run_spec dec4_c4x2_nolink_d2: cd /work/.claude/worktrees/rerun-vortex/build-wl-2 &&  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_L2_SIZE=262144' ./ci/blackbox.sh --driver=simx --app=sgemm_layers --clusters=4 --cores=2 --l2cache --l3cache --args='-p decode -m 4'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-p decode -m 4" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-wl-2/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p decode -m 4
+sgemm_layers vortex2: M=4, dims 64,256,64,256,64, layers=4
+layer 0: 4x64 x 64x256, grid 64x1 (64 CTAs)
+layer 1: 4x256 x 256x64, grid 16x1 (16 CTAs)
+layer 2: 4x64 x 64x256, grid 64x1 (64 CTAs)
+layer 3: 4x256 x 256x64, grid 16x1 (16 CTAs)
+block 4x4
+LAUNCH: wall_cycles=28993, core_idle_cycles=404, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=16,16,16,16
+LAUNCH: wall_cycles=26197, core_idle_cycles=1536, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+LAUNCH: wall_cycles=28973, core_idle_cycles=160, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=16,16,16,16
+LAUNCH: wall_cycles=26205, core_idle_cycles=1476, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+Elapsed: 1765 ms
+PERF: instrs=317312, cycles=110312, IPC=2.876
+PASSED!

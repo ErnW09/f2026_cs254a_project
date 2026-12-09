@@ -228,6 +228,13 @@ FIG1_WORKLOADS = [("sgemm_chain", None),
 FIG1_PRESETS = {"mlp": "sgemm_layers -p mlp", "dec8": "sgemm_layers -p decode",
                 "dec4": "sgemm_layers -p decode -m 4", "mixed": "sgemm_layers -p mixed"}
 FIG1_VARIANTS = ["link_d3", "link_d1", "link_d2", "link_d0", "link_d3_lat20", "link_d3_lat22"]
+# The link off, interleaved split, for every workload (labels *_nolink_d2 in the
+# equal_cores_wl sets; equal_cores' own for sgemm_chain). With no link the two
+# memory models differ only in per-chiplet memory's extra hardware: a DRAM model
+# and a fully banked L3 per partition.
+FIG1_OFF = "nolink_d2"
+# Note lines a panel title leaves room for at its default pad.
+NOTE_LINE_PT = 11
 
 
 def gmean(xs):
@@ -246,8 +253,10 @@ def fig1_panel(chain_set, memory, wl_set):
     """One panel: % slower than the monolithic GPU, per build and dispatch, as the
     geometric mean over FIG1_WORKLOADS; each workload's own values go to the CSV rows."""
     p = {"vals": {d: [] for _, d, _ in FIG1_SERIES},
-         "stock": [], "whisk": [], "off": [], "rows": []}
+         "stock": [], "whisk": [], "off": [], "off_mean": [],
+         "interleaved": {n: [] for n, _ in FIG1_WORKLOADS}, "rows": []}
     pct = lambda r: (r - 1.0) * 100.0  # noqa: E731
+    variants = FIG1_VARIANTS + [FIG1_OFF]
     for cores, mono, builds in FIG1_GROUPS:
         for b in builds:
             ratio = {}   # workload -> variant -> cycles / monolithic cycles
@@ -255,14 +264,17 @@ def fig1_panel(chain_set, memory, wl_set):
                 ratio[name] = {v: (fig1_ratio(chain_set, wl_set, b, mono, None, v) if keys is None
                                    else gmean([fig1_ratio(chain_set, wl_set, b, mono, k, v)
                                                for k in keys]))
-                               for v in FIG1_VARIANTS}
-            g = {v: pct(gmean([ratio[n][v] for n, _ in FIG1_WORKLOADS])) for v in FIG1_VARIANTS}
+                               for v in variants}
+                p["interleaved"][name].append(pct(ratio[name]["link_d2"]))
+            g = {v: pct(gmean([ratio[n][v] for n, _ in FIG1_WORKLOADS])) for v in variants}
             for _, d, _ in FIG1_SERIES:
                 p["vals"][d].append(g[f"link_{d}"])
             p["stock"].append(g["link_d0"])
+            p["off_mean"].append(g[FIG1_OFF])
             span = [g[v] for v in ("link_d3_lat20", "link_d3", "link_d3_lat22")]
             p["whisk"].append((min(span), max(span)))
-            # link off: sgemm_chain only (the other workloads ran with the link on)
+            # link off under every dispatch: sgemm_chain only (the other
+            # workloads ran it under the interleaved split, FIG1_OFF)
             base = cycles("equal_cores", mono)
             off = [pct_slower(cycles(chain_set, f"{b}_nolink_{d}"), base)
                    for d in ("d3", "d1", "d2", "d0")]
@@ -275,10 +287,12 @@ def fig1_panel(chain_set, memory, wl_set):
                 lat = [pct(r[v]) for v in ("link_d3_lat20", "link_d3", "link_d3_lat22")]
                 return ([memory.lower(), cores, b, workload, mono_cycles] + vals
                         + [min(lat), max(lat)] + extra)
-            blank = [""] * 6
+            # the stock coordinator's latency span and the link-off columns,
+            # of which only the interleaved split's was run beyond sgemm_chain
+            off_only = lambda off_pct: ["", "", "", "", off_pct, ""]  # noqa: E731
             p["rows"].append([memory.lower(), cores, b, "geometric mean", ""]
                              + [g[v] for v in ("link_d3", "link_d1", "link_d2", "link_d0")]
-                             + [min(span), max(span)] + blank)
+                             + [min(span), max(span)] + off_only(g[FIG1_OFF]))
             for name, keys in FIG1_WORKLOADS:
                 if keys is None:
                     p["rows"].append(row(name, ratio[name], base,
@@ -286,12 +300,46 @@ def fig1_panel(chain_set, memory, wl_set):
                     continue
                 if len(keys) > 1:
                     p["rows"].append(row(f"{name} (its presets' geometric mean)", ratio[name],
-                                         "", blank))
+                                         "", off_only(pct(ratio[name][FIG1_OFF]))))
                 for k in keys:
-                    rk = {v: fig1_ratio(chain_set, wl_set, b, mono, k, v) for v in FIG1_VARIANTS}
+                    rk = {v: fig1_ratio(chain_set, wl_set, b, mono, k, v) for v in variants}
                     p["rows"].append(row(FIG1_PRESETS.get(k, name), rk,
-                                         cycles("equal_cores_wl", f"{k}_{mono}"), blank))
+                                         cycles("equal_cores_wl", f"{k}_{mono}"),
+                                         off_only(pct(rk[FIG1_OFF]))))
     return p
+
+
+def names_and(names):
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def fig1_notes(panels):
+    """Each panel's note lines: the memory model, its link-off mean and, for
+    per-chiplet memory, where its lead over hub memory comes from and why that
+    lead is an upper bound (headline_figures/README.md, figure 1)."""
+    (_, hub_note, hub), (_, pc_note, pc) = panels
+    off = lambda p: f"{signed(min(p['off_mean']))}% to {signed(max(p['off_mean']))}%"  # noqa: E731
+    # With the link off, per-chiplet memory differs only in its extra hardware.
+    hw = max(abs(h - c) for h, c in zip(hub["off_mean"], pc["off_mean"]))
+    # The workloads per-chiplet memory runs faster at every build, and how
+    # write-heavy their link traffic is under hub memory.
+    leaders = [(n, ks) for n, ks in FIG1_WORKLOADS
+               if all(c < h for h, c in zip(hub["interleaved"][n], pc["interleaved"][n]))]
+    per_read = [int(RUNS[("equal_cores_wl", f"{k}_{b}_link_d2")]["link_wr"])
+                / int(RUNS[("equal_cores_wl", f"{k}_{b}_link_d2")]["link_rd"])
+                for _, ks in leaders for k in (ks or [])
+                for _, _, builds in FIG1_GROUPS for b in builds]
+    lines_hub = [hub_note, f"Link off, interleaved split: {off(hub)} of monolithic on the mean."]
+    lines_pc = [pc_note,
+                f"Link off, interleaved split: {off(pc)} on the mean, within {hw:.1f} points of "
+                "hub memory despite C DRAMs and L3s."]
+    if leaders and per_read:
+        lines_pc += [f"Its lead over hub memory comes from {names_and([n for n, _ in leaders])}, "
+                     f"bound by link write bandwidth ({min(per_read):.0f}–{max(per_read):.0f} "
+                     "writes per read); 1/C stay local.",
+                     "An upper bound: the model charges a remote write to the sender's link "
+                     "only, never to its home chiplet's link."]
+    return [lines_hub, lines_pc]
 
 
 def figure_1():
@@ -306,6 +354,7 @@ def figure_1():
                "stock_coordinator_min_pct_latency_20_22", "stock_coordinator_max_pct_latency_20_22",
                "stealing_link_off_pct", "contiguous_link_off_pct", "interleaved_link_off_pct",
                "stock_coordinator_link_off_pct"], rows)
+    notes = fig1_notes(panels)
 
     ticks, positions, centres = [], [], []
     x = 0.0
@@ -318,8 +367,11 @@ def figure_1():
         centres.append(((start + x - 1.0) / 2, cores))
         x += 0.55
 
-    # Two panels, one y-scale; header, legend, panel gap and margins in inches.
-    top_in, panel_in, between_in, bottom_in = 2.95, 3.0, 1.12, 0.78
+    # Two panels, one y-scale; header, legend, panel gap and margins in inches,
+    # each gap above a panel grown for note lines beyond two.
+    extra_in = [max(0, len(n) - 2) * NOTE_LINE_PT / 72 for n in notes]
+    top_in, panel_in, between_in, bottom_in = (2.95 + extra_in[0], 3.0, 1.12 + extra_in[1],
+                                               0.78)
     height = top_in + 2 * panel_in + between_in + bottom_in
     fig, axes = plt.subplots(2, 1, figsize=(8.4, height), sharey=True)
     fig.subplots_adjust(left=0.1, right=0.985, top=1 - top_in / height,
@@ -335,7 +387,7 @@ def figure_1():
     # clear of the stock coordinator's ring, which can sit just above a bar.
     label_y = -0.065 * ymax
     ymin = -0.13 * ymax
-    for ax, (memory, note, p) in zip(axes, panels):
+    for ax, (memory, note, p), lines in zip(axes, panels, notes):
         # room on the left for the first ring's label, clear of the y-axis labels
         ax.set_xlim(-0.85, positions[-1] + 0.55)
         ax.set_ylim(ymin, ymax)
@@ -368,9 +420,8 @@ def figure_1():
         ax.set_xticks(positions)
         ax.set_xticklabels(ticks, fontsize=9, color=TEXT)
         ax.set_ylabel("Slower than the monolithic GPU")
-        panel_title(ax, memory)
-        panel_note(ax, f"{note}\nLink off (sgemm_chain): every build and dispatch within "
-                       f"{signed(min(p['off']))}% to {signed(max(p['off']))}% of monolithic.")
+        panel_title(ax, memory, pad=36 + max(0, len(lines) - 2) * NOTE_LINE_PT)
+        panel_note(ax, "\n".join(lines))
     for cx, cores in centres:
         axes[-1].text(cx, -0.16, f"{cores} cores in all, against a monolithic 1 × {cores}",
                       transform=axes[-1].get_xaxis_transform(), ha="center", va="top",
@@ -407,8 +458,8 @@ def figure_1():
 # --------------------------------------------------------------------------
 # figure 2: the coordinator's overheads
 
-def panel_title(ax, text):
-    ax.set_title(text, loc="left", fontsize=10.3, color=TEXT, fontweight="bold", pad=36)
+def panel_title(ax, text, pad=36):
+    ax.set_title(text, loc="left", fontsize=10.3, color=TEXT, fontweight="bold", pad=pad)
 
 
 def panel_note(ax, text):

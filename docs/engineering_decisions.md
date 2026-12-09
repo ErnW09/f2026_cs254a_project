@@ -354,7 +354,7 @@ For the bandwidth mapping:
 - First touch is slower than interleaved pages in 8 of 9 comparisons, by 2–7%. Matrix B is read whole by every chiplet and all of it lands on one of them.
 - That concentration survived two corrections to the model: ties are now broken by a hash, and instruction fetches no longer cross the link. A head start of one cycle is enough for one chiplet to take every shared page, and the seed changes the run time by 0.2% at most.
 - At 2 chiplets × 4 cores under interleaved pages the stock central dispatch is level with interleaved dispatch and 4–7% ahead of contiguous. Under first touch it is behind (D2).
-- Two biases to state with these numbers: a per-chiplet build has C times the hub's DRAM bandwidth, and at 4 KB pages the 32×32 and 64×64 workloads touch only 7 to 16 pages.
+- Biases to state with these numbers: a per-chiplet build has C times the hub's DRAM bandwidth (worth at most 0.6 points on headline figure 1's mean, measured with the link off), a remote write never contends on its home chiplet's link (the larger one for write-heavy workloads), and at 4 KB pages the 32×32 and 64×64 workloads touch only 7 to 16 pages.
 - At 256×256 with contiguous dispatch, hub memory is 8.0% faster than interleaved pages and 10.8% faster than first touch. First touch keeps each chiplet's band and every write local, but all of B sits on one chiplet.
 
 **Recommendation.** (c).
