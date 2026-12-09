@@ -2,17 +2,28 @@
 
 The project asks one question: **does a central coordinator's global view of every chiplet pay for sending each CTA across a die-to-die link?** These three figures are the answer, in reading order. The 23 detailed figures behind them are in [`results/figures/`](../results/figures/README.md).
 
-## 1. Going chiplet costs 3–6% when CTAs are interleaved, with or without a coordinator
+## 1. Going chiplet costs 3–6% with hub memory and 4–11% with per-chiplet memory when CTAs are interleaved, with or without a coordinator
 
 ![Figure 1](1_chiplet_cost.svg)
 
-Split a GPU into chiplets at the same total core count and turn the die-to-die data link on. Against the monolithic GPU:
-- **Per-chiplet dispatch, interleaved split** (each chiplet's own dispatcher takes CTA g when g mod C is its index): 3.2–5.6%.
-- **The coordinator with work stealing** (the same policy as in figure 3: interleaved base, 25% pool): 3.2–5.3%, level with the interleaved split at every build and inside its own latency 20–22 range. With chiplets all alike nothing is stolen, so this is the interleaved split dealt from one place.
-- **Per-chiplet dispatch, contiguous split** (each chiplet takes one consecutive block of CTAs): 5.6–13.2%.
-- **The stock coordinator** (hollow circles), which deals each CTA to whichever core has room on any chiplet: 6.5–15.0%.
+Split a GPU into chiplets at the same total core count and turn the die-to-die data link on. There are two panels, one per memory model, on one scale:
+- **Hub memory.** One L3 and DRAM on the hub, so every access crosses the chiplet's own link.
+- **Per-chiplet memory, pages interleaved.** Each chiplet owns an L3 and DRAM, page p lives on chiplet p mod C, and a page on another chiplet is two link hops away.
 
-With the link off, every build and dispatch is within −0.6% to +2.4% of monolithic, so the cost is the link, and how much of it a build pays depends on where its CTAs land. A coordinator costs no more than per-chiplet dispatch when it uses the same split, and with chiplets all alike its view of every core buys nothing.
+Both panels are measured against the same monolithic GPU. With a single chiplet, per-chiplet memory takes exactly the hub-memory cycles: 299,437 at 1 × 8 and 150,445 at 1 × 16.
+
+| Slower than the monolithic GPU | Hub memory | Per-chiplet memory |
+|---|---|---|
+| Per-chiplet dispatch, interleaved split (CTA g to chiplet g mod C) | 3.2–5.6% | 4.8–10.9% |
+| Coordinator with work stealing (as in figure 3: interleaved base, 25% pool) | 3.2–5.3% | 4.8–10.9% |
+| Per-chiplet dispatch, contiguous split (one consecutive block per chiplet) | 5.6–13.2% | 6.9–16.2% |
+| Stock coordinator (hollow circles): each CTA to whichever core has room | 6.5–15.0% | 7.8–26.3% |
+
+- **The stealing coordinator is level with the interleaved split** at every build, under both memory models. It steals nothing in any of these runs, so it is the interleaved split dealt from one place. Its largest gap is at 2 × 8 with per-chiplet memory: 0.3 points behind, inside its own latency 20–22 range (7.2–8.0%).
+- **Per-chiplet memory costs more with the link on,** most at 4 × 4: 10.9% against 5.4% for the interleaved split. Each chiplet holds 1/C of the pages, and the rest are two hops away.
+- **The cost is crossing the link, not splitting the memory.** With the link off, both memory models are within −0.6% to +2.4% of monolithic, and per-chiplet memory is within 0.25 points of hub memory at every build and dispatch.
+- **A coordinator costs no more than per-chiplet dispatch when it uses the same split,** and with chiplets all alike its view of every core buys nothing.
+- **Pages placed by first touch** make the chiplets unequal; that case is in figure 3.
 
 ## 2. Sending every CTA across a die costs almost nothing
 
@@ -38,7 +49,7 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 
 ## Caveats
 
-- **The scale is small:** SimX chiplets of 2–8 small cores, and `sgemm_chain` with 64×64 matrices. The data link is one placeholder design point: 21 cycles, 64 B/cycle per chiplet.
+- **The scale is small:** SimX chiplets of 2–8 small cores, and `sgemm_chain` with 64×64 matrices. The data link is one placeholder design point: 21 cycles, 64 B/cycle per chiplet. Per-chiplet memory is one design point too: a remote page is reached through the hub (two hops each way); direct die-to-die links would make it cheaper.
 - **Central dispatch and stealing are sensitive to timing.** Their numbers move by up to about 2% when the link latency changes by one cycle. The orderings shown held at latencies 20 and 22 where they were checked; figure 1 draws that range for the coordinator with stealing, and `data/1_chiplet_cost.csv` holds it for the stock coordinator too.
 - **The compiled split uses counts from a profile of a contiguous run;** a better profile could do better.
 
@@ -48,4 +59,4 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 ./container.sh exec "cd /work && python3 headline_figures/make_figures.py"
 ```
 
-It reads `results/all_runs.csv` (sets `equal_cores`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as PNG and SVG, with its numbers in `data/` as the table view. Nothing is typed in by hand.
+It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.
