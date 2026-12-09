@@ -55,8 +55,9 @@ DATA_AT = 0.75                               # data drop, as a fraction of clust
 
 
 class Svg:
-    def __init__(self):
+    def __init__(self, w=None, h=None, title="Cutting a monolithic Vortex into chiplets"):
         self.out = []
+        self.w, self.h, self.title = w or W, h or H, title
 
     def add(self, s):
         self.out.append(s)
@@ -93,14 +94,16 @@ class Svg:
         for i, s in enumerate(rows):
             self.text(x, y + i * gap, s, size=size, **kw)
 
-    def dot(self, x, y, color):
-        self.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="#ffffff" stroke="{color}" stroke-width="2.6"/>')
-        self.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="{color}"/>')
+    def dot(self, x, y, color, r=6):
+        self.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#ffffff" stroke="{color}" '
+                 f'stroke-width="{r * 0.43:.1f}"/>')
+        self.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 0.37:.1f}" fill="{color}"/>')
 
     def svg(self):
+        W, H = self.w, self.h
         head = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" '
                 f'viewBox="0 0 {W} {H}" font-family="{FONT}">\n'
-                f'<title>Cutting a monolithic Vortex into chiplets</title>\n'
+                f'<title>{escape(self.title)}</title>\n'
                 '<defs>\n'
                 f'  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
                 f'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="{INK2}"/></marker>\n'
@@ -363,13 +366,15 @@ def chrome():
     return None
 
 
-def render(svg_path):
+def render(svg_path, w=W, h=H):
+    """Render svg_path to a 2x PNG and a one-page PDF beside it."""
+    W, H = w, h
     exe = chrome()
     if not exe:
         print("no Chrome/Chromium on PATH: wrote the SVG only", file=sys.stderr)
         return
-    png = os.path.join(HERE, NAME + ".png")
-    pdf = os.path.join(HERE, NAME + ".pdf")
+    png = os.path.splitext(svg_path)[0] + ".png"
+    pdf = os.path.splitext(svg_path)[0] + ".pdf"
     with tempfile.TemporaryDirectory() as tmp:
         page = os.path.join(tmp, "page.html")
         with open(svg_path) as f:
