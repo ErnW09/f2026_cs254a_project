@@ -29,6 +29,10 @@
 #   <label> <clusters> <cores-per-cluster> <n> [extra -D flags ...]
 # Every run has L2 and L3 on. Total L2 is held at 1 MB (D5): each cluster
 # gets 1 MB / clusters unless a line sets VX_CFG_L2_SIZE itself.
+# Data-link settings: scripts/specs/<name>.txt use the old meaning (the
+# builds before the link fix); on a build with the fix use
+# scripts/specs/<name>_newlink.txt, made by scripts/convert_link_specs.py,
+# which describe the same hardware.
 # A run that stops making progress for the timeout is aborted and marked FAILED.
 # Full logs go to logs/sweeps/<csv name>/<label>.log (git-ignored).
 set -euo pipefail
@@ -107,6 +111,20 @@ parse_log() {
       local_rd += K["local_rd"]; local_wr += K["local_wr"]
       remote_rd += K["remote_rd"]; remote_wr += K["remote_wr"]
     }
+    /^BOUNDARY: / { kv($0); bnd = 1; bcyc += K["boundary_cycles"] }
+    /^CTRLLINK: / {
+      kv($0); ctl = 1
+      c_cta += K["cta"]; c_cr += K["credit"]; c_co += K["completion"]
+      c_ba += K["barrier"]; c_de += K["descriptor"]
+    }
+    /^DATALINK: link=/ && /wr_real_bytes=/ { wrr = 1; wr_real += K["wr_real_bytes"] }
+    /^DATALINK: link=/ && /amo_real_bytes=/ { amr = 1; amo_real += K["amo_real_bytes"] }
+    /^LAUNCH: .*stolen_per_chiplet=/ {
+      # the value holds commas, which kv() splits on: read it on its own
+      s = $0; sub(/.*stolen_per_chiplet=/, "", s); sub(/[ ].*$/, "", s)
+      n = split(s, a, ","); stl = 1
+      for (i = 1; i <= n; i++) stolen += a[i]
+    }
     /^PASSED!/ { passed = 1 }
     END {
       lk = link ? d(link_rd) "," d(link_wr) "," d(link_bytes) "," d(link_stall) : ",,,"
@@ -114,8 +132,10 @@ parse_log() {
       for (c = 0; mem && c < parts; c++) pg = pg (c ? "/" : "") pages[c]
       mm = mem ? d(local_rd) "," d(local_wr) "," d(remote_rd) "," d(remote_wr) "," pg : ",,,,"
       pct = (launches && core_wall > 0) ? sprintf("%.2f", 100 * idle / core_wall) : ""
+      ct = ctl ? d(c_cta) "," d(c_cr) "," d(c_co) "," d(c_ba) "," d(c_de) : ",,,,"
       print instrs "," cycles "," ipc "," d(launches) "," d(wall) "," d(idle) "," \
-            (passed ? "PASSED" : "FAILED") "," lk "," mm "," pct "," per_launch
+            (passed ? "PASSED" : "FAILED") "," lk "," mm "," pct "," per_launch "," \
+            (bnd ? d(bcyc) : "") "," ct "," (wrr ? d(wr_real) : "") "," (amr ? d(amo_real) : "") "," (stl ? d(stolen) : "")
     }' "$1"
 }
 
@@ -129,8 +149,13 @@ parse_log() {
 #   pages homed per chiplet after the last launch, chiplet 0 first, joined
 #   with '/'. idle_pct: 100 x core_idle_cycles / sum(cores x wall_cycles).
 #   wall_per_launch: each launch's wall_cycles in order, joined with '/'.
+#   boundary_cycles: BOUNDARY boundary_cycles (with VX_CFG_KERNEL_BOUNDARY on,
+#   wall_cycles already includes it). ctrl_*: CTRLLINK message counts (die
+#   crossings) by type. link_wr_real_bytes, link_amo_real_bytes: DATALINK
+#   wr_real_bytes and amo_real_bytes (header + byte-mask bytes; the link fix).
+#   ctas_stolen: stolen_per_chiplet of the rebalance LAUNCH lines.
 #   A column is empty when its lines are absent from the log.
-echo "label,clusters,cores_per_cluster,n,configs,instrs,cycles,ipc,launches,wall_cycles,core_idle_cycles,status,link_rd,link_wr,link_bytes,link_bw_stall,mem_local_rd,mem_local_wr,mem_remote_rd,mem_remote_wr,mem_pages,idle_pct,wall_per_launch" > "$OUT"
+echo "label,clusters,cores_per_cluster,n,configs,instrs,cycles,ipc,launches,wall_cycles,core_idle_cycles,status,link_rd,link_wr,link_bytes,link_bw_stall,mem_local_rd,mem_local_wr,mem_remote_rd,mem_remote_wr,mem_pages,idle_pct,wall_per_launch,boundary_cycles,ctrl_cta,ctrl_credit,ctrl_completion,ctrl_barrier,ctrl_descriptor,link_wr_real_bytes,link_amo_real_bytes,ctas_stolen" > "$OUT"
 
 [ "$OFFLINE" = 1 ] && echo "Offline: reading logs from $LOG_DIR" \
   || echo "app=$APP build=$BUILD_DIR flags='$BLACKBOX_FLAGS' logs=$LOG_DIR"
@@ -152,9 +177,9 @@ while read -r label clusters cores n extra; do
   fi
   src=$log; [ -f "$log" ] || src=/dev/null
   IFS=, read -r instrs cycles ipc launches wall idle status link_rd link_wr link_bytes \
-    link_stall mem_lrd mem_lwr mem_rrd mem_rwr mem_pages idle_pct per_launch < <(parse_log "$src")
+    link_stall mem_lrd mem_lwr mem_rrd mem_rwr mem_pages idle_pct per_launch new_cols < <(parse_log "$src")
   [ -f "$log" ] || status=MISSING
-  echo "$label,$clusters,$cores,$n,\"$configs\",$instrs,$cycles,$ipc,$launches,$wall,$idle,$status,$link_rd,$link_wr,$link_bytes,$link_stall,$mem_lrd,$mem_lwr,$mem_rrd,$mem_rwr,$mem_pages,$idle_pct,$per_launch" >> "$OUT"
+  echo "$label,$clusters,$cores,$n,\"$configs\",$instrs,$cycles,$ipc,$launches,$wall,$idle,$status,$link_rd,$link_wr,$link_bytes,$link_stall,$mem_lrd,$mem_lwr,$mem_rrd,$mem_rwr,$mem_pages,$idle_pct,$per_launch,$new_cols" >> "$OUT"
   echo "    $label: wall_cycles=$wall ($per_launch) idle=${idle_pct}% link_rd=$link_rd mem_local_rd=$mem_lrd mem_remote_rd=$mem_rrd $status"
 done < "$SPEC"
 

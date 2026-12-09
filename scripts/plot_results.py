@@ -72,12 +72,21 @@ KNOWN_FLAGS = {
     "VX_CFG_MEM_TIE_SEED", "VX_CFG_DATA_LINK_LATENCY", "VX_CFG_DATA_LINK_BW",
     "VX_CFG_KMU_LINK_LATENCY", "VX_CFG_KMU_LAUNCH_CREDITS", "PERF_ENABLE",
     "VX_CFG_MEM_CODE_LOCAL",
+    # kernel boundary (D1), rebalance dispatch (D2), slow chiplet (link fixes)
+    "VX_CFG_KERNEL_BOUNDARY", "VX_CFG_LOCAL_BARRIER", "VX_CFG_HOST_RTT",
+    "VX_CFG_REBALANCE_BASE", "VX_CFG_REBALANCE_POOL", "VX_CFG_SLOW_CHIPLET",
+    "VX_CFG_SLOW_CHIPLET_LINK_LATENCY", "VX_CFG_SLOW_CHIPLET_LINK_BW",
 }
 ANY = object()   # selection value meaning "any value of this field"
-DEFAULTS = {"env": "", "perf": "", "debug": "", "extra": ""}
+# A selection also requires no kernel boundary and no slow chiplet unless it
+# asks for them (every figure so far predates both).
+DEFAULTS = {"env": "", "perf": "", "debug": "", "extra": "", "kernel_boundary": "0",
+            "slow_chiplet": "-1"}
 
-LINK_ON = {"link_latency": 20, "link_bw": 32}
-LINK_OFF = {"link_latency": 0, "link_bw": 0}
+# The figures' link settings are in the old meaning (setting + 1 cycles, B/cycle
+# per lane); link_meaning keeps a new-meaning run with the same numbers out.
+LINK_ON = {"link_latency": 20, "link_bw": 32, "link_meaning": "old"}
+LINK_OFF = {"link_latency": 0, "link_bw": 0, "link_meaning": ""}
 
 # ---- palette (dataviz reference palette, light mode; validated with
 # validate_palette.js --pairs all: dispatch trio worst CVD dE 12.6, memory
@@ -186,6 +195,9 @@ def chain_run(R, set_, c, k, n, d, **kw):
     kw.setdefault("launch_credits", 2)       # stock launch-buffer depth
     kw.setdefault("kmu_link_latency", 1)     # stock control link
     kw.setdefault("tie_seed", 0)
+    if "link_latency" in kw or "link_bw" in kw:   # settings in the old meaning
+        on = int(kw.get("link_latency", 0)) or int(kw.get("link_bw", 0))
+        kw.setdefault("link_meaning", "old" if on else "")
     if kw["memory"] == "per-chiplet":
         kw.setdefault("page_size", 4096)
         kw.setdefault("remote_hops", 2)

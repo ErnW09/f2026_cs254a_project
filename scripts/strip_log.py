@@ -8,7 +8,8 @@ Usage:
 A raw log is a blackbox.sh run: an optional '### ...' line written by the
 caller's wrapper, the 'CONFIGS=...' line, the 'Running: ...' lines, the build
 (hundreds of long compiler and make lines), then the program and simulator
-output (LAUNCH:, DATALINK:, MEMHOME:, PERF:, the test's prints, PASSED!/FAILED)
+output (LAUNCH:, DATALINK:, MEMHOME:, PERF:, BOUNDARY:, CTRLLINK:, the test's
+prints, PASSED!/FAILED)
 and, for timed runs, the real/user/sys lines.
 
 The copy keeps every line except build noise, which is only:
@@ -20,9 +21,9 @@ and the make line that closes the run, every line is kept verbatim. Compiler
 errors and warnings are kept (a failed build is the result of some runs).
 
 Loss check: for each file the number of lines containing LAUNCH:, DATALINK:,
-MEMHOME:, PERF:, PASSED! and FAILED, and the number of '### ', 'CONFIGS='
-header, 'Running:' and real/user/sys lines, must be the same in the copy as in
-the raw log. On a mismatch nothing is written and the exit status is 1.
+MEMHOME:, PERF:, BOUNDARY:, CTRLLINK:, CTATRACE:, PASSED! and FAILED, and the
+number of '### ', 'CONFIGS=' header, 'Running:' and real/user/sys lines, must
+be the same in the copy as in the raw log. On a mismatch nothing is written and the exit status is 1.
 
 --run-log TRACE: a --debug run sends the program's output to run.log, which the
 study scripts saved as a trace file (trace_<name>.log, gigabytes of DEBUG/TRACE
@@ -45,7 +46,8 @@ import sys
 
 ENC = dict(encoding="utf-8", errors="surrogateescape")
 
-TOKENS = ["LAUNCH:", "DATALINK:", "MEMHOME:", "PERF:", "PASSED!", "FAILED"]
+TOKENS = ["LAUNCH:", "DATALINK:", "MEMHOME:", "PERF:", "BOUNDARY:", "CTRLLINK:", "CTATRACE:", "PASSED!",
+          "FAILED"]
 HEADS = {
     "###": re.compile(r"^### "),
     "CONFIGS=": re.compile(r"^CONFIGS=(?!\")"),
