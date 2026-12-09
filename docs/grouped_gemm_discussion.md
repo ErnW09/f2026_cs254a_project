@@ -1,6 +1,6 @@
 # A grouped GEMM with unequal CTAs: does a coordinator beat the best static or compiled split?
 
-Draft notes from adding an MoE-style grouped GEMM test, verifying it and making a first characterization of it, 2026-12-09. Vortex at `50681aa` (branch `cs254a/grouped-gemm`: one commit that adds the test, on `chiplet` at `0ae5a8b`). No simulator code changed. The branch lives in a local clone, `vortex-gg/`, inside this note's project worktree (`.claude/worktrees/agent-a6484fac37ff57584/vortex-gg`), because the agent could not add a worktree to the shared Vortex repository. Paths are relative to `vortex-gg/` for Vortex files and to the project folder for `docs/`, `scripts/`, `results/` and `logs/`. Companion to [sgemm_layers_discussion.md](sgemm_layers_discussion.md), [mapping_table_discussion.md](mapping_table_discussion.md), [rebalance_discussion.md](rebalance_discussion.md) and [workload_candidates.md](workload_candidates.md) §1 item 3.
+Draft notes from adding an MoE-style grouped GEMM test, verifying it and making a first characterization of it, 2026-12-09. Vortex at `50681aa` (branch `cs254a/grouped-gemm`: one commit that adds the test, on `chiplet` at `0ae5a8b`). No simulator code changed. The branch was made in a local clone, `vortex-gg/`, inside the project worktree `.claude/worktrees/agent-a6484fac37ff57584`, because the agent could not add a worktree to the shared Vortex repository. On 2026-12-09 it was fetched into `vortex/` and merged into `chiplet`, which the project's `main` records. Paths are relative to `vortex/` for Vortex files and to the project folder for `docs/`, `scripts/`, `results/` and `logs/` (`logs/` in that worktree). Companion to [sgemm_layers_discussion.md](sgemm_layers_discussion.md), [mapping_table_discussion.md](mapping_table_discussion.md), [rebalance_discussion.md](rebalance_discussion.md) and [workload_candidates.md](workload_candidates.md) §1 item 3.
 
 **Settings.** As in `layers_char`'s `*_L1` lines: data link 21 cycles per crossing and 64 B/cycle per chiplet (`-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64`, the old 20 / 32), total L2 1 MB (`-DVX_CFG_L2_SIZE=262144` at 4 chiplets), hub memory, control latency 1, kernel boundary off. Every run sets `VORTEX_CTA_TRACE=1`, which prints each CTA a core admits and changes no timing. "Cycles" is the launch's `LAUNCH: wall_cycles`. "Work" is in row tiles, the test's unit (§2.1).
 
@@ -262,7 +262,7 @@ Every 4×4 configuration was run again at data-link latency 20 and 22 (labels `_
 
 ## Reproducing the runs
 
-The test is on Vortex branch `cs254a/grouped-gemm`, commit `50681aa`, in the clone `vortex-gg/` of this project worktree (fetch it from there, for example `git -C vortex fetch <worktree>/vortex-gg cs254a/grouped-gemm`). The clone's `third_party/` was copied from the main checkout's. Builds: `build-gg-1` to `build-gg-8` inside the clone, each `../configure --xlen=32 --tooldir=/opt/vortex-tools && make -s` in the container, `../configure` rerun after adding the test.
+The test is on Vortex branch `cs254a/grouped-gemm`, commit `50681aa`, merged into `chiplet`. It was made in the clone `vortex-gg/` of the agent worktree. The clone's `third_party/` was copied from the main checkout's. Builds: `build-gg-1` to `build-gg-8` inside the clone, each `../configure --xlen=32 --tooldir=/opt/vortex-tools && make -s` in the container, `../configure` rerun after adding the test.
 
 A run is
 
@@ -286,7 +286,7 @@ From the project folder:
 
 ## Suggested updates to other notes
 
-Not made here; for whoever lands this work.
+Applied to TODO.md and workload_candidates.md when this work was merged into `main` (2026-12-09); kept here as the record.
 
 **[TODO.md](TODO.md)**
 - §1: add the branch `cs254a/grouped-gemm` (`50681aa`, one test commit on `chiplet`), in `vortex-gg/` of the agent worktree, not yet in the Vortex repository.

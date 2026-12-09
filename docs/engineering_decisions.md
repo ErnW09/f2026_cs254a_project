@@ -137,6 +137,11 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 - Under first touch the split moves the pages, so a profile taken under one split misfits another. There a weighted table as mode 3's base, with pool 25, is the fastest configuration measured: 1.6–4.0% ahead of plain mode 3, and ahead of every static mode at 4×4 first touch, though only 0.4–0.7% ahead of the next-best run.
 - **New workloads (2026-12-08).** On the `sgemm_layers` chains of uniform width, mode 3 makes the same split as interleaved dispatch and ties it. On the triangular kernel whose work grows by column, it recovers most of interleaved dispatch's 16.5% loss at 4×4 (to 1.5% behind contiguous), but little at 4×8 (19.4% behind). See [sgemm_layers_discussion.md](sgemm_layers_discussion.md).
 - **Launch-buffer depth (2026-12-08).** With a slow chiplet, mode 3 steals 12 CTAs at depth 1 and none at depth 8, where each core's share is committed early; the chain is then 2.7% slower (A2, set `launch_depth`). Stealing on completion messages instead of admissions would remove that dependence.
+- **Grouped GEMM (2026-12-09).** `grouped_gemm` has unequal CTAs that both static rules misplace. See [grouped_gemm_discussion.md](grouped_gemm_discussion.md).
+  - At 4×4, stock central dispatch beats the best static split by 12.2–18.1%. Mode 3 with a table built from another seed's loads as its base beats that table by 3.7–10.6%.
+  - Mode 3 on the interleaved base with pool 25 is 18.1% slower than the best static split for one seed, because its pool held only the lightest expert's tiles.
+  - A table built from the run's own loads beats every coordinator at 5 of 6 points. A table that knows only the kernel's structure balances the chiplets as well.
+  - So the pool's position in walk order, not only its size, decides mode 3 on unequal CTAs.
 
 ## D3. What CTA message format goes over the control link?
 

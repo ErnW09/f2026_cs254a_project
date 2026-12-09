@@ -1,6 +1,6 @@
 # To do
 
-Rewritten 2026-12-08, after D1, D2 and the simulator fixes were built (the first version of this file was written the same morning, after the per-chiplet memory work). Updated the same day after round 2: a table-driven dispatch mode and the `sgemm_layers` and `sgemm_irregular` workloads. It lists what is waiting, in the order things depend on each other. It sets no schedule.
+Rewritten 2026-12-08, after D1, D2 and the simulator fixes were built (the first version of this file was written the same morning, after the per-chiplet memory work). Updated the same day after round 2: a table-driven dispatch mode and the `sgemm_layers` and `sgemm_irregular` workloads. Updated 2026-12-09 after round 3: six shipped Vortex tests run across the dispatch modes (`workloads_char_discussion.md`) and the `grouped_gemm` test (`grouped_gemm_discussion.md`). It lists what is waiting, in the order things depend on each other. It sets no schedule.
 
 Paths are relative to the project folder. `VWT` is the Vortex working tree where this round's work was done and merged: `vortex/.claude/worktrees/d1-d2-quirks`. `SHARED` is its staging folder, `VWT/.claude/worktrees/shared`.
 
@@ -8,15 +8,16 @@ Paths are relative to the project folder. `VWT` is the Vortex working tree where
 
 The per-chiplet memory work from the first version of this list is landed: Vortex `chiplet` is at `5c0e100` and pushed, and the project's `main` records it.
 
-Both rounds of this work are now on the working branches, committed but not pushed.
+All three rounds of this work are now on the working branches, committed but not pushed.
 
 | What | Where | State |
 |---|---|---|
-| Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge | Vortex `chiplet` at `0ae5a8b`, fast-forwarded from `5c0e100`: 15 commits ahead of `origin/chiplet` | Not pushed |
-| Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer at `0ae5a8b` | Project `main`: the landing (four commits after `213ac73`), then the regeneration of every current run set on `0ae5a8b` (`scripts/rerun/`), experiments A1–A3, figures 13–23 and this update | Not pushed |
-| Raw logs of every run this round | `logs/agents/` (git-ignored) | Only on this machine. Every run's output is also in the `results/runs/` sets |
+| Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge. Round 3: the `grouped_gemm` test (`50681aa`) and the merge of `cs254a/grouped-gemm` | Vortex `chiplet`, fast-forwarded from `5c0e100` to `0ae5a8b` (round 2), then the round-3 merge: 17 commits ahead of `origin/chiplet` | Not pushed |
+| Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer | Project `main`: the landing (four commits after `213ac73`), then the regeneration of every current run set on `0ae5a8b` (`scripts/rerun/`), experiments A1–A3, figures 13–23 and this update. Round 3: the audit of `workload_candidates.md`, the `workloads_*` and `grouped_*` run sets with their notes and scripts, the rebuilt tables, and the submodule pointer at the round-3 merge | Not pushed |
+| Raw logs of every run in rounds 1 and 2 | `logs/agents/` (git-ignored) | Only on this machine. Every run's output is also in the `results/runs/` sets |
+| Raw logs of round 3 | `logs/workloads/` and `logs/` in the two agent worktrees (§1 step 4, git-ignored) | The same |
 
-The feature branches are still in the Vortex repository: `cs254a/link-fixes`, `cs254a/d2-rebalance`, `cs254a/d1-kernel-boundary`, `cs254a/map-table`, `cs254a/sgemm-layers`, and the integration branches `cs254a/chiplet-d1d2` (round 1) and `cs254a/chiplet-r2` (`chiplet` now equals it). They can be deleted once `chiplet` is pushed.
+The feature branches are still in the Vortex repository: `cs254a/link-fixes`, `cs254a/d2-rebalance`, `cs254a/d1-kernel-boundary`, `cs254a/map-table`, `cs254a/sgemm-layers`, `cs254a/grouped-gemm` (round 3), and the integration branches `cs254a/chiplet-d1d2` (round 1) and `cs254a/chiplet-r2` (`chiplet` now equals it). They can be deleted once `chiplet` is pushed.
 
 Steps:
 
@@ -30,7 +31,11 @@ Steps:
 4. **Remove the working trees when you no longer need them.**
    - `VWT` holds six nested trees (`agent-d1`, `agent-d2`, `agent-link`, `agent-base`, `agent-map`, `agent-layers`), each with one to four build directories, and the staging folder (`SHARED`, which still holds the two landing patches this was applied from). Remove the nested ones first, then `VWT` itself, with `git -C vortex worktree remove`.
    - `.claude/worktrees/numa-memory` from the earlier round is still there, with several gigabytes of raw logs and debug traces that exist nowhere else.
-   - `.claude/worktrees/rerun` (project, branch `worktree-rerun`, merged into `main`) and `.claude/worktrees/rerun-vortex` (Vortex, detached at `0ae5a8b`, with ten build directories `build-rerun-1` to `-10`) from the regeneration and A1–A3. Their raw logs are in `.claude/worktrees/rerun/logs/`.
+   - `.claude/worktrees/rerun` (project, branch `worktree-rerun`, merged into `main`) and `.claude/worktrees/rerun-vortex` (Vortex, detached at `0ae5a8b`, with ten build directories `build-rerun-1` to `-10`) from the regeneration and A1–A3. Their raw logs are in `.claude/worktrees/rerun/logs/`. Round 3 added eight build directories `build-wl-1` to `-8` to `rerun-vortex`.
+   - Round 3's project trees (branches merged into `main`):
+     - `.claude/worktrees/audit-workload-candidates`, the audit and the merge.
+     - `.claude/worktrees/agent-aacbf01bd1a802d68`, the `workloads_*` runs; raw logs in its `logs/workloads/`.
+     - `.claude/worktrees/agent-a6484fac37ff57584`, the `grouped_gemm` work; raw logs in its `logs/`. It also holds `vortex-gg/`, a local clone of Vortex in which `cs254a/grouped-gemm` was made (the harness refused a Vortex worktree), with build directories `build-gg-1` to `-8`. The branch has been fetched into `vortex/`, so the clone can go.
 
 Before pushing:
 
@@ -58,11 +63,19 @@ Each is one setting, one rule or one output field. The notes named give the numb
 - [ ] **`VORTEX_CTA_TRACE` prints every CTA a core admits,** for checking pins. Off by default.
 - [ ] **The `sgemm_layers` presets:** `mlp` uses M = 32, not 64, to keep a run near 14 s; all presets share the same widths, so `mlp` and `decode` differ only in M. The irregular kernel is a linear triangular ramp only. `sgemm_layers_discussion.md`.
 
+### Round 3
+
+- [ ] **The shipped-workload sizes:** `pathfinder -n64`, `nw -n 256`, `lud -s 64`, `guassian -q -s 32`, `sgemm2 -n 64 -t 4` (the same grid as `sgemm_chain -n64`) and `sgemm_tcu` at its default. They were chosen for launch count and run time (`workload_candidates.md` §3); every run takes 3–29 s.
+- [ ] **The `grouped_gemm` defaults and grid order:**
+  - The defaults are 16 experts in groups of 4, 16 N-tiles, 64 tokens, top-2 routing and Zipf shift 2.
+  - The grid order is G × NT × E/G. It was chosen so that both static rules misplace the hot experts; on the usual expert-major grid, interleaved dispatch balances the kernel.
+  - The stale table is built from the next seed's loads (1←2, 2←3, 3←1). `grouped_gemm_discussion.md` §2.
+
 ### From the first round, still open
 
 - [ ] **Instruction fetches are local on every chiplet by default** (`VX_CFG_MEM_CODE_LOCAL=1`). `chiplet_memory_discussion.md` §3.8.
 - [ ] **First-touch ties are broken by a hash of the page,** and instruction fetches do not place pages.
-- [ ] **First touch still puts all of matrix B on one chiplet;** the docs call this likely, not proven, until the chiplets are started out of lockstep (§5 below).
+- [ ] **First touch still puts all of matrix B on one chiplet;** the docs call this likely, not proven, until the chiplets are started out of lockstep (§5 below). The tiled `sgemm2` gives the same page counts, remote reads and link bytes as `sgemm_chain`'s first launch, to the byte (`workloads_char_discussion.md` §8).
 - [ ] **"Central dispatch wins at 2×4" is weak:** under interleaved pages it is level with interleaved dispatch and 4–7% ahead of contiguous; under first touch it is behind.
 - [ ] **The headline for central dispatch carries a noise term:** about 1–2% behind contiguous and 5–9% behind interleaved under hub memory, with one run at 5% and 11% (`chiplet_memory_discussion.md` §4.6).
 
@@ -85,7 +98,8 @@ Done this round, and removed from this list: the link settings' meanings, real w
 - [ ] **Dispatch-table sections follow a count of every launch,** including launches with no grid, so an unexpected launch shifts every later section by one. The `grid` line turns that into an error; a hand-written table without it is accepted. Table errors end the process from inside the simulator.
 - [ ] **In mode 4 a launch with nothing to issue prints the previous launch's `entries` and `pinned`.**
 - [ ] **The table's bytes are not charged to the control link** (about 1 KB per kernel at 256 groups); `claim2_control_share.py --table-entry-bytes` can add them to claim 2.
-- [ ] **Mode 3 steals on admission credits.** At 4×8 it recovers little of the column-varying kernel's imbalance (19.4% behind contiguous). A likely reason, not traced: each core is committed about four CTAs ahead. Stealing on D1's completion messages would test it.
+- [ ] **Mode 3 steals on admission credits.** At 4×8 it recovers little of the column-varying kernel's imbalance (19.4% behind contiguous). A likely reason, not traced: each core is committed about four CTAs ahead. Stealing on D1's completion messages would test it. On `grouped_gemm` a pool of 100% gave the same cycles as 25% at 4 of 6 points, for the same reason (`grouped_gemm_discussion.md` §5.3).
+- [ ] **Mode 3's pool is the last quarter of each share in walk order,** so on unequal CTAs it sheds whatever the base put last. On `grouped_gemm` seed 1 the interleaved base's pool held only the lightest expert's tiles, and mode 3 was 18.1% slower than the best static split (`grouped_gemm_discussion.md` §5.3).
 - [ ] **`sgemm_layers` and `sgemm_irregular` parse their numbers with `atoi`:** a negative `-m` gives a huge buffer, and `-d 64,0` passes with an empty last layer.
 
 - [ ] **The coordinator pays 1 cycle per kernel more than its boundary formula (2 at control latency 1),** at most 6 cycles per chain, because a run cannot end before the KMU has taken the last completion. `kernel_boundary_discussion.md` §5.
@@ -105,9 +119,9 @@ Done this round, and removed from this list: the link settings' meanings, real w
 
 ## 5. Experiments not run
 
-Done: the coordinator with a control link that costs something at 4×4 and 4×8 (claim 1), the slow-chiplet case, a static split weighted for it (mode 4), workloads beyond uniform square chains (`sgemm_layers`, `sgemm_irregular`), the monolithic reference and chiplet count at equal total cores (A1, set `equal_cores`), launch-buffer depth 1–8 (A2, `launch_depth`) and chain length 1–12 (A3, `chain_length`).
+Done: the coordinator with a control link that costs something at 4×4 and 4×8 (claim 1), the slow-chiplet case, a static split weighted for it (mode 4), workloads beyond uniform square chains (`sgemm_layers`, `sgemm_irregular`), the monolithic reference and chiplet count at equal total cores (A1, set `equal_cores`), launch-buffer depth 1–8 (A2, `launch_depth`) and chain length 1–12 (A3, `chain_length`). Round 3: six shipped tests across modes 0–3 (`workloads_*`) and a grouped GEMM with unequal CTAs (`grouped_*`).
 
-- [ ] **Claim 2 as a table over a proper sweep.** `scripts/claim2_control_share.py` computes it from `CTRLLINK` and `DATALINK`; so far it has been run on the integration runs only.
+- [ ] **Claim 2 as a table over a proper sweep.** `scripts/claim2_control_share.py` computes it from `CTRLLINK` and `DATALINK`. It has been run on the integration runs, and on the round-3 workloads at 4×4 (`workloads_char_discussion.md` §5). `guassian` is the worst case: under central dispatch control is 19.0% / 6.3% / 4.1% of link bytes for formats (a) / (b) / (c) with full-block writes, and 49.5% / 21.9% / 15.1% with real write bytes.
 - [ ] **A start/tail split of core-idle time** (the proposal's launch-overhead metric): an `IDLE` line per launch giving the idle cycles before each core's first CTA, between CTAs and after its last. Planned as A4 (two files in `sim/simx`, about 40 runs); not built.
 - [ ] **Stealing on completions instead of admissions.** A2 shows that a deeper launch buffer stops mode 3 from rebalancing a slow chiplet: stolen CTAs fall from 12 at depth 1 to 0 at depth 8, and the chain gets 2.7% slower.
 - [ ] **More timing points for central dispatch and mode 3.** Comparisons against them need more than one link-latency setting (±2% noise).
@@ -118,17 +132,43 @@ Done: the coordinator with a control link that costs something at 4×4 and 4×8 
 - [ ] **The kernel boundary under per-chiplet memory beyond one point,** and with the slow chiplet.
 - [ ] **Core-pinned tables** (step 2 of the mapping plan): test whether giving each core tiles that share B's cache lines beats interleaved dispatch, and build a profile-guided upper bound for any static mapping. The format and the per-core queues exist; only correctness runs use pins so far.
 - [ ] **Tables chosen together with page homes** under per-chiplet memory (step 3), and a profile taken under interleaved dispatch.
-- [ ] **More irregular kernels:** a grouped GEMM with unequal group sizes (MoE-like).
+- [ ] **A kernel whose imbalance a structure-aware table cannot predict.** The grouped GEMM is built (`grouped_gemm`), but a table that knows only its structure (chiplet = N-tile mod 4) balances its chiplets without the loads (`grouped_gemm_discussion.md` §5.4). A test that defeats such a table needs CTAs whose work differs within a group, or groups with fewer CTAs than chiplets.
+- [ ] **`grouped_gemm` follow-ups:**
+  - the 4×8 timing check;
+  - mode 3 on the oracle and N-tile tables;
+  - a heaviest-first issue order without loads;
+  - stealing on completions, measured on this kernel;
+  - the kernel boundary, per-chiplet memory and a slow chiplet;
+  - a second launch.
+- [ ] **The round-3 workloads beyond what was run:**
+  - the host round trip on the many-launch workloads (only its formula estimate exists);
+  - placement traced at 4×8;
+  - per-chiplet memory beyond 4×4 first touch for `nw` and `lud`;
+  - a larger `guassian`, or more cores per chiplet, to find where the central issue rate binds;
+  - why packing small grids onto chiplet 0 slows `nw` and `lud` (per-port link counters);
+  - `spmv`, `opencl/bfs`, `sgemv` and `softmax`.
 - [ ] **Two causes not traced on the new workloads:** why contiguous dispatch is 9.7–21% slower than interleaved on the `sgemm_layers` chains (it is close on `sgemm_chain`), and mode 3's weak rebalance at 4×8 on the column-varying kernel.
 
 ## 6. Report
 
 - [ ] **There is no report draft in the repository.**
-- [ ] **Figures exist for every result so far:** figures 1–12 for the earlier rounds and 13–23 for this session's (`results/figures/README.md`). `scripts/plot_results.py --check` compares the plotted values with the notes. A1–A3 have no note of their own yet; their tables are in `results/runs/<set>/notes/tables.md`.
+- [ ] **Figures exist for every result so far:** figures 1–12 for the earlier rounds and 13–23 for this session's (`results/figures/README.md`). `scripts/plot_results.py --check` compares the plotted values with the notes. A1–A3 have no note of their own yet; their tables are in `results/runs/<set>/notes/tables.md`. The round-3 sets have notes but no figures yet.
 - [ ] **What each claim can say today:**
   - **Claim 1 (control is cheap to send):** supported at 2×2, 4×4 and 4×8. With a launch buffer of 2, control latency up to 64 cycles does not slow central dispatch at 4×4 or 4×8 beyond its timing noise (`engineering_decisions.md` D7). A2: control latency 16 gives the same cycle count as latency 1 at every buffer depth from 1 to 8.
-  - **Claim 2 (control traffic is small):** measured. At 4×4, central dispatch, control latency 16, control is 8.8% / 2.7% / 1.8% of link bytes for message formats (a) / (b) / (c) with writes charged a full block, and 13.4% / 4.3% / 2.8% with writes charged their real bytes. Every write carries 8 B of data against 64 B charged (D3).
+    - Round 3: on `pathfinder`, `nw`, `lud` and `guassian` (63, 31, 46 and 62 launches; 32,736 CTAs for `guassian`), latency 16 is never slower than latency 1 for central dispatch.
+    - The central KMU's one CTA per cycle has 9–14 times headroom even on `guassian`'s idlest launch.
+    - The kernel boundary shows only on short kernels: the hub barrier's 33 cycles per kernel are 3.3% of `pathfinder`, and at most 0.45% of `nw`, `lud` and `guassian` (`workloads_char_discussion.md` §4, §5).
+  - **Claim 2 (control traffic is small):** measured. At 4×4, central dispatch, control latency 16, control is 8.8% / 2.7% / 1.8% of link bytes for message formats (a) / (b) / (c) with writes charged a full block, and 13.4% / 4.3% / 2.8% with writes charged their real bytes. Every write carries 8 B of data against 64 B charged (D3). Over the round-3 workloads at 4×4 the share ranges widely:
+    - under 2% on `nw` and `lud`;
+    - 7–12% on `pathfinder` under every mode, because it moves almost no data;
+    - on `guassian` under central dispatch, 19.0% (format a) and 4.1% (format c), or 49.5% and 15.1% with real write bytes.
   - **Claim 3 (a global view beats local views):** under hub memory with identical chiplets the stock coordinator is the slowest dispatch at every point measured (with one slow chiplet it beats contiguous, and at 84 cycles it is the best of modes 0, 1 and 2). The kernel boundary does not change that under a fair barrier; only a 5 µs host round trip puts the coordinator ahead of contiguous, and interleaved stays ahead of it. Mode 3 (D2) never beats the best static split under first touch alone: the one fast chiplet's 14% lead is below the 16% that stealing needs. **With one slow chiplet it does.** Mode 3 on the interleaved base with pool 25 beats the best of modes 0, 1 and 2 by 1.5–3.0% with chiplet 3 at 42 cycles per crossing (4×4), by 14–16% at 84 cycles (10.9–16.7% at 4×8), by 3.1–4.1% with chiplet 3 at 4 B/cycle, and by about 11.5% with first touch plus a slow chiplet, at data-link latency 20, 21 and 22 alike. At 4×8 with chiplet 3 at 42 nothing is stolen and it ties: there the fast chiplets take 0.895 of the slow chiplet's time per CTA, and taking one CTA off each slow core pays only below 8/9 = 0.889. That beats every fixed-rule local view, **but not a compiled one:** a weighted-interleaved table run by the local view matches or beats mode 3 at every slow-chiplet point (0.4–6.1% faster; a tie at 4×8 with chiplet 3 at 42), so with a known slow chiplet the gain is the split, not run-time adaptivity. Where the imbalance depends on run-time state, adaptivity helps: under first touch, mode 3 with a weighted table as its base is the fastest configuration measured, though its lead over the next-best run is small (0.4–0.7% at 4×4). On the new workloads, uniform-width chains do not separate mode 3 from interleaved dispatch. On the triangular kernel each fixed rule loses on one orientation (contiguous by 47–49% on row-varying work, interleaved by 16.5–24% on column-varying work), and mode 3 recovers most of the column loss at 4×4 but little at 4×8 (D2, D10). A1: with the data link off, splitting a 1×8 or 1×16 GPU into chiplets costs −0.6% to +2.4%; with it on, interleaved and mode 3 lose 3.2–5.6% and central dispatch 6.5–15%. A2: a launch buffer of depth 8 brings central dispatch at 4×8 within 0.8% of interleaved (84,120 cycles, against 92,441 at the default depth 2).
+    - **Round 3, small uniform grids:** stock central dispatch packs grids of up to 4 CTAs onto chiplet 0, and that decides its rank. It wins `pathfinder` under hub memory (by 1.8–1.9%) and `nw` under first touch (by 1.1%), and loses `nw`, `lud` and `sgemm2` under hub memory (by 0.7–3.1%) (`workloads_char_discussion.md` §6, §7).
+    - **Round 3, `grouped_gemm`,** whose unequal CTAs both static rules misplace:
+      - Stock central dispatch beats the best static split by 12.2–18.1% at 4×4. At 4×8 it is level with it for one seed and up to 15.3% ahead for the others.
+      - Mode 3 on a stale table beats that table by 3.7–10.6% at 4×4, at all three timing points.
+      - No earlier workload showed either.
+    - **But a compiled table still beats every coordinator.** A table from the right loads (the oracle) is fastest at 5 of 6 points. A table that knows only the kernel's structure balances its chiplets too. So the static rules lose there because of the grid order, not because the loads are unknown (`grouped_gemm_discussion.md` §5, §7).
 
 ## 7. Loose ends in the docs
 
@@ -143,6 +183,8 @@ Done: the coordinator with a control link that costs something at 4×4 and 4×8 
 | This round's notes | `docs/kernel_boundary_discussion.md` (D1), `docs/rebalance_discussion.md` (D2 and the contiguous split), `docs/link_settings_discussion.md` (link meanings, real write bytes, slow chiplet), `docs/mapping_table_discussion.md` (table-driven dispatch and the weighted-split study), `docs/sgemm_layers_discussion.md` (the new workloads) |
 | Dispatch tables | `scripts/map/mapper.py` writes them (format and policies in `scripts/map/README.md`); run with `VORTEX_DISPATCH_TABLE=<file>` and `-DVX_CFG_CHIPLET_DISPATCH=4`, or mode 3 with `-DVX_CFG_REBALANCE_BASE=2` |
 | The new workloads | `vortex/tests/regression/sgemm_layers` (`-m`, `-d`, `-p`) and `sgemm_irregular` (`-n`, `-o`); their sweeps run with `scripts/run_spec.sh` and `scripts/specs/layers_*_spec.txt` |
+| Round 3's notes | `docs/workload_candidates.md` (which shipped tests are worth running, audited), `docs/workloads_char_discussion.md` (six of them across the modes), `docs/grouped_gemm_discussion.md` (the grouped GEMM) |
+| The grouped GEMM | `vortex/tests/regression/grouped_gemm` (`-r` seed, `-g` group order; the rest in its note's §2); the gate `scripts/grouped_gemm_gate.py`; tables `scripts/map/grouped_table.py`; specs `scripts/specs/grouped_*` and `workloads_*` |
 | The memory study write-up | `docs/chiplet_memory_discussion.md` |
 | Every run so far, one row each | `results/all_runs.csv` (columns explained in `scripts/tabulate_runs.py`); per launch: `results/launches.csv` |
 | Each run's own output | `results/runs/<set>/<label>.txt`, indexed in `results/runs/README.md`; which link meaning a set used is in its `LINK_MEANING` file |

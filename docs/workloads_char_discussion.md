@@ -275,7 +275,7 @@ Every L1 run of the four main workloads at 4×4 was repeated at data-link latenc
 
 ## 13. Suggested updates to TODO.md and workload_candidates.md
 
-Not made here; for whoever merges.
+Applied to TODO.md and workload_candidates.md when this work was merged into `main` (2026-12-09); kept here as the record.
 
 **`docs/TODO.md`:**
 - §2 "First touch still puts all of matrix B on one chiplet": add that `sgemm2` (tiled through local memory) gives the same page counts, remote reads and link bytes as `sgemm_chain`'s first launch, to the byte (`workloads_pcft/f_pcft_sgemm2_d{1,2}`). Still "likely, not proven" for the lockstep reason.
