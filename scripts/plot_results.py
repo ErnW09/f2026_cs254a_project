@@ -11,6 +11,12 @@ is enough. Options:
 
     --only NAME    draw only the figures whose name contains NAME
     --out DIR      write somewhere other than results/figures (for trials)
+    --check        after drawing, compare figures 13-20 with the notes'
+                   tables and list every value that differs or is not quoted
+
+Figures 13-20 (kernel boundary, claim 2, slow chiplet, dispatch table, steal
+threshold, layered and irregular workloads) are in plot_session.py, which
+uses this module's style, selection and Figure class.
 
 Writes results/figures/<name>.png (180 dpi) and .svg for every figure, and
 results/figures/data/<name>.csv with the numbers each one plots (the table
@@ -1144,6 +1150,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--only", help="draw only figures whose name contains this")
     ap.add_argument("--out", help="output directory (default results/figures)")
+    ap.add_argument("--check", action="store_true",
+                    help="compare figures 13-20 with the notes' tables")
     a = ap.parse_args()
     global OUT
     if a.out:
@@ -1153,11 +1161,15 @@ def main():
     print(f"all_runs.csv: {len(R.rows) + len(R.hex)} runs, {len(R.hex)} with hexadecimal "
           f"output excluded")
     print(f"per-chiplet memory sources: {PC_SETS}")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import plot_session
     try:
-        for f in FIGURES:
+        for f in FIGURES + plot_session.figures(sys.modules[__name__]):
             if a.only and a.only not in f.__name__:
                 continue
             f(R, plt)
+        if a.check:
+            plot_session.check()
     except SelectionError as e:
         sys.exit(f"\nplot_results.py: {e}")
 

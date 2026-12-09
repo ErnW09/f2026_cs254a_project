@@ -1,7 +1,9 @@
 # Figures
 
-Twelve figures, each answering one question from the dispatch, link and
-memory studies. All are drawn by one script from the tables in `results/`:
+Twenty-three figures, each answering one question from the dispatch, link,
+memory, kernel-boundary, mapping and workload studies. All are drawn by one
+script from the tables in `results/` (figures 13–23 by `scripts/plot_session.py`,
+which `plot_results.py` calls):
 
 ```bash
 # from the worktree root, on the host (matplotlib is in the project container)
@@ -57,6 +59,17 @@ hub), "1 hop" once (a direct chiplet-to-chiplet link).
 | [n256_first_touch](#10-larger-matrices) | How do the memory models compare as the matrix grows, and where do first touch's reads go at 256×256? |
 | [cold_start](#11-cold-start) | How much of first touch's deficit is its cold start? |
 | [central_sensitivity](#12-sensitivity-of-central-dispatch-to-one-cycle-of-timing) | How much do cycles move when timing changes by one cycle? |
+| [boundary_cost](#13-the-kernel-boundarys-cost) | Does the kernel boundary cost its formula, and how much does it add to a chain? |
+| [claim2_share](#14-claim-2-the-control-share-of-link-bytes) | What share of link bytes is control, by message format and write rule? |
+| [slow_chiplet](#15-the-slow-chiplet) | With one slow chiplet, how do the dispatch modes compare? |
+| [split_or_adaptivity](#16-split-or-adaptivity) | Is mode 3's win adaptivity, or a split a static table can give? |
+| [steal_threshold](#17-why-stealing-pays-where-it-does) | Does the whole-CTA threshold predict where stealing pays? |
+| [layers_modes](#18-the-layered-and-irregular-workloads-by-mode) | How far is each mode from the fastest on the new workloads? |
+| [irregular_idle](#19-idle-cores-on-the-triangular-kernel) | Why does the split along the uneven axis lose on the triangular kernel? |
+| [decode_layer_idle](#20-the-narrow-layers-at-48) | What do the decode chain's 16-CTA layers do at 4×8? |
+| [equal_cores](#21-chiplet-builds-against-a-monolithic-die) | With equal cores and L2, how much does splitting into chiplets cost? |
+| [launch_depth](#22-launch-buffer-depth) | What does a deeper launch buffer do to central dispatch and to mode 3? |
+| [chain_length](#23-chain-length-and-the-boundary) | Does a longer chain dilute the kernel boundary? |
 
 ---
 
@@ -368,6 +381,230 @@ central against interleaved dispatch flips sign (+0.8%, −0.5%, −1.9%). At
 band around the middle of the range, not around the setting-20 value. Only
 interleaved pages were rerun among the per-chiplet placements.
 
+## 13. The kernel boundary's cost
+
+**Question.** Does the kernel boundary cost what its formula says, and how
+much does it add to a chain?
+
+**Takeaway.** Every measured boundary equals its formula: the coordinator
+pays L cycles per kernel (1, 16, 64), the local view 1 + 2L through the hub
+(3, 33, 129), 1 + L over direct links (2, 17, 65) and 1 + 2000 for a host
+round trip. Added to a 4×4 or 4×8 chain, the on-package boundaries cost at
+most 0.44%; the host round trip costs 3.5–3.8% at 4×4 and 6.8–7.2% at 4×8.
+
+![boundary_cost](boundary_cost.png)
+
+**Runs.** Left: set `d1_arith` (2×1, 16×16, link off), `boundary_cycles` /
+launches. Right: set `d1_study`, each `*_on` run against its `*_off`
+baseline (the coordinator's at the same L; the local view's at L = 1, since
+it ignores L with the boundary off). Data: `data/boundary_cost.csv`.
+`kernel_boundary_discussion.md` §4.1, §4.2.
+
+**Caveats.** Log scales on both panels. The coordinator's L = 64 baseline
+moves with L (172,892 against 173,002 at 4×4), the known timing noise of
+central dispatch. The on-package costs are small because the write-through
+drain after the last retire hides most of the boundary.
+
+## 14. Claim 2: the control share of link bytes
+
+**Question.** What share of the die-to-die bytes is control, for the three
+CTA-message formats of D3, under both write-charging rules?
+
+**Takeaway.** For the coordinator at 4×4, control is 8.8%, 2.7% and 1.8% of
+link bytes for formats (a), (b) and (c) with writes charged a full block,
+and 13.4%, 4.3% and 2.8% with writes charged their real bytes; at 4×8 it is
+9.3/2.9/1.9% and 14.8/4.8/3.1%. The local view sends 0.12–0.18% (full) and
+0.19–0.33% (real).
+
+![claim2_share](claim2_share.png)
+
+**Runs.** Computed by `scripts/claim2_control_share.py --runs-only` over
+`d1_study`: `c4x4_d0_L16_on`, `c4x8_d0_L16_on`, `c4x4_d1_L16_b0_on`,
+`c4x4_d2_L16_b0_on`. Data: `data/claim2_share.csv` (control and data bytes
+as well as the shares). `engineering_decisions.md` D3.
+
+**Caveats.** Credits, completions and barrier messages are charged 8 B
+each. The local view sends no CTA messages, so formats (b) and (c) are
+equal there, and (a) charges each descriptor as a full 98 B `kmu_req_t`.
+The 4×8 shares are not quoted in any note.
+
+## 15. The slow chiplet
+
+**Question.** With one chiplet on a slower data link, how do the dispatch
+modes compare?
+
+**Takeaway.** Mode 3 (interleaved base, 25% pool) beats every static mode
+at four of the five points: by 2.0% (4×4, slow 42), 14.1% (4×4, slow 84),
+13.6% (4×8, slow 84) and 3.4% (4×4, 4 B/cycle). At 4×8 with slow 42 it
+moves no work and ties interleaved dispatch (+0.1%). Every lead holds at
+global link latency 20 and 22.
+
+![slow_chiplet](slow_chiplet.png)
+
+**Runs.** Set `d2_slow`: `c{4x4,4x8}_n64_hub_s{42,84,bw4}_d{0,1,2}` and
+`_d3_b1_p25`, with the `_g20` / `_g22` reruns where they exist. Data:
+`data/slow_chiplet.csv`. `rebalance_discussion.md` §4.6.
+
+**Caveats.** Each panel has its own scale. 4×8 with slow 42 has no runs at
+latency 20 and 22 (no mode-3 lead to check). Central dispatch's range at
+the 4 B/cycle point spans 4.5%.
+
+## 16. Split or adaptivity?
+
+**Question.** Is mode 3's slow-chiplet win adaptivity, or the right split
+that a static, compiled table could also give?
+
+**Takeaway.** Under hub memory with a slow chiplet, the weighted-interleaved
+table run by the local view (mode 4) matches or beats mode 3 at every point
+and every latency (0.4–6.1% ahead; a tie at 4×8 slow 42). Under first touch
+the table plus stealing (mode 3 with the table as base) is fastest: 2.2–4.0%
+ahead of the best static mode at 4×4 and 0.7–2.4% at 4×8.
+
+![split_or_adaptivity](split_or_adaptivity.png)
+
+**Runs.** Set `map_study`: per point `_d0`, `_d1`, `_d2`, `_d3_b1_p25` and
+the fastest table runs (see `data/split_or_adaptivity.csv`), each at latency
+21 and its `_g20` / `_g22` reruns. `mapping_table_discussion.md` §4.4.
+
+**Caveats.** The table picks are the fastest at latency 21, as in the note;
+at four points their counts are replayed from mode 3's own runs (`obs`),
+which is learning from a run of the same kernel, not a compile-time
+profile (`prof`). "Mode 3 + table" uses each point's fastest pool (0 or 25).
+
+## 17. Why stealing pays where it does
+
+**Question.** Does the whole-CTA threshold predict where stealing pays?
+
+**Takeaway.** Yes, at every point. With one slow chiplet the ratio of fast
+to slow time per CTA is 0.907, 0.921 and 0.751 at 4×4 and 0.733 at 4×8 slow
+84, below the n/(n+1) threshold (0.941, 0.889), and mode 3's 25% pool gains
+4.3–17.2%. At 4×8 slow 42 the ratio (0.895) is just above 0.889 and nothing
+is gained. Under first touch (one fast chiplet) the ratios 0.862 and 0.865
+are above n/(n+C−1) (0.842, 0.727) and the pool costs 0.4% and 0.9%.
+
+![steal_threshold](steal_threshold.png)
+
+**Runs.** Ratios from per-core busy cycles of the `--perf=1` mode-1 runs:
+`d2_slow/perf1_*`, `d2_first_touch/perf1_c{4x4,4x8}_ft_d1` (`per_core.csv`).
+Gains: mode 3 contiguous pool 25 against pool 0 in the same sets. Data:
+`data/steal_threshold.csv`. `rebalance_discussion.md` §5.
+
+**Caveats.** Time per CTA is measured under contiguous dispatch; the
+first-touch threshold assumes chiplets 1–3 run at one speed.
+
+## 18. The layered and irregular workloads by mode
+
+**Question.** On chains of changing shape and on a kernel with unequal
+CTAs, how far is each mode from the fastest?
+
+**Takeaway.** Interleaved dispatch and mode 3 are fastest, and tied, on the
+uniform chains; central dispatch is 0.6–14.9% and contiguous 0.9–20.8%
+behind. On the triangular kernel the split along the uneven axis loses:
+contiguous is 46.6–49.2% behind when work grows by row, interleaved
+16.5–24.0% when it grows by column.
+
+![layers_modes](layers_modes.png)
+
+**Runs.** Sets `layers_char` (latency 21, control latency 1, boundary off)
+and `layers_noise` (20, 22). Data: `data/layers_modes.csv`.
+`sgemm_layers_discussion.md` §4.1, §4.5.
+
+**Caveats.** The gap at each latency is against the fastest mode at that
+latency. The decode chain with M = 4 is the `decode+` workload (dims
+64,256,64,256,64).
+
+## 19. Idle cores on the triangular kernel
+
+**Question.** Why does the split along the uneven axis lose on the
+triangular kernel?
+
+**Takeaway.** Its cores sit idle: contiguous dispatch idles 31.2–31.6% of
+core time when work grows by row, interleaved 19.1–23.6% when it grows by
+column. Mode 3 recovers most of the column imbalance at 4×4 (7.3% idle) and
+little at 4×8 (20.6%).
+
+![irregular_idle](irregular_idle.png)
+
+**Runs.** Set `layers_char`, `c_{4x4,4x8}_{irow,icol}_d{0,1,2,3}_L1`. Data:
+`data/irregular_idle.csv`. `sgemm_layers_discussion.md` §4.2.
+
+**Caveats.** Central dispatch's idle shares are not quoted in the note.
+
+## 20. The narrow layers at 4×8
+
+**Question.** What do the 16-CTA layers of the decode chain do at 4×8?
+
+**Takeaway.** They leave half the cores idle (50.1%) and take as long as at
+4×4 (19,092 against 18,754 cycles); the 64-CTA layers halve.
+
+![decode_layer_idle](decode_layer_idle.png)
+
+**Runs.** Set `layers_char`, `c_4x4_dec4_d2_L1` and `c_4x8_dec4_d2_L1`,
+per launch from `launches.csv`. Data: `data/decode_layer_idle.csv`.
+`sgemm_layers_discussion.md` §4.3.
+
+**Caveats.** Interleaved dispatch only; the note quotes layers 1 and 2,
+layers 3 and 4 repeat them within 1%.
+
+## 21. Chiplet builds against a monolithic die
+
+**Question.** With the same cores and the same total L2, how much does
+splitting into chiplets cost?
+
+**Takeaway.** With the data link off, every build is within −0.6% and +2.4%
+of the monolithic die. With the link on, the cost is 3.2–5.6% for
+interleaved dispatch and mode 3, and 6.5–15.0% for central dispatch; 4×4 is
+the most expensive build of 16 cores.
+
+![equal_cores](equal_cores.png)
+
+**Runs.** Set `equal_cores`: monolithic `c1x8_mono`, `c1x16_mono` (central
+dispatch, link off) and every build at link off / on, dispatch 0–3, with
+latency 20 / 22 reruns for central dispatch and mode 3. Data:
+`data/equal_cores.csv`. Tables: `results/runs/equal_cores/notes/tables.md`.
+
+**Caveats.** The monolithic reference has no link at all, so the link-on
+rows include the link's whole cost.
+
+## 22. Launch-buffer depth
+
+**Question.** Does a deeper launch buffer help central dispatch, and what
+does it do to mode 3's stealing?
+
+**Takeaway.** At 4×8, central dispatch falls from 92,441 cycles at the
+stock depth 2 to 84,120 at depth 8 (−9.0%, idle 6.19% to 0.30%), within
+0.5% of interleaved dispatch. At 4×4 it gains 1.8% and stays 7.3% behind.
+Mode 3 does not move. With a slow chiplet, mode 3 steals 12, 12, 8 and 0
+CTAs at depths 1, 2, 4 and 8 and gets 2.7% slower: a deeper buffer commits
+the tail to the slow chiplet before anyone can steal it.
+
+![launch_depth](launch_depth.png)
+
+**Runs.** Set `launch_depth`, control latency 1. Data:
+`data/launch_depth.csv`. Tables: `results/runs/launch_depth/notes/tables.md`.
+
+**Caveats.** Control latency 16 gives the same cycles at every depth (only
+idle moves, by under 0.1 points). Interleaved dispatch was run at depths 1
+and 8 only.
+
+## 23. Chain length and the boundary
+
+**Question.** Does a longer chain dilute the kernel boundary?
+
+**Takeaway.** No: the boundary is a fixed cost per kernel, so its share is
+flat with chain length: 0.03% for the coordinator, 0.06% for the hub
+barrier and 3.6–3.7% for a host round trip. Kernels after the first run
+slightly faster (interleaved: 53,373 cycles for one kernel, 52,446 per
+kernel over 12).
+
+![chain_length](chain_length.png)
+
+**Runs.** Set `chain_length` (4×4, 64×64, chains of 1, 3, 6, 12). Data:
+`data/chain_length.csv`. Tables: `results/runs/chain_length/notes/tables.md`.
+
+**Caveats.** The coordinator has no barrier; its "hub" and "host" runs are
+the same build and agree.
+
 ---
 
 ## Candidate questions
@@ -390,7 +627,18 @@ orange (contiguous), aqua (interleaved); memory organisation is violet
 colour-vision checks of the dataviz validator for any pair; neither relies
 on a red/green distinction. Control-link depth is one blue from light
 (depth 1) to dark (depth 4); page counts are one blue from light to dark.
+Figures 13–23 add three policy colours, validated together for any pair:
+mode 3 is violet, a dispatch table run by the local view (mode 4) green, and
+mode 3 with a table as its base magenta. Violet, green and magenta mean hub
+memory, interleaved pages and first touch in figures 6–12; no figure uses
+both meanings. No four hues of the palette pass the any-pair checks, so
+where the three static modes and mode 3 appear together, the mode is the row
+or column and colour is only a second cue; static modes that are only the
+background are grey. Two-step blues are ordinal (4×4 light, 4×8 dark; writes
+charged a full block light, real bytes dark); heat tables use one blue ramp.
 Every coloured mark also has a legend or a direct label, and every number
-is in `data/<name>.csv`. SVGs carry text as paths and no timestamp, so they
+is in `data/<name>.csv`. `python3 scripts/plot_results.py --check` compares
+the numbers of figures 13–23 with the notes' tables and lists every value
+that differs or that no note quotes. SVGs carry text as paths and no timestamp, so they
 render the same in any viewer and a rerun on the same data gives identical
 files.
