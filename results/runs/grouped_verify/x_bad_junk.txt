@@ -1,0 +1,7 @@
+### run_spec x_bad_junk: cd /work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-1 && VORTEX_CTA_TRACE=1 CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288' ./ci/blackbox.sh --driver=simx --app=grouped_gemm --clusters=2 --cores=1 --l2cache --l3cache --args='-s 1x'
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" runtime-simx > /dev/null
+Running: OPTS="-s 1x" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-1/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./grouped_gemm -s 1x
+Error: -s takes a whole number from 1 to 65536, got '1x'
+make: *** [../common.mk:245: run-simx] Error 255

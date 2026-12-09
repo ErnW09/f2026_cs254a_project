@@ -1,0 +1,49 @@
+### run_spec v_1x1_w8s2_d3b2: cd /work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-5 && VORTEX_CTA_TRACE=1 VORTEX_DISPATCH_TABLE=/work/.claude/worktrees/agent-a6484fac37ff57584/results/runs/grouped_verify/tools/tables/w8s2_c1.txt CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25' ./ci/blackbox.sh --driver=simx --app=grouped_gemm --clusters=1 --cores=1 --l2cache --l3cache --args='-e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2'
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" runtime-simx > /dev/null
+Running: OPTS="-e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-5/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./grouped_gemm -e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2
+grouped_gemm vortex2: experts=8 (groups of 4), tokens=16, top-2, zipf shift 2, seed 2; K=16, N=16 in 4 tiles of 4
+grid 4x4x2 (32 CTAs), block 4x4
+GGEMM_TOKENS: 4,2,5,2,7,9,0,3
+GGEMM_WORK: grid=4,4,2 rows_per_tile=4 work=1,1,2,1,1,1,2,1,1,1,2,1,1,1,2,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1
+CTATRACE: core=0 ctx=1 block=1,0,1
+CTATRACE: core=0 ctx=1 block=1,1,1
+CTATRACE: core=0 ctx=1 block=1,2,1
+CTATRACE: core=0 ctx=1 block=1,3,1
+CTATRACE: core=0 ctx=1 block=2,0,0
+CTATRACE: core=0 ctx=1 block=2,1,0
+CTATRACE: core=0 ctx=1 block=2,2,0
+CTATRACE: core=0 ctx=1 block=2,3,0
+CTATRACE: core=0 ctx=1 block=0,0,1
+CTATRACE: core=0 ctx=1 block=0,1,1
+CTATRACE: core=0 ctx=1 block=0,2,1
+CTATRACE: core=0 ctx=1 block=0,3,1
+CTATRACE: core=0 ctx=1 block=0,0,0
+CTATRACE: core=0 ctx=1 block=1,0,0
+CTATRACE: core=0 ctx=1 block=3,0,0
+CTATRACE: core=0 ctx=1 block=0,1,0
+CTATRACE: core=0 ctx=1 block=1,1,0
+CTATRACE: core=0 ctx=1 block=3,1,0
+CTATRACE: core=0 ctx=1 block=0,2,0
+CTATRACE: core=0 ctx=1 block=1,2,0
+CTATRACE: core=0 ctx=1 block=3,2,0
+CTATRACE: core=0 ctx=1 block=0,3,0
+CTATRACE: core=0 ctx=1 block=1,3,0
+CTATRACE: core=0 ctx=1 block=3,3,0
+CTATRACE: core=0 ctx=1 block=3,0,1
+CTATRACE: core=0 ctx=1 block=3,1,1
+CTATRACE: core=0 ctx=1 block=3,2,1
+CTATRACE: core=0 ctx=1 block=3,3,1
+CTATRACE: core=0 ctx=1 block=2,0,1
+CTATRACE: core=0 ctx=1 block=2,1,1
+CTATRACE: core=0 ctx=1 block=2,2,1
+CTATRACE: core=0 ctx=1 block=2,3,1
+LAUNCH: wall_cycles=60346, core_idle_cycles=2, cores=1
+LAUNCH: dispatch=rebalance, base=table, pool_pct=25, ctas_per_chiplet=32, stolen_per_chiplet=0, entries=32, pinned=0
+DATALINK: clusters=1, ports_per_cluster=2, links=2
+DATALINK: link=0 cluster=0 port=0 req_rd=76/608 req_wr=1072/77184 req_amo=0/0 req_other=0/0 rsp_rd=76/5472 req_bw_stall=569 rsp_bw_stall=1 wr_real_bytes=17152 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=79/632 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=79/5688 req_bw_stall=543 rsp_bw_stall=1 wr_real_bytes=16896 amo_real_bytes=0
+Elapsed: 120 ms
+PERF: instrs=23056, cycles=60344, IPC=0.382
+PASSED!
