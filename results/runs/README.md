@@ -676,3 +676,41 @@ cycle: global 20 with the slow chiplet at 41 (`*_lat20`), and 22 with 43
 0.4-2.4% ahead of interleaved dispatch on the M = 32 and M = 8 chains and
 13-14% ahead on the column kernel. All pass. Spec:
 `tools/slow_noise_spec.txt`; table: `notes/slow_table.md`. Described in §4.6.
+
+**Proposal experiments (2026-12-08).** Three sets for the parts of the
+proposal's design space not covered above, all on Vortex `0ae5a8b`
+(`cs254a/chiplet-r2`), sgemm_chain, L2 and L3 on, hub memory, total L2 held at
+1 MB (`VX_CFG_L2_SIZE` = 1 MB / chiplets), new link meaning ("link on" = 21
+cycles per crossing, 64 B/cycle per chiplet per direction; `LINK_MEANING`
+`new`), mode 3 with the interleaved base and a 25% pool. The run lists are
+written by `scripts/experiments/gen_lists.py` (copied into each set's
+`tools/` with its `.tsv`) and run by `scripts/rerun/run.py --list`; each
+set's `notes/tables.md` is `scripts/experiments/analyze.py`'s output. Raw
+logs: `logs/experiments/<set>/` (git-ignored). All 130 runs pass.
+
+### equal_cores (50 runs)
+
+Monolithic reference against chiplet builds at equal total cores, `-n64`:
+8 cores (1x8, 2x4, 4x2) and 16 cores (1x16, 2x8, 4x4). The monolithic 1xN
+builds run with the link off and central dispatch; the chiplet builds with
+the link off and on under dispatch 0-3, and with the link on under dispatch 0
+and 3 also at data-link latency 20 and 22 (`*_lat20`, `*_lat22`), to size the
+central-dispatch timing noise. Labels: `c<C>x<K>_mono`,
+`c<C>x<K>_{nolink,link}_d<mode>[_lat<L>]`.
+
+### launch_depth (44 runs)
+
+Launch-buffer depth (`VX_CFG_KMU_LAUNCH_CREDITS` 1, 2, 4, 8) at 4x4 and 4x8,
+`-n64`, link on: under dispatch 0 and 3 at control-link latency 1 and 16
+(`c<C>x<K>_d<mode>_L<L>_D<depth>`), under dispatch 1 and 2 at depth 1 and 8
+(latency 1), and at 4x4 under mode 3 with chiplet 3 slow (link 42 cycles,
+64 B/cycle) at depths 1, 2, 4 and 8 (`*_slow3_42`).
+
+### chain_length (36 runs)
+
+Chain length (`sgemm_chain -c` 1, 3, 6, 12) at 4x4, `-n64`, link on, dispatch
+0, 2 and 3, each without the kernel boundary (`*_kb0`, control latency 1),
+with it at control latency 16 and the hub barrier (`*_kb1_L16hub`), and with
+the host round trip (`*_kb1_L16host`; the barrier setting applies to local
+view only, so under dispatch 0 and 3 it repeats the hub point).
+Labels: `c4x4_ch<chain>_d<mode>_<variant>`.
