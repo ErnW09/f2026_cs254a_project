@@ -1,0 +1,59 @@
+$ python3 -I scripts/grouped_gemm_gate.py --seeds 1,2,3
+# grouped_gemm gate: E=16 EX=4 NT=16 S=64 topk=2 shift=2 rows/tile=4; grid 4x16x4 = 256 CTA groups; C=4
+
+seed 1: tokens per expert 6,6,20,4,6,10,13,4,5,5,16,12,4,8,4,5
+  work 592 row tiles over 256 CTAs, heaviest CTA 5
+  | Split | Work per chiplet | Busiest / mean |
+  |---|---|---|
+  | Contiguous (mode 1) | 160-160-176-96 | 1.189 |
+  | Interleaved (mode 2) | 112-144-224-112 | 1.514 |
+  | LPT table, same seed | 148-148-148-148 | 1.000 |
+  | LPT table from seed 2 | 152-152-136-152 | 1.027 |
+  | N-tile % C (no loads) | 148-148-148-148 | 1.000 |
+  4x4: heaviest CTA / mean per core 0.14; makespan / bound: contiguous 1.220, interleaved 1.463, greedy 1.030, LPT 1.000, stale 1.043, N-tile 1.024
+  4x8: heaviest CTA / mean per core 0.27; makespan / bound: contiguous 1.268, interleaved 1.463, greedy 1.061, LPT 1.024, stale 1.049, N-tile 1.061
+
+seed 2: tokens per expert 5,3,7,17,3,5,13,3,24,7,17,4,10,7,0,3
+  work 608 row tiles over 256 CTAs, heaviest CTA 6
+  | Split | Work per chiplet | Busiest / mean |
+  |---|---|---|
+  | Contiguous (mode 1) | 160-128-224-96 | 1.474 |
+  | Interleaved (mode 2) | 192-112-176-128 | 1.263 |
+  | LPT table, same seed | 152-152-152-152 | 1.000 |
+  | LPT table from seed 3 | 128-160-176-144 | 1.158 |
+  | N-tile % C (no loads) | 152-152-152-152 | 1.000 |
+  4x4: heaviest CTA / mean per core 0.16; makespan / bound: contiguous 1.482, interleaved 1.238, greedy 1.042, LPT 1.018, stale 1.143, N-tile 1.018
+  4x8: heaviest CTA / mean per core 0.32; makespan / bound: contiguous 1.560, interleaved 1.238, greedy 1.083, LPT 1.024, stale 1.190, N-tile 1.071
+
+seed 3: tokens per expert 9,8,3,2,6,6,7,6,17,3,4,18,23,4,6,6
+  work 608 row tiles over 256 CTAs, heaviest CTA 6
+  | Split | Work per chiplet | Busiest / mean |
+  |---|---|---|
+  | Contiguous (mode 1) | 112-128-192-176 | 1.263 |
+  | Interleaved (mode 2) | 256-96-96-160 | 1.684 |
+  | LPT table, same seed | 152-152-152-152 | 1.000 |
+  | LPT table from seed 1 | 184-120-184-120 | 1.211 |
+  | N-tile % C (no loads) | 152-152-152-152 | 1.000 |
+  4x4: heaviest CTA / mean per core 0.16; makespan / bound: contiguous 1.304, interleaved 1.619, greedy 1.089, LPT 1.000, stale 1.190, N-tile 1.060
+  4x8: heaviest CTA / mean per core 0.32; makespan / bound: contiguous 1.369, interleaved 1.619, greedy 1.190, LPT 1.000, stale 1.238, N-tile 1.143
+
+$ python3 -I scripts/grouped_gemm_gate.py -g 4 --scan 200
+# grouped_gemm gate: E=16 EX=4 NT=16 S=64 topk=2 shift=2 rows/tile=4; grid 4x16x4 = 256 CTA groups; C=4
+seeds 1..200: both splits >= 1.15 x mean in 175, >= 1.20 in 140
+  median busiest/mean: contiguous 1.368, interleaved 1.368, LPT 1.000, stale LPT 1.083, N-tile 1.000
+  4x4: median heaviest CTA / mean per core 0.17; median makespan / bound: contiguous 1.411, interleaved 1.333, greedy 1.054, LPT 1.000, stale 1.094, N-tile 1.031
+  4x8: median heaviest CTA / mean per core 0.35; median makespan / bound: contiguous 1.512, interleaved 1.333, greedy 1.116, LPT 1.023, stale 1.134, N-tile 1.087
+
+$ python3 -I scripts/grouped_gemm_gate.py -g 1 --scan 200
+# grouped_gemm gate: E=16 EX=1 NT=16 S=64 topk=2 shift=2 rows/tile=4; grid 1x16x16 = 256 CTA groups; C=4
+seeds 1..200: both splits >= 1.15 x mean in 0, >= 1.20 in 0
+  median busiest/mean: contiguous 1.368, interleaved 1.000, LPT 1.000, stale LPT 1.000, N-tile 1.000
+  4x4: median heaviest CTA / mean per core 0.17; median makespan / bound: contiguous 1.333, interleaved 1.000, greedy 1.000, LPT 1.000, stale 1.000, N-tile 1.000
+  4x8: median heaviest CTA / mean per core 0.35; median makespan / bound: contiguous 1.333, interleaved 1.035, greedy 1.035, LPT 1.023, stale 1.047, N-tile 1.035
+
+$ python3 -I scripts/grouped_gemm_gate.py -g 16 --scan 200
+# grouped_gemm gate: E=16 EX=16 NT=16 S=64 topk=2 shift=2 rows/tile=4; grid 16x16x1 = 256 CTA groups; C=4
+seeds 1..200: both splits >= 1.15 x mean in 0, >= 1.20 in 0
+  median busiest/mean: contiguous 1.000, interleaved 1.368, LPT 1.000, stale LPT 1.154, N-tile 1.000
+  4x4: median heaviest CTA / mean per core 0.17; median makespan / bound: contiguous 1.036, interleaved 1.400, greedy 1.089, LPT 1.000, stale 1.185, N-tile 1.036
+  4x8: median heaviest CTA / mean per core 0.35; median makespan / bound: contiguous 1.131, interleaved 1.500, greedy 1.207, LPT 1.023, stale 1.250, N-tile 1.131

@@ -1,0 +1,35 @@
+### run_spec v_2x4_w8g8a4_d2: cd /work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-5 && VORTEX_CTA_TRACE=1 CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2' ./ci/blackbox.sh --driver=simx --app=grouped_gemm --clusters=2 --cores=4 --l2cache --l3cache --args='-e 8 -g 8 -t 2 -n 16 -d 16 -s 16 -a 4 -r 5'
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" runtime-simx > /dev/null
+Running: OPTS="-e 8 -g 8 -t 2 -n 16 -d 16 -s 16 -a 4 -r 5" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-5/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./grouped_gemm -e 8 -g 8 -t 2 -n 16 -d 16 -s 16 -a 4 -r 5
+grouped_gemm vortex2: experts=8 (groups of 8), tokens=16, top-4, zipf shift 2, seed 5; K=16, N=16 in 2 tiles of 8
+grid 8x2x1 (16 CTAs), block 4x4
+GGEMM_TOKENS: 14,9,6,8,5,6,5,11
+GGEMM_WORK: grid=8,2,1 rows_per_tile=4 work=4,3,2,2,2,2,2,3,4,3,2,2,2,2,2,3
+CTATRACE: core=0 ctx=1 block=0,0,0
+CTATRACE: core=4 ctx=1 block=1,0,0
+CTATRACE: core=1 ctx=1 block=2,0,0
+CTATRACE: core=5 ctx=1 block=3,0,0
+CTATRACE: core=2 ctx=1 block=4,0,0
+CTATRACE: core=6 ctx=1 block=5,0,0
+CTATRACE: core=3 ctx=1 block=6,0,0
+CTATRACE: core=7 ctx=1 block=7,0,0
+CTATRACE: core=0 ctx=1 block=0,1,0
+CTATRACE: core=4 ctx=1 block=1,1,0
+CTATRACE: core=1 ctx=1 block=2,1,0
+CTATRACE: core=5 ctx=1 block=3,1,0
+CTATRACE: core=2 ctx=1 block=4,1,0
+CTATRACE: core=6 ctx=1 block=5,1,0
+CTATRACE: core=3 ctx=1 block=6,1,0
+CTATRACE: core=7 ctx=1 block=7,1,0
+LAUNCH: wall_cycles=17626, core_idle_cycles=45805, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=8,8
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=65/520 req_wr=192/13824 req_amo=0/0 req_other=0/0 rsp_rd=65/4680 req_bw_stall=141 rsp_bw_stall=14 wr_real_bytes=3072 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=80/640 req_wr=624/44928 req_amo=0/0 req_other=0/0 rsp_rd=80/5760 req_bw_stall=602 rsp_bw_stall=21 wr_real_bytes=9984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=65/520 req_wr=192/13824 req_amo=0/0 req_other=0/0 rsp_rd=65/4680 req_bw_stall=162 rsp_bw_stall=6 wr_real_bytes=3072 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=80/640 req_wr=656/47232 req_amo=0/0 req_other=0/0 rsp_rd=80/5760 req_bw_stall=661 rsp_bw_stall=18 wr_real_bytes=10496 amo_real_bytes=0
+Elapsed: 178 ms
+PERF: instrs=31488, cycles=17624, IPC=1.787
+PASSED!

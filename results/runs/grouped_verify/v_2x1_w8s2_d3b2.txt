@@ -1,0 +1,51 @@
+### run_spec v_2x1_w8s2_d3b2: cd /work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-2 && VORTEX_CTA_TRACE=1 VORTEX_DISPATCH_TABLE=/work/.claude/worktrees/agent-a6484fac37ff57584/results/runs/grouped_verify/tools/tables/w8s2_c2.txt CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25' ./ci/blackbox.sh --driver=simx --app=grouped_gemm --clusters=2 --cores=1 --l2cache --l3cache --args='-e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2'
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" runtime-simx > /dev/null
+Running: OPTS="-e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=2 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/grouped_gemm" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/agent-a6484fac37ff57584/vortex-gg/build-gg-2/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./grouped_gemm -e 8 -g 4 -t 4 -n 16 -d 16 -s 16 -r 2
+grouped_gemm vortex2: experts=8 (groups of 4), tokens=16, top-2, zipf shift 2, seed 2; K=16, N=16 in 4 tiles of 4
+grid 4x4x2 (32 CTAs), block 4x4
+GGEMM_TOKENS: 4,2,5,2,7,9,0,3
+GGEMM_WORK: grid=4,4,2 rows_per_tile=4 work=1,1,2,1,1,1,2,1,1,1,2,1,1,1,2,1,2,3,0,1,2,3,0,1,2,3,0,1,2,3,0,1
+CTATRACE: core=0 ctx=1 block=1,0,1
+CTATRACE: core=1 ctx=1 block=1,1,1
+CTATRACE: core=0 ctx=1 block=1,2,1
+CTATRACE: core=1 ctx=1 block=1,3,1
+CTATRACE: core=0 ctx=1 block=2,0,0
+CTATRACE: core=1 ctx=1 block=2,1,0
+CTATRACE: core=0 ctx=1 block=2,2,0
+CTATRACE: core=1 ctx=1 block=2,3,0
+CTATRACE: core=0 ctx=1 block=0,0,1
+CTATRACE: core=1 ctx=1 block=0,1,1
+CTATRACE: core=0 ctx=1 block=0,2,1
+CTATRACE: core=1 ctx=1 block=0,3,1
+CTATRACE: core=0 ctx=1 block=0,0,0
+CTATRACE: core=1 ctx=1 block=1,0,0
+CTATRACE: core=0 ctx=1 block=3,0,0
+CTATRACE: core=1 ctx=1 block=0,1,0
+CTATRACE: core=1 ctx=1 block=3,1,0
+CTATRACE: core=0 ctx=1 block=1,1,0
+CTATRACE: core=1 ctx=1 block=1,2,0
+CTATRACE: core=0 ctx=1 block=0,2,0
+CTATRACE: core=1 ctx=1 block=0,3,0
+CTATRACE: core=0 ctx=1 block=3,2,0
+CTATRACE: core=1 ctx=1 block=3,3,0
+CTATRACE: core=0 ctx=1 block=1,3,0
+CTATRACE: core=1 ctx=1 block=3,1,1
+CTATRACE: core=0 ctx=1 block=3,0,1
+CTATRACE: core=1 ctx=1 block=3,3,1
+CTATRACE: core=0 ctx=1 block=3,2,1
+CTATRACE: core=0 ctx=1 block=2,0,1
+CTATRACE: core=1 ctx=1 block=2,3,1
+CTATRACE: core=0 ctx=1 block=2,1,1
+CTATRACE: core=1 ctx=1 block=2,2,1
+LAUNCH: wall_cycles=30895, core_idle_cycles=19, cores=2
+LAUNCH: dispatch=rebalance, base=table, pool_pct=25, ctas_per_chiplet=16,16, stolen_per_chiplet=0,2, entries=32, pinned=0
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=48/384 req_wr=536/38592 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=276 rsp_bw_stall=0 wr_real_bytes=8576 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=51/408 req_wr=528/38016 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=272 rsp_bw_stall=0 wr_real_bytes=8448 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=48/384 req_wr=536/38592 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=278 rsp_bw_stall=1 wr_real_bytes=8576 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=51/408 req_wr=528/38016 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=271 rsp_bw_stall=1 wr_real_bytes=8448 amo_real_bytes=0
+Elapsed: 112 ms
+PERF: instrs=23072, cycles=30892, IPC=0.747
+PASSED!

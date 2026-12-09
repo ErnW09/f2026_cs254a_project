@@ -714,3 +714,43 @@ with it at control latency 16 and the hub barrier (`*_kb1_L16hub`), and with
 the host round trip (`*_kb1_L16host`; the barrier setting applies to local
 view only, so under dispatch 0 and 3 it repeats the hub point).
 Labels: `c4x4_ch<chain>_d<mode>_<variant>`.
+
+**grouped_gemm sets (2026-12-09).** Two sets for the MoE-style grouped GEMM
+test, `grouped_gemm` on Vortex `50681aa` (branch `cs254a/grouped-gemm`: one
+test commit on `chiplet` at `0ae5a8b`). New data-link meaning (`LINK_MEANING`
+= `new`): link on is 21 / 64, total L2 1 MB, hub memory, control latency 1.
+Every run sets `VORTEX_CTA_TRACE=1`; table runs name their table in
+`VORTEX_DISPATCH_TABLE` on the `###` line. Written by `scripts/strip_log.py
+--dir`; every file passed its loss check. `grouped_char/tools/` holds the
+spec generator (`gen_specs.py`), the table maker (`make_tables.sh`, the
+replayed work lines in `work/`, the tables in `tables/`), the queue runner
+(`run_queues.sh`, one `scripts/run_spec.sh` per build dir), and the analysis
+(`analyze.py`, `check_work.py`, `core_alias.py`, `gate_report.sh`);
+`grouped_verify/tools/` holds its spec, queue and tables. The specs are also in
+`scripts/specs/grouped_*_spec.txt`. Raw logs: `logs/gg/` in the agent's
+project worktree (git-ignored). Described in `docs/grouped_gemm_discussion.md`.
+
+### grouped_char (120 runs)
+
+`grouped_gemm` at its defaults (16 experts in groups of 4, 16 N-tiles, 64
+tokens, top-2, Zipf shift 2; 256 CTAs) with seeds 1-3 at 4x4 and 4x8 under ten
+configurations: modes 0, 1, 2; mode 3 on the interleaved and contiguous base
+at pool 25 and the interleaved base at pool 100; mode 4 with the oracle, stale
+and N-tile tables; mode 3 on the stale table at pool 25. Labels
+`g_<point>_s<seed>_<cfg>` with `cfg` in `d0 d1 d2 d3b1 d3b0 d3b1p100 d4o d4s
+d3b2s d4t` (60 runs), and the 4x4 runs again at data-link latency 20 and 22
+(`*_lat20`, `*_lat22`, 60 runs). The `d4t` runs were added after the others,
+in build dir 8. All pass. `notes/tables.md` (all tables), `notes/gate.txt`
+(the host-side gate), `notes/core_alias.md`, `notes/work_and_pins.txt` (every
+`GGEMM_WORK` line equals the host replay; every mode-4 CTA ran on its table's
+chiplet). Described in §3 and §5.
+
+### grouped_verify (86 runs)
+
+Correctness at 1x1, 2x1 and 2x4 under modes 0-4 (mode 3 on the interleaved,
+contiguous and table base, pool 25), on a 32-CTA workload with seeds 1-3, the
+expert-major (`-g 1`) and tile-major top-4 (`-g 8 -t 2 -a 4`) orders, and the
+defaults at 2x4; plus eleven inputs that must be refused (`x_bad_*`), which
+exit with their message before any launch. All 75 others pass. Labels
+`v_<point>_<workload>_<cfg>`. `notes/verify_summary.md` (one line per run),
+`notes/work_and_pins.txt`. Described in §4.

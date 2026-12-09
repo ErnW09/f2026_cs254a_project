@@ -68,3 +68,19 @@ against its table: every CTA on a core of its entry's chiplet, a pinned entry
 on its core, and every group run exactly once. Exit status 1 on a mismatch.
 `CTATRACE` lines are kept by `scripts/strip_log.py` and ignored by
 `scripts/tabulate_runs.py`.
+
+## grouped_table.py
+
+Tables for the `grouped_gemm` test (Vortex `cs254a/grouped-gemm`), from the
+`GGEMM_WORK: grid=x,y,z rows_per_tile=b work=...` line the test prints (or that
+`scripts/grouped_gemm_gate.py --emit-work SEED` prints without a run):
+
+```bash
+scripts/map/grouped_table.py WORKFILE -C CHIPLETS [-o OUT] [--policy lpt|ntile]
+```
+
+`lpt` (default) assigns groups to chiplets by longest processing time first and
+issues each chiplet's groups heaviest first; from the run's own seed it is an
+oracle table, from another seed a stale one. `ntile` ignores the work and
+deals each expert's N-tiles evenly (chiplet = N-tile mod C, walk order).
+Described in `docs/grouped_gemm_discussion.md` §2.5.
