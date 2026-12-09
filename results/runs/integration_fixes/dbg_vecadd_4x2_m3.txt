@@ -1,3 +1,15 @@
+### rerun integration_fixes/dbg_vecadd_4x2_m3: cd /work/.claude/worktrees/rerun-vortex/build-rerun-3 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=vecadd --debug=1 --log=/work/.claude/worktrees/rerun/logs/rerun/integration_fixes/dbg_vecadd_4x2_m3.trace.log
 CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
 Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/vecadd" runtime-simx > /dev/null
-Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/vecadd" run-simx > /work/logs/agents/agent-base/dbg/vecadd_4x2_m3.run.log 2>&1
+Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/vecadd" run-simx > /work/.claude/worktrees/rerun/logs/rerun/integration_fixes/dbg_vecadd_4x2_m3.trace.log 2>&1
+### rerun exit=0 seconds=52
+### run output from dbg_vecadd_4x2_m3.trace.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-3/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./vecadd -n64
+vecadd vortex2: n=64 buf=256B
+CONFIGS: num_threads=4, num_warps=4, num_cores=2, num_clusters=4, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x5c2b84d90930
+LAUNCH: wall_cycles=767, core_idle_cycles=3090, cores=8
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=1,1,1,1, stolen_per_chiplet=0,0,0,0
+PERF: instrs=496, cycles=762, IPC=0.651
+[VXDRV] DEV_CLOSE: ctx=0x5c2b84d90930
+PASSED!

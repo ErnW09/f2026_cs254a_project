@@ -1,13 +1,14 @@
+### rerun sgemm_chain/perf1_scale_4x8: cd /work/.claude/worktrees/rerun-vortex/build-rerun-5 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --args=-n64 --perf=1
 CONFIGS=-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
 Running: CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
 Running: OPTS="-n64" CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
-LD_LIBRARY_PATH=/work/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n64
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-5/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n64
 sgemm_chain vortex2: 64x64, chain=3
 grid 16x16 (256 CTAs/kernel), block 4x4
 LAUNCH: wall_cycles=26299, core_idle_cycles=9933, cores=32
 LAUNCH: wall_cycles=26001, core_idle_cycles=9513, cores=32
 LAUNCH: wall_cycles=25492, core_idle_cycles=1931, cores=32
-Elapsed: 5222 ms
+Elapsed: 5917 ms
 PERF: core0: scheduler: idle=62%, occupancy=4.0 (100%), simt_util=4.0 (100%)
 PERF: core0: stalls: fetch=0%, ibuf=0%, scrb=27%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
 PERF: core0: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
@@ -207,3 +208,4 @@ PERF: branches: total=39936, divergent=0 (rate=0%)
 PERF: memory: ifetch_lat=6.13, load_lat=17.09, loads=1622016, stores=12288
 PERF: instrs=1006080, cycles=77647, IPC=12.957
 PASSED!
+### rerun exit=0 seconds=54

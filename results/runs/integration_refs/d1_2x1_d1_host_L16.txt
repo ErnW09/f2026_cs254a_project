@@ -1,8 +1,8 @@
-### run_list d1_2x1_d1_host_L16: cd /work/vortex/.claude/worktrees/d1-d2-quirks/build && VORTEX_CP_POLL_TIMEOUT_S=300 CONFIGS='-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_KMU_LINK_LATENCY=16' timeout 1200 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --clusters=2 --cores=1 --l2cache --l3cache
+### rerun integration_refs/d1_2x1_d1_host_L16: cd /work/.claude/worktrees/rerun-vortex/build-rerun-6 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_chain
 CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
 Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
 Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
-LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain 
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-6/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain 
 sgemm_chain vortex2: 16x16, chain=3
 grid 4x4 (16 CTAs/kernel), block 4x4
 LAUNCH: wall_cycles=11895, core_idle_cycles=4011, cores=2
@@ -17,7 +17,7 @@ LAUNCH: wall_cycles=11792, core_idle_cycles=4007, cores=2
 LAUNCH: dispatch=contiguous, ctas_per_chiplet=8,8
 BOUNDARY: mode=host, last_retire=9791, kernel_end=11792, drain_end=9794, boundary_cycles=2001
 CTRLLINK: cta=0, credit=0, completion=0, barrier=4, descriptor=2
-Elapsed: 107 ms
+Elapsed: 111 ms
 PERF: instrs=22560, cycles=29485, IPC=0.765
 PASSED!
-### exit=0
+### rerun exit=0 seconds=1

@@ -1,7 +1,8 @@
+### rerun layers_verify/v_2x4_mlp_d0: cd /work/.claude/worktrees/rerun-vortex/build-rerun-7 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_layers --args='-p mlp'
 CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
 Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
 Running: OPTS="-p mlp" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
-LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-layers/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p mlp
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-7/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p mlp
 sgemm_layers vortex2: M=32, dims 64,256,64,256,64, layers=4
 layer 0: 32x64 x 64x256, grid 64x8 (512 CTAs)
 layer 1: 32x256 x 256x64, grid 16x8 (128 CTAs)
@@ -32,6 +33,7 @@ DATALINK: link=0 cluster=0 port=0 req_rd=773/6184 req_wr=256/18432 req_amo=0/0 r
 DATALINK: link=1 cluster=0 port=1 req_rd=771/6168 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=771/55512 req_bw_stall=292 rsp_bw_stall=2 wr_real_bytes=4096 amo_real_bytes=0
 DATALINK: link=2 cluster=1 port=0 req_rd=773/6184 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=773/55656 req_bw_stall=288 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
 DATALINK: link=3 cluster=1 port=1 req_rd=771/6168 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=771/55512 req_bw_stall=288 rsp_bw_stall=1 wr_real_bytes=4096 amo_real_bytes=0
-Elapsed: 13060 ms
+Elapsed: 13471 ms
 PERF: instrs=2534912, cycles=851115, IPC=2.978
 PASSED!
+### rerun exit=0 seconds=14

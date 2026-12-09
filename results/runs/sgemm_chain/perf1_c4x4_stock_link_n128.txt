@@ -1,55 +1,56 @@
-CONFIGS=-DVX_CFG_L2_SIZE=262144  -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
-Running: CONFIGS="-DVX_CFG_L2_SIZE=262144  -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
-Running: OPTS="-n128" CONFIGS="-DVX_CFG_L2_SIZE=262144  -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
-LD_LIBRARY_PATH=/work/vortex/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n128
+### rerun sgemm_chain/perf1_c4x4_stock_link_n128: cd /work/.claude/worktrees/rerun-vortex/build-rerun-6 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --args=-n128 --perf=1
+CONFIGS=-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n128" CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-6/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n128
 sgemm_chain vortex2: 128x128, chain=3
 grid 32x32 (1024 CTAs/kernel), block 4x4
 [VXDRV] Warning: CP has not retired a command in 10s.
 [VXDRV]   Q_SEQNUM=26 target=27 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
-[VXDRV]   RING_BASE=0x00006520be488e00 HEAD_ADDR=0x00006520be498ec0 CMPL_ADDR=0x00006520be499040
+[VXDRV]   RING_BASE=0x00005bfc5637ae80 HEAD_ADDR=0x00005bfc5638af00 CMPL_ADDR=0x00005bfc5638b000
 [VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x00000000000006c0
 [VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
 LAUNCH: wall_cycles=396087, core_idle_cycles=12800, cores=16
 DATALINK: clusters=4, ports_per_cluster=2, links=8
-DATALINK: link=0 cluster=0 port=0 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1093 rsp_bw_stall=1
-DATALINK: link=1 cluster=0 port=1 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1102 rsp_bw_stall=1
-DATALINK: link=2 cluster=1 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=3
-DATALINK: link=3 cluster=1 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1094 rsp_bw_stall=2
-DATALINK: link=4 cluster=2 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1101 rsp_bw_stall=3
-DATALINK: link=5 cluster=2 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1090 rsp_bw_stall=3
-DATALINK: link=6 cluster=3 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1102 rsp_bw_stall=1
-DATALINK: link=7 cluster=3 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1080 rsp_bw_stall=2
+DATALINK: link=0 cluster=0 port=0 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1093 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1102 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=3 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1094 rsp_bw_stall=2 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1101 rsp_bw_stall=3 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1090 rsp_bw_stall=3 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1102 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1080 rsp_bw_stall=2 wr_real_bytes=16384 amo_real_bytes=0
 [VXDRV] Warning: CP has not retired a command in 10s.
 [VXDRV]   Q_SEQNUM=51 target=52 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
-[VXDRV]   RING_BASE=0x00006520be488e00 HEAD_ADDR=0x00006520be498ec0 CMPL_ADDR=0x00006520be499040
+[VXDRV]   RING_BASE=0x00005bfc5637ae80 HEAD_ADDR=0x00005bfc5638af00 CMPL_ADDR=0x00005bfc5638b000
 [VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x0000000000000d00
 [VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
 LAUNCH: wall_cycles=395754, core_idle_cycles=17208, cores=16
 DATALINK: clusters=4, ports_per_cluster=2, links=8
-DATALINK: link=0 cluster=0 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1080 rsp_bw_stall=6
-DATALINK: link=1 cluster=0 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1107 rsp_bw_stall=6
-DATALINK: link=2 cluster=1 port=0 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1098 rsp_bw_stall=1
-DATALINK: link=3 cluster=1 port=1 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1084 rsp_bw_stall=4
-DATALINK: link=4 cluster=2 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=12
-DATALINK: link=5 cluster=2 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1089 rsp_bw_stall=12
-DATALINK: link=6 cluster=3 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1095 rsp_bw_stall=0
-DATALINK: link=7 cluster=3 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=1
+DATALINK: link=0 cluster=0 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1080 rsp_bw_stall=6 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1107 rsp_bw_stall=6 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1098 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=964/7712 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=964/69408 req_bw_stall=1084 rsp_bw_stall=4 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=12 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1089 rsp_bw_stall=12 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1095 rsp_bw_stall=0 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=1028/8224 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1028/74016 req_bw_stall=1106 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
 [VXDRV] Warning: CP has not retired a command in 10s.
 [VXDRV]   Q_SEQNUM=76 target=77 CP_CTRL=0x00000001 CP_STATUS=0x00000001 Q_ERROR=0x00000000
-[VXDRV]   RING_BASE=0x00006520be488e00 HEAD_ADDR=0x00006520be498ec0 CMPL_ADDR=0x00006520be499040
+[VXDRV]   RING_BASE=0x00005bfc5637ae80 HEAD_ADDR=0x00005bfc5638af00 CMPL_ADDR=0x00005bfc5638b000
 [VXDRV]   RING_SIZE_LOG2=16 Q_CONTROL=0x00000001 Q_TAIL=0x0000000000001340
 [VXDRV]   The ring was accepted but nothing is executing. Set VORTEX_CP_POLL_TIMEOUT_S=<sec> to abort instead of spinning.
 LAUNCH: wall_cycles=397269, core_idle_cycles=27006, cores=16
 DATALINK: clusters=4, ports_per_cluster=2, links=8
-DATALINK: link=0 cluster=0 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1072 rsp_bw_stall=2
-DATALINK: link=1 cluster=0 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1089 rsp_bw_stall=4
-DATALINK: link=2 cluster=1 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1100 rsp_bw_stall=0
-DATALINK: link=3 cluster=1 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1078 rsp_bw_stall=4
-DATALINK: link=4 cluster=2 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1091 rsp_bw_stall=1
-DATALINK: link=5 cluster=2 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1110 rsp_bw_stall=1
-DATALINK: link=6 cluster=3 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1109 rsp_bw_stall=3
-DATALINK: link=7 cluster=3 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1098 rsp_bw_stall=2
-Elapsed: 38735 ms
+DATALINK: link=0 cluster=0 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1072 rsp_bw_stall=2 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1089 rsp_bw_stall=4 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1100 rsp_bw_stall=0 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1078 rsp_bw_stall=4 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1091 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1110 rsp_bw_stall=1 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=1029/8232 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1029/74088 req_bw_stall=1109 rsp_bw_stall=3 wr_real_bytes=16384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=1027/8216 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=1027/73944 req_bw_stall=1098 rsp_bw_stall=2 wr_real_bytes=16384 amo_real_bytes=0
+Elapsed: 42648 ms
 PERF: core0: scheduler: idle=62%, occupancy=4.0 (100%), simt_util=4.0 (100%)
 PERF: core0: stalls: fetch=0%, ibuf=3%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
 PERF: core0: inst_mix: alu=34%, lsu=43%, sfu=2%, fpu=22%
@@ -153,3 +154,4 @@ PERF: branches: total=258048, divergent=0 (rate=0%)
 PERF: memory: ifetch_lat=6.11, load_lat=21.95, loads=12779520, stores=49152
 PERF: instrs=7459584, cycles=1187740, IPC=6.280
 PASSED!
+### rerun exit=0 seconds=92

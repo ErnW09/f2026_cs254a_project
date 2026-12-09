@@ -1,3 +1,21 @@
+### rerun integration_fixes/dbg_chain_2x1_m1: cd /work/.claude/worktrees/rerun-vortex/build-rerun-4 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --debug=1 --log=/work/.claude/worktrees/rerun/logs/rerun/integration_fixes/dbg_chain_2x1_m1.trace.log
 CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
 Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
-Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx > /work/logs/agents/agent-base/dbg/chain_2x1_m1.run.log 2>&1
+Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx > /work/.claude/worktrees/rerun/logs/rerun/integration_fixes/dbg_chain_2x1_m1.trace.log 2>&1
+### rerun exit=0 seconds=55
+### run output from dbg_chain_2x1_m1.trace.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain 
+sgemm_chain vortex2: 16x16, chain=3
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=2, socket_size=1, local_mem_base=0xfffc0000, num_barriers=8
+[VXDRV] DEV_OPEN: ctx=0x5ca5c0915930
+grid 4x4 (16 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=9894, core_idle_cycles=9, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=8,8
+LAUNCH: wall_cycles=9806, core_idle_cycles=18, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=8,8
+LAUNCH: wall_cycles=9791, core_idle_cycles=5, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=8,8
+Elapsed: 1692 ms
+PERF: instrs=22560, cycles=29485, IPC=0.765
+[VXDRV] DEV_CLOSE: ctx=0x5ca5c0915930
+PASSED!

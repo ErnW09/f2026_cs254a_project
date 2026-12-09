@@ -1,14 +1,15 @@
-### CONFIGS='-DVX_CFG_SLOW_CHIPLET=2 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=21' blackbox --app=sgemm_chain --clusters=2 --l2cache --l3cache --args=-n16
+### rerun link_misc/sa_slow_oob: cd /work/.claude/worktrees/rerun-vortex/build-rerun-6 && VORTEX_CP_POLL_TIMEOUT_S=900 CONFIGS='-DVX_CFG_SLOW_CHIPLET=2 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=21 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE' timeout 3600 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --args=-n16
 CONFIGS=-DVX_CFG_SLOW_CHIPLET=2 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=21 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
 Running: CONFIGS="-DVX_CFG_SLOW_CHIPLET=2 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=21 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
-In file included from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/types.h:56,
-                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/mem/memory.h:16,
-                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/processor_impl.h:16,
-                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/processor.cpp:15:
-/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/constants.h:175:64: error: static assertion failed: VX_CFG_SLOW_CHIPLET is a chiplet (cluster) index, or -1 for none
+In file included from /work/.claude/worktrees/rerun-vortex/sim/simx/types.h:56,
+                 from /work/.claude/worktrees/rerun-vortex/sim/simx/mem/memory.h:16,
+                 from /work/.claude/worktrees/rerun-vortex/sim/simx/processor_impl.h:16,
+                 from /work/.claude/worktrees/rerun-vortex/sim/simx/processor.cpp:15:
+/work/.claude/worktrees/rerun-vortex/sim/simx/constants.h:175:64: error: static assertion failed: VX_CFG_SLOW_CHIPLET is a chiplet (cluster) index, or -1 for none
   175 | static_assert(VX_CFG_SLOW_CHIPLET >= -1 && VX_CFG_SLOW_CHIPLET < int(VX_CFG_NUM_CLUSTERS),
 compilation terminated due to -Wfatal-errors.
-make[2]: *** [Makefile:201: /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/build2/sw/runtime/obj/processor.o] Error 1
-make[1]: *** [Makefile:38: /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/build2/sw/runtime/libsimx.so] Error 2
+make[2]: *** [Makefile:201: /work/.claude/worktrees/rerun-vortex/build-rerun-6/sw/runtime/obj/processor.o] Error 1
+make[1]: *** [Makefile:38: /work/.claude/worktrees/rerun-vortex/build-rerun-6/sw/runtime/libsimx.so] Error 2
 make: *** [../common.mk:241: runtime-simx] Error 2
 Error building driver: simx (via ./ci/../tests/regression/sgemm_chain)
+### rerun exit=2 seconds=1
