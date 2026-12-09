@@ -47,7 +47,37 @@ program left the stream in; the sets made before it keep their hexadecimal
 lines (in the integration sets, the B and C runs of `integration_apps` and
 `integration_fixes_base`).
 
-**Link meaning.** Runs made before Vortex `1e27fdd` use the old data-link meaning (latency L adds L + 1 cycles, bandwidth per lane); runs after use the new one (latency is the cycles added, bandwidth per chiplet). A set may hold a `LINK_MEANING` file containing `old` or `new`, which `scripts/tabulate_runs.py` reads for its `link_meaning` column; without one it infers the meaning from the output (`wr_real_bytes` on `DATALINK` lines, or a slow chiplet, means new). The `link_*` sets carry `LINK_MEANING` = `new`. So do the `integration_*` sets (except `integration_fixes_base`, `old`), `d2_slow` and the `map_*` and `layers_*` sets; the other `d2_*` sets that build a link hold `old`, and the `d1_*` sets (old meaning, no file) are inferred as `old`.
+**Link meaning.** Runs made before Vortex `1e27fdd` use the old data-link meaning (latency L adds L + 1 cycles, bandwidth per lane); runs after use the new one (latency is the cycles added, bandwidth per chiplet). A set may hold a `LINK_MEANING` file containing `old` or `new`, which `scripts/tabulate_runs.py` reads for its `link_meaning` column; without one it infers the meaning from the output (`wr_real_bytes` on `DATALINK` lines, or a slow chiplet, means new). Since the regeneration below, every regenerated set holds `LINK_MEANING` = `new` (its old-meaning runs were rerun with their link settings mapped to the same hardware); `integration_fixes_base` holds `old`, and the sets kept from earlier simulator versions have no file and are inferred as `old` where a link is built.
+
+**Regenerated (2026-12-08).** 41 sets were regenerated on Vortex `0ae5a8b`
+(`cs254a/chiplet-r2`) from the project at `2e81c96`, every run rebuilt from
+its own preserved file by `scripts/rerun/` (see its README): 1,473 runs, each
+file replaced under the same label. Sets: `central_sensitivity`,
+`chiplet_memory`, `chiplet_memory_code_remote`, `chiplet_memory_large`,
+`chiplet_memory_seeds`, `cold_start_cold`, `cold_start_warm`,
+`ctrl_link_sweep`, `default_topology`, `stock_topology`, `sgemm_chain`, all
+`d1_*`, `d2_*`, `link_*`, `map_*` and `layers_*` sets, and `integration_accept`,
+`integration_apps`, `integration_combos`, `integration_fixes`,
+`integration_refs`. The 304 runs made with the old data-link meaning were rerun
+with their settings mapped to the same hardware (latency +1 when a link is
+built, bandwidth x2); each set's `notes/regenerated.txt` lists, per run, the
+mapping and the old and new chain totals. Compared value by value with the
+files they replace (`scripts/rerun/compare.py`): 1,124 runs identical; 336 with
+the same values plus only what the old run could not print (304 with
+`wr_real_bytes`/`amo_real_bytes` appended to `DATALINK` lines, 26 whose old
+lines were hexadecimal, 6 `stock_topology` runs from stock Vortex, which had
+no `LAUNCH` line); 13 differ, as expected: the 8 `map_errors` grid probes, run
+on `4008c33`, now name the table line in their error (`3375070`), and the 5
+`integration_fixes` `dbg_*` runs, whose output was not kept before, now have
+it (PASSED). Kept, not rerun, because the simulator has since changed on
+purpose and the docs cite the old result: `sgemm_chain/c4_mode1_n12` and
+`d2_split9/n12_mode1_before` (the old ceil(G/C) contiguous split, 3,3,3,0;
+balanced since `320faa2`) and `integration_fixes/p2abort_dbg_4x2_m1` (the
+debug-build abort fixed in `175c888`). Not regenerated (earlier simulator
+versions, documented as such): `chiplet_memory_v1`, `numa`, `verify`,
+`verify2`, `tiefix`, `probes`, `quick`, `smoke`, `chiplet_memory_smoke`,
+`integration_fixes_base`. The tables and the figures' data were rebuilt; the
+figure data are unchanged.
 
 Producing a set (one command; `--dir` takes every `*.log` of a directory):
 
