@@ -1,0 +1,15 @@
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_irregular" runtime-simx > /dev/null
+Running: OPTS="-n 64 -o col" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_irregular" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-layers/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_irregular -n 64 -o col
+sgemm_irregular vortex2: 64x64, work varies by column
+grid 16x16 (256 CTAs), block 4x4
+LAUNCH: wall_cycles=95358, core_idle_cycles=39627, cores=8
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=208/1664 req_wr=536/38592 req_amo=0/0 req_other=0/0 rsp_rd=208/14976 req_bw_stall=381 rsp_bw_stall=3 wr_real_bytes=8576 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=209/1672 req_wr=512/36864 req_amo=0/0 req_other=0/0 rsp_rd=209/15048 req_bw_stall=367 rsp_bw_stall=2 wr_real_bytes=8192 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=212/1696 req_wr=488/35136 req_amo=0/0 req_other=0/0 rsp_rd=212/15264 req_bw_stall=311 rsp_bw_stall=6 wr_real_bytes=7808 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=213/1704 req_wr=512/36864 req_amo=0/0 req_other=0/0 rsp_rd=213/15336 req_bw_stall=338 rsp_bw_stall=2 wr_real_bytes=8192 amo_real_bytes=0
+Elapsed: 1301 ms
+PERF: instrs=280768, cycles=95347, IPC=2.945
+PASSED!

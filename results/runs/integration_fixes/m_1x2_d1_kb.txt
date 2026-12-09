@@ -1,0 +1,23 @@
+### run_list m_1x2_d1_kb: cd /work/vortex/.claude/worktrees/d1-d2-quirks/build && VORTEX_CP_POLL_TIMEOUT_S=300 CONFIGS='-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_KMU_LINK_LATENCY=16' timeout 1200 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --clusters=1 --cores=2 --l2cache --l3cache
+CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain 
+sgemm_chain vortex2: 16x16, chain=3
+grid 4x4 (16 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=9672, core_idle_cycles=12, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=16
+BOUNDARY: mode=monolithic, last_retire=9669, kernel_end=9670, drain_end=9672, boundary_cycles=1
+CTRLLINK: cta=0, credit=0, completion=0, barrier=0, descriptor=0
+LAUNCH: wall_cycles=9585, core_idle_cycles=12, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=16
+BOUNDARY: mode=monolithic, last_retire=9582, kernel_end=9583, drain_end=9585, boundary_cycles=1
+CTRLLINK: cta=0, credit=0, completion=0, barrier=0, descriptor=0
+LAUNCH: wall_cycles=9574, core_idle_cycles=12, cores=2
+LAUNCH: dispatch=contiguous, ctas_per_chiplet=16
+BOUNDARY: mode=monolithic, last_retire=9571, kernel_end=9572, drain_end=9574, boundary_cycles=1
+CTRLLINK: cta=0, credit=0, completion=0, barrier=0, descriptor=0
+Elapsed: 94 ms
+PERF: instrs=22560, cycles=28813, IPC=0.783
+PASSED!
+### exit=0

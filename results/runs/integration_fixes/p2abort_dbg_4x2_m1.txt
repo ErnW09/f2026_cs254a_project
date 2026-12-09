@@ -1,0 +1,16 @@
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/vecadd" runtime-simx > /dev/null
+Running: DEBUG=1 CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=1 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/vecadd" run-simx > /work/logs/agents/agent-base/dbg_4x2_m1_run.log 2>&1
+--- /work/logs/agents/agent-base/dbg_4x2_m1_run.log (last 100 lines) ---
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./vecadd -n64
+vecadd vortex2: n=64 buf=256B
+vecadd: /work/vortex/.claude/worktrees/d1-d2-quirks/sim/simx/kmu/kmu.cpp:75: vortex::Kmu::Kmu(const vortex::SimContext&, const char*, uint32_t, uint32_t, uint32_t): Assertion `num_chiplets != 0 && (num_cores % num_chiplets) == 0' failed.
+Aborted (core dumped)
+make: *** [../common.mk:245: run-simx] Error 134
+--- end /work/logs/agents/agent-base/dbg_4x2_m1_run.log ---
+### run output from dbg_4x2_m1_run.log (DEBUG/TRACE lines and build noise dropped)
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./vecadd -n64
+vecadd vortex2: n=64 buf=256B
+vecadd: /work/vortex/.claude/worktrees/d1-d2-quirks/sim/simx/kmu/kmu.cpp:75: vortex::Kmu::Kmu(const vortex::SimContext&, const char*, uint32_t, uint32_t, uint32_t): Assertion `num_chiplets != 0 && (num_cores % num_chiplets) == 0' failed.
+Aborted (core dumped)
+make: *** [../common.mk:245: run-simx] Error 134

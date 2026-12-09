@@ -1,0 +1,33 @@
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-m 8 -d 16,32,8,16" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-layers/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -m 8 -d 16,32,8,16
+sgemm_layers vortex2: M=8, dims 16,32,8,16, layers=3
+layer 0: 8x16 x 16x32, grid 8x2 (16 CTAs)
+layer 1: 8x32 x 32x8, grid 2x2 (4 CTAs)
+layer 2: 8x8 x 8x16, grid 4x2 (8 CTAs)
+block 4x4
+LAUNCH: wall_cycles=10625, core_idle_cycles=8, cores=2
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8, stolen_per_chiplet=0,0
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=19 rsp_bw_stall=0 wr_real_bytes=512 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=25/200 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=17 rsp_bw_stall=0 wr_real_bytes=512 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=23/184 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=19 rsp_bw_stall=0 wr_real_bytes=512 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=25/200 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=17 rsp_bw_stall=0 wr_real_bytes=512 amo_real_bytes=0
+LAUNCH: wall_cycles=4780, core_idle_cycles=6, cores=2
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2, stolen_per_chiplet=0,0
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=20/160 req_wr=8/576 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=8 rsp_bw_stall=0 wr_real_bytes=128 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=20/160 req_wr=8/576 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=5 rsp_bw_stall=0 wr_real_bytes=128 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=20/160 req_wr=8/576 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=8 rsp_bw_stall=0 wr_real_bytes=128 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=20/160 req_wr=8/576 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=5 rsp_bw_stall=0 wr_real_bytes=128 amo_real_bytes=0
+LAUNCH: wall_cycles=4191, core_idle_cycles=6, cores=2
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4, stolen_per_chiplet=0,0
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=11 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=10 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=11 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=10/80 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=10/720 req_bw_stall=10 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+Elapsed: 68 ms
+PERF: instrs=13200, cycles=19586, IPC=0.674
+PASSED!

@@ -1,0 +1,63 @@
+### run_list a_4x2_C_multikernel: cd /work/vortex/.claude/worktrees/d1-d2-quirks/build && VORTEX_CP_POLL_TIMEOUT_S=300 CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_SLOW_CHIPLET=1 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64' timeout 1200 ./ci/blackbox.sh --driver=simx --app=multikernel --clusters=4 --cores=2 --l2cache --l3cache
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_SLOW_CHIPLET=1 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_SLOW_CHIPLET=1 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/multikernel" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_LOCAL_BARRIER=2 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_SLOW_CHIPLET=1 -DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/multikernel" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./multikernel -n256
+multikernel: size=256
+LAUNCH: wall_cycles=6230, core_idle_cycles=17808, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+BOUNDARY: mode=host, last_retire=4229, kernel_end=6230, drain_end=4283, boundary_cycles=2001
+CTRLLINK: cta=0, credit=0, completion=0, barrier=8, descriptor=4
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=3/24 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=3/216 req_bw_stall=16 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=2/16 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=17 rsp_bw_stall=0 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=3/24 req_wr=136/9792 req_amo=0/0 req_other=0/0 rsp_rd=3/216 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=1504 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=4/32 req_wr=376/27072 req_amo=0/0 req_other=0/0 rsp_rd=4/288 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=4000 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=3/24 req_wr=376/27072 req_amo=0/0 req_other=0/0 rsp_rd=3/216 req_bw_stall=463 rsp_bw_stall=0 wr_real_bytes=4000 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=4/32 req_wr=136/9792 req_amo=0/0 req_other=0/0 rsp_rd=4/288 req_bw_stall=142 rsp_bw_stall=1 wr_real_bytes=1504 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=0/0 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=0/0 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=0 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=2/16 req_wr=120/8640 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=99 rsp_bw_stall=0 wr_real_bytes=1248 amo_real_bytes=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=10 local_rd=34 local_wr=560 remote_rd=5 remote_wr=32
+MEMHOME: chiplet=1 pages=8 local_rd=32 local_wr=80 remote_rd=7 remote_wr=512
+MEMHOME: chiplet=2 pages=8 local_rd=32 local_wr=80 remote_rd=7 remote_wr=512
+MEMHOME: chiplet=3 pages=11 local_rd=37 local_wr=472 remote_rd=2 remote_wr=120
+LAUNCH: wall_cycles=5835, core_idle_cycles=18470, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+BOUNDARY: mode=host, last_retire=3834, kernel_end=5835, drain_end=3889, boundary_cycles=2001
+CTRLLINK: cta=0, credit=0, completion=0, barrier=8, descriptor=4
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=2/16 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=18 rsp_bw_stall=1 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=2/16 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=18 rsp_bw_stall=1 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=3/24 req_wr=136/9792 req_amo=0/0 req_other=0/0 rsp_rd=3/216 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=1504 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=4/32 req_wr=376/27072 req_amo=0/0 req_other=0/0 rsp_rd=4/288 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=4000 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=3/24 req_wr=376/27072 req_amo=0/0 req_other=0/0 rsp_rd=3/216 req_bw_stall=464 rsp_bw_stall=1 wr_real_bytes=4000 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=4/32 req_wr=136/9792 req_amo=0/0 req_other=0/0 rsp_rd=4/288 req_bw_stall=140 rsp_bw_stall=1 wr_real_bytes=1504 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=1/8 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=1/72 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=0 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=2/16 req_wr=120/8640 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=99 rsp_bw_stall=0 wr_real_bytes=1248 amo_real_bytes=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=11 local_rd=37 local_wr=560 remote_rd=4 remote_wr=32
+MEMHOME: chiplet=1 pages=8 local_rd=34 local_wr=80 remote_rd=7 remote_wr=512
+MEMHOME: chiplet=2 pages=8 local_rd=34 local_wr=80 remote_rd=7 remote_wr=512
+MEMHOME: chiplet=3 pages=11 local_rd=38 local_wr=472 remote_rd=3 remote_wr=120
+LAUNCH: wall_cycles=8741, core_idle_cycles=18720, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=4,4,4,4
+BOUNDARY: mode=host, last_retire=6740, kernel_end=8741, drain_end=6789, boundary_cycles=2001
+CTRLLINK: cta=0, credit=0, completion=0, barrier=8, descriptor=4
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=2/16 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=18 rsp_bw_stall=1 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=2/16 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=2/144 req_bw_stall=18 rsp_bw_stall=1 wr_real_bytes=256 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=4/32 req_wr=424/30528 req_amo=0/0 req_other=0/0 rsp_rd=4/288 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=4960 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=11/88 req_wr=1240/89280 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=14368 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=8/64 req_wr=1240/89280 req_amo=0/0 req_other=0/0 rsp_rd=8/576 req_bw_stall=1509 rsp_bw_stall=1 wr_real_bytes=14368 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=7/56 req_wr=424/30528 req_amo=0/0 req_other=0/0 rsp_rd=7/504 req_bw_stall=464 rsp_bw_stall=1 wr_real_bytes=4960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=0/0 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=0/0 req_bw_stall=0 rsp_bw_stall=0 wr_real_bytes=0 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=5/40 req_wr=408/29376 req_amo=0/0 req_other=0/0 rsp_rd=5/360 req_bw_stall=407 rsp_bw_stall=0 wr_real_bytes=4704 amo_real_bytes=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=12 local_rd=47 local_wr=1744 remote_rd=4 remote_wr=32
+MEMHOME: chiplet=1 pages=8 local_rd=36 local_wr=112 remote_rd=15 remote_wr=1664
+MEMHOME: chiplet=2 pages=8 local_rd=36 local_wr=112 remote_rd=15 remote_wr=1664
+MEMHOME: chiplet=3 pages=11 local_rd=46 local_wr=1368 remote_rd=5 remote_wr=408
+PERF: instrs=27392, cycles=14797, IPC=1.851
+PASSED!
+### exit=0

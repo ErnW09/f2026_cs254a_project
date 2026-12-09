@@ -1,0 +1,20 @@
+### run_list m_2x1_d0_kb_L1: cd /work/vortex/.claude/worktrees/d1-d2-quirks/build && VORTEX_CP_POLL_TIMEOUT_S=300 CONFIGS='-DVX_CFG_KERNEL_BOUNDARY=1' timeout 1200 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --clusters=2 --cores=1 --l2cache --l3cache
+CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain 
+sgemm_chain vortex2: 16x16, chain=3
+grid 4x4 (16 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=9890, core_idle_cycles=12, cores=2
+BOUNDARY: mode=coordinator, last_retire=9887, kernel_end=9888, drain_end=9890, boundary_cycles=1
+CTRLLINK: cta=16, credit=16, completion=16, barrier=0, descriptor=0
+LAUNCH: wall_cycles=9796, core_idle_cycles=12, cores=2
+BOUNDARY: mode=coordinator, last_retire=9793, kernel_end=9794, drain_end=9796, boundary_cycles=1
+CTRLLINK: cta=16, credit=16, completion=16, barrier=0, descriptor=0
+LAUNCH: wall_cycles=9794, core_idle_cycles=12, cores=2
+BOUNDARY: mode=coordinator, last_retire=9791, kernel_end=9792, drain_end=9794, boundary_cycles=1
+CTRLLINK: cta=16, credit=16, completion=16, barrier=0, descriptor=0
+Elapsed: 99 ms
+PERF: instrs=22560, cycles=29462, IPC=0.766
+PASSED!
+### exit=0

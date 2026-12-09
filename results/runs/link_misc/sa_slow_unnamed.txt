@@ -1,0 +1,14 @@
+### CONFIGS='-DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42' blackbox --app=sgemm_chain --clusters=2 --l2cache --l3cache --args=-n16
+CONFIGS=-DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_SLOW_CHIPLET_LINK_LATENCY=42 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+In file included from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/types.h:56,
+                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/mem/memory.h:16,
+                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/processor_impl.h:16,
+                 from /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/processor.cpp:15:
+/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/sim/simx/constants.h:181:15: error: static assertion failed: VX_CFG_SLOW_CHIPLET_LINK_* set without VX_CFG_SLOW_CHIPLET: name the slow chiplet
+  181 |               || (VX_CFG_SLOW_CHIPLET_LINK_LATENCY == 0 && VX_CFG_SLOW_CHIPLET_LINK_BW == 0),
+compilation terminated due to -Wfatal-errors.
+make[2]: *** [Makefile:201: /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/build2/sw/runtime/obj/processor.o] Error 1
+make[1]: *** [Makefile:38: /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-link/build2/sw/runtime/libsimx.so] Error 2
+make: *** [../common.mk:241: runtime-simx] Error 2
+Error building driver: simx (via ./ci/../tests/regression/sgemm_chain)

@@ -1,0 +1,16 @@
+### run_cases probe_cta_cluster_c4x2: cd /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4 && VORTEX_CP_POLL_TIMEOUT_S=300  VORTEX_DISPATCH_TABLE=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/shared/map/tables/probe/grid111.txt CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE' timeout 1200 ./ci/blackbox.sh --driver=simx --app=cta_cluster --clusters=4 --cores=2 --l2cache --l3cache --args='-g9'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" runtime-simx > /dev/null
+Running: OPTS="-g9" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./cta_cluster -g9
+cta_cluster — broadcast SAXPY: out[i] = scale[i/K] * x[i] + y[i]
+  N elements  = 144
+  K (cluster) = 4  (each cluster fills one core)
+  clusters    = 9
+  scale stream bandwidth:
+    without cluster_dim : 36 loads (each CTA fetches its own copy)
+    with    cluster_dim : 9 loads (rank-0 fetches, multicasts to K-1 peers)
+    saving              : 3x on scale[]
+Error: dispatch table /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/shared/map/tables/probe/grid111.txt: section made for grid 1x1x1, launch 0 has grid 36x1x1
+make: *** [../common.mk:245: run-simx] Error 1
+### exit=2

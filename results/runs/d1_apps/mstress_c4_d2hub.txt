@@ -1,0 +1,28 @@
+CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/mstress" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/mstress" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d1/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./mstress -n64
+open device connection
+number of points: 8192
+addr buffer size: 32796 bytes
+src buffer size: 32768 bytes
+dst buffer size: 32768 bytes
+allocate device memory
+dev_addr=0x30000
+dev_src=0x39000
+dev_dst=0x41000
+allocate host buffers
+upload address buffer
+upload source buffer
+load kernel module
+start device
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=8915, core_idle_cycles=2d4, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=2,2,2,2
+BOUNDARY: mode=hub, last_retire=35060, kernel_end=35093, drain_end=35063, boundary_cycles=33
+CTRLLINK: cta=0, credit=0, completion=0, barrier=8, descriptor=4
+verify result
+cleanup
+PERF: instrs=119584, cycles=35057, IPC=3.411
+PASSED!

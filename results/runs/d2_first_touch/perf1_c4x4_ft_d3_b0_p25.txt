@@ -1,0 +1,158 @@
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n64" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=1 -DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -DPERF_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d2/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n64
+sgemm_chain vortex2: 64x64, chain=3
+grid 16x16 (256 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=61341, core_idle_cycles=29164, cores=16
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=72,60,64,60, stolen_per_chiplet=8,0,3,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=24/192 req_wr=40/2880 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=39 rsp_bw_stall=0
+DATALINK: link=1 cluster=0 port=1 req_rd=24/192 req_wr=24/1728 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=16 rsp_bw_stall=5
+DATALINK: link=2 cluster=1 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=144/1152 req_wr=16/1152 req_amo=0/0 req_other=0/0 rsp_rd=144/10368 req_bw_stall=12 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=145/1160 req_wr=8/576 req_amo=0/0 req_other=0/0 rsp_rd=145/10440 req_bw_stall=4 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=8 local_rd=328 local_wr=512 remote_rd=48 remote_wr=64
+MEMHOME: chiplet=1 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+MEMHOME: chiplet=2 pages=2 local_rd=71 local_wr=488 remote_rd=289 remote_wr=24
+MEMHOME: chiplet=3 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+LAUNCH: wall_cycles=60608, core_idle_cycles=38932, cores=16
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=76,60,60,60, stolen_per_chiplet=12,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=24/192 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=51 rsp_bw_stall=2
+DATALINK: link=1 cluster=0 port=1 req_rd=25/200 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=21 rsp_bw_stall=9
+DATALINK: link=2 cluster=1 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=8 local_rd=327 local_wr=512 remote_rd=49 remote_wr=96
+MEMHOME: chiplet=1 pages=3 local_rd=72 local_wr=480 remote_rd=256 remote_wr=0
+MEMHOME: chiplet=2 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+MEMHOME: chiplet=3 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+LAUNCH: wall_cycles=60588, core_idle_cycles=38521, cores=16
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=76,60,60,60, stolen_per_chiplet=12,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=25/200 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=62 rsp_bw_stall=4
+DATALINK: link=1 cluster=0 port=1 req_rd=24/192 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=20 rsp_bw_stall=9
+DATALINK: link=2 cluster=1 port=0 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=3 cluster=1 port=1 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=4 cluster=2 port=0 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=5 cluster=2 port=1 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=6 cluster=3 port=0 req_rd=129/1032 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=129/9288 req_bw_stall=0 rsp_bw_stall=0
+DATALINK: link=7 cluster=3 port=1 req_rd=128/1024 req_wr=0/0 req_amo=0/0 req_other=0/0 rsp_rd=128/9216 req_bw_stall=0 rsp_bw_stall=0
+MEMHOME: mode=per-chiplet, placement=first-touch, page_size=4096, remote_hops=2, partitions=4, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=8 local_rd=327 local_wr=512 remote_rd=49 remote_wr=96
+MEMHOME: chiplet=1 pages=4 local_rd=72 local_wr=480 remote_rd=256 remote_wr=0
+MEMHOME: chiplet=2 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+MEMHOME: chiplet=3 pages=2 local_rd=71 local_wr=480 remote_rd=257 remote_wr=0
+Elapsed: 5467 ms
+PERF: core0: scheduler: idle=61%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core0: stalls: fetch=0%, ibuf=1%, scrb=31%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core0: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core0: branches: total=2912, divergent=0 (rate=0%)
+PERF: core0: memory: ifetch_lat=6.10, load_lat=17.45, loads=118272, stores=896
+PERF: core0: instrs=73296, cycles=182400, IPC=0.402
+PERF: core1: scheduler: idle=61%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core1: stalls: fetch=0%, ibuf=1%, scrb=31%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core1: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core1: branches: total=2912, divergent=0 (rate=0%)
+PERF: core1: memory: ifetch_lat=6.10, load_lat=17.45, loads=118272, stores=896
+PERF: core1: instrs=73296, cycles=182393, IPC=0.402
+PERF: core2: scheduler: idle=61%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core2: stalls: fetch=0%, ibuf=1%, scrb=31%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core2: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core2: branches: total=2912, divergent=0 (rate=0%)
+PERF: core2: memory: ifetch_lat=6.10, load_lat=17.48, loads=118272, stores=896
+PERF: core2: instrs=73296, cycles=182396, IPC=0.402
+PERF: core3: scheduler: idle=61%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core3: stalls: fetch=0%, ibuf=1%, scrb=31%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core3: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core3: branches: total=2912, divergent=0 (rate=0%)
+PERF: core3: memory: ifetch_lat=6.10, load_lat=17.45, loads=118272, stores=896
+PERF: core3: instrs=73296, cycles=182367, IPC=0.402
+PERF: core4: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core4: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core4: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core4: branches: total=2340, divergent=0 (rate=0%)
+PERF: core4: memory: ifetch_lat=6.39, load_lat=24.66, loads=95040, stores=720
+PERF: core4: instrs=58908, cycles=172543, IPC=0.341
+PERF: core5: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core5: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core5: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core5: branches: total=2340, divergent=0 (rate=0%)
+PERF: core5: memory: ifetch_lat=6.39, load_lat=24.60, loads=95040, stores=720
+PERF: core5: instrs=58908, cycles=172584, IPC=0.341
+PERF: core6: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core6: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core6: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core6: branches: total=2340, divergent=0 (rate=0%)
+PERF: core6: memory: ifetch_lat=6.39, load_lat=24.62, loads=95040, stores=720
+PERF: core6: instrs=58908, cycles=172548, IPC=0.341
+PERF: core7: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core7: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core7: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core7: branches: total=2340, divergent=0 (rate=0%)
+PERF: core7: memory: ifetch_lat=6.39, load_lat=24.66, loads=95040, stores=720
+PERF: core7: instrs=58908, cycles=172546, IPC=0.341
+PERF: core8: scheduler: idle=70%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core8: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core8: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core8: branches: total=2392, divergent=0 (rate=0%)
+PERF: core8: memory: ifetch_lat=6.39, load_lat=24.37, loads=97152, stores=736
+PERF: core8: instrs=60216, cycles=175614, IPC=0.343
+PERF: core9: scheduler: idle=70%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core9: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core9: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core9: branches: total=2392, divergent=0 (rate=0%)
+PERF: core9: memory: ifetch_lat=6.39, load_lat=24.60, loads=97152, stores=736
+PERF: core9: instrs=60216, cycles=176081, IPC=0.342
+PERF: core10: scheduler: idle=70%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core10: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core10: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core10: branches: total=2392, divergent=0 (rate=0%)
+PERF: core10: memory: ifetch_lat=6.39, load_lat=24.60, loads=97152, stores=736
+PERF: core10: instrs=60216, cycles=176072, IPC=0.342
+PERF: core11: scheduler: idle=70%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core11: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core11: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core11: branches: total=2392, divergent=0 (rate=0%)
+PERF: core11: memory: ifetch_lat=6.39, load_lat=24.60, loads=97152, stores=736
+PERF: core11: instrs=60216, cycles=176059, IPC=0.342
+PERF: core12: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core12: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core12: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core12: branches: total=2340, divergent=0 (rate=0%)
+PERF: core12: memory: ifetch_lat=6.40, load_lat=24.67, loads=95040, stores=720
+PERF: core12: instrs=58908, cycles=172605, IPC=0.341
+PERF: core13: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core13: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core13: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core13: branches: total=2340, divergent=0 (rate=0%)
+PERF: core13: memory: ifetch_lat=6.39, load_lat=24.72, loads=95040, stores=720
+PERF: core13: instrs=58908, cycles=172600, IPC=0.341
+PERF: core14: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core14: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core14: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core14: branches: total=2340, divergent=0 (rate=0%)
+PERF: core14: memory: ifetch_lat=6.39, load_lat=24.69, loads=95040, stores=720
+PERF: core14: instrs=58908, cycles=172591, IPC=0.341
+PERF: core15: scheduler: idle=72%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: core15: stalls: fetch=0%, ibuf=10%, scrb=44%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: core15: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: core15: branches: total=2340, divergent=0 (rate=0%)
+PERF: core15: memory: ifetch_lat=6.39, load_lat=24.70, loads=95040, stores=720
+PERF: core15: instrs=58908, cycles=172576, IPC=0.341
+PERF: scheduler: idle=69%, occupancy=4.0 (100%), simt_util=4.0 (100%)
+PERF: stalls: fetch=0%, ibuf=8%, scrb=41%, opds=1%, alu=0%, lsu=0%, sfu=0%, fpu=0%
+PERF: inst_mix: alu=36%, lsu=41%, sfu=3%, fpu=20%
+PERF: branches: total=39936, divergent=0 (rate=0%)
+PERF: memory: ifetch_lat=6.31, load_lat=22.53, loads=1622016, stores=12288
+PERF: instrs=1005312, cycles=182400, IPC=5.512
+PASSED!

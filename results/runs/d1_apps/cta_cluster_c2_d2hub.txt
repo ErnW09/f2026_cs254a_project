@@ -1,0 +1,17 @@
+CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_LOCAL_BARRIER=0 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d1/build2/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./cta_cluster 
+cta_cluster — broadcast SAXPY: out[i] = scale[i/K] * x[i] + y[i]
+  N elements  = 64
+  K (cluster) = 4  (each cluster fills one core)
+  clusters    = 4
+  scale stream bandwidth:
+    without cluster_dim : 16 loads (each CTA fetches its own copy)
+    with    cluster_dim : 4 loads (rank-0 fetches, multicasts to K-1 peers)
+    saving              : 3x on scale[]
+LAUNCH: wall_cycles=1138, core_idle_cycles=158, cores=4
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=8,8
+BOUNDARY: mode=hub, last_retire=1105, kernel_end=1138, drain_end=1108, boundary_cycles=33
+CTRLLINK: cta=0, credit=0, completion=0, barrier=4, descriptor=2
+PASSED

@@ -15,10 +15,15 @@ is the raw log with the build noise removed by `scripts/strip_log.py`:
 
 Each file was loss-checked: the counts of lines with `LAUNCH:`, `DATALINK:`,
 `MEMHOME:`, `PERF:`, `PASSED!`, `FAILED`, and of `###`, `CONFIGS=`,
-`Running:` and `real/user/sys` lines are the same as in the raw log.
+`Running:` and `real/user/sys` lines are the same as in the raw log. Since the
+kernel-boundary sets, `BOUNDARY:` and `CTRLLINK:` lines are counted too, and
+since the mapping-table sets `CTATRACE:` lines (`VORTEX_CTA_TRACE`; kept in
+the files, not tabulated).
 
 The tables `results/all_runs.csv`, `per_core.csv`, `per_cluster.csv`,
-`memhome.csv` and `datalink.csv` are built from these files by
+`memhome.csv`, `datalink.csv` and `launches.csv` (one row per kernel launch,
+with its dispatch, `BOUNDARY` and `CTRLLINK` fields) are built from these
+files by
 `scripts/tabulate_runs.py` (no arguments). Each sub-directory is one set; the
 column definitions are in the script's header.
 
@@ -35,7 +40,14 @@ pairing is `<name>.log` with `trace_<name>.log`, `dbg_<x>.log` with
 **Hexadecimal output.** Some tests (`demo`, `printf`, `io_addr`, `fence`,
 `mstress`) leave `std::cout` in hex mode, so the SimX lines printed after them
 (`LAUNCH`, `DATALINK`, `MEMHOME`) are hexadecimal. The files keep them as
-printed; the tables leave those columns empty and say so in `notes`.
+printed; the tables leave those columns empty and say so in `notes`. Since
+Vortex `e16eda7` (2026-12-08) SimX prints its launch report (`LAUNCH`,
+`BOUNDARY`, `CTRLLINK`, `DATALINK`, `MEMHOME`) in decimal whatever state the
+program left the stream in; the sets made before it keep their hexadecimal
+lines (in the integration sets, the B and C runs of `integration_apps` and
+`integration_fixes_base`).
+
+**Link meaning.** Runs made before Vortex `1e27fdd` use the old data-link meaning (latency L adds L + 1 cycles, bandwidth per lane); runs after use the new one (latency is the cycles added, bandwidth per chiplet). A set may hold a `LINK_MEANING` file containing `old` or `new`, which `scripts/tabulate_runs.py` reads for its `link_meaning` column; without one it infers the meaning from the output (`wr_real_bytes` on `DATALINK` lines, or a slow chiplet, means new). The `link_*` sets carry `LINK_MEANING` = `new`. So do the `integration_*` sets (except `integration_fixes_base`, `old`), `d2_slow` and the `map_*` and `layers_*` sets; the other `d2_*` sets that build a link hold `old`, and the `d1_*` sets (old meaning, no file) are inferred as `old`.
 
 Producing a set (one command; `--dir` takes every `*.log` of a directory):
 
@@ -210,3 +222,427 @@ repeats the 256x256 runs on the corrected model. Loose runs at the top of `logs/
 link), reference runs the docs do not describe. Produced
 with `strip_log.py --dir logs results/runs/probes --include 'probe_*.log'
 --include 'base_*.log'`. Build logs (`numa-build*.log`) were left out.
+
+### link_repro (34 runs), link_slow (12 runs), link_misc (7 files)
+
+The link fix (Vortex `1e27fdd`, branch `cs254a/link-fixes`): the data-link settings in their new meaning. Described in `docs/link_settings_discussion.md`. All three sets use the **new meaning** (`LINK_MEANING` holds `new`): `VX_CFG_DATA_LINK_LATENCY` is the cycles a crossing adds, and `VX_CFG_DATA_LINK_BW` is B/cycle per chiplet per direction. Old 20 / 32 is new 21 / 64.
+
+- `link_repro` repeats 34 earlier runs with their link flags mapped (old L / B → new L + 1 / 2B). Every `LAUNCH`, `DATALINK`, `MEMHOME`, `PERF` and `PASSED!` line matches the reference run, apart from the two fields the fix appends to `DATALINK` lines (`link_settings_discussion.md` §4).
+  - `r1`–`r8` are the hub and per-chiplet reference runs; `m_*` are other mapped runs (`c2_*` settings variants, the 1-hop runs, the 4×8 `central_sensitivity` points).
+  - The reference of each label is in `tools/compare.py`.
+  - Link-off runs (`r1`, `r2`, `r7_*`) build no link; their link meaning is empty in the tables.
+- `link_slow`: the slow-chiplet runs (`VX_CFG_SLOW_CHIPLET`) at 4×4, 64×64 (`link_settings_discussion.md` §6). `s3_*` has chiplet 3 slow, `s0_*` chiplet 0. `x_same_*` sets the slow settings equal to the global ones (identical to the baseline). `x_nolink_*` links only the slow chiplet.
+- `link_misc`: bandwidths that do not split evenly over the ports (`x_bw63_hub_d0`, `x_bw2_c2`, `x_bw1_c2`), and four builds that must fail at compile time (`sa_*`). The `sa_*` files hold the compiler error and no run output.
+
+Run lists are `tools/list*.txt` (`label|blackbox options|CONFIGS`), run with `tools/run_list.sh <build> <list> <log dir>` from the agent-link worktree's build directories. `tools/compare.py <dir>` checks a directory of `.log` or `.txt` runs against `results/runs`; `tools/slow_summary.py` prints per-launch cycles, idle share and per-chiplet link counters. Raw logs: `logs/agents/agent-link/{repro,slow,sa}/` in the project folder (git-ignored).
+
+**D2 sets (rebalance dispatch).** The `d2_*` sets were written with
+`scripts/strip_log.py` (`--dir`, one raw directory per set); every file passed
+its loss check. `tools/stage.sh` in each set but `d2_slow` is the script that
+grouped the raw logs and ran the strip (`d2_slow` was stripped straight from
+its log directory), and `tools/notes.sh` wrote the files in `notes/`. The raw
+logs are in `logs/agents/agent-d2/` in the project folder (git-ignored).
+Except in `d2_slow`, all link runs use the old link meaning (setting 20 / 32,
+which is 21 / 64 in the new meaning); each of those sets with link runs has a
+`LINK_MEANING` file holding `old`. Vortex: every run outside `d2_slow` is on
+the tree committed as `7f84a34` (branch `cs254a/d2-rebalance`) except
+`d2_split9/n12_mode1_before`, which is on `5c0e100`; `d2_slow` is on the
+integration build `d28784c`.
+
+### d2_invariant (24 runs)
+
+The regression check for D2's settings at their defaults (Vortex `7f84a34`):
+`sgemm -n16` and `sgemm_chain` at 2 clusters with and without the link
+(`hub_sgemm_c2`, `hub_chain_c2`, `hub_chain_c2_link`), and `sgemm_chain` at
+2x4, 4x4 and 4x8 under dispatch 0, 1 and 2 with the link on, at 4x4 with the
+link off (`hub_c4x4_nolink_d*`), and at 4x4 and 4x8 with per-chiplet memory
+(`c4x4_n64_pc_il_d*`, `c4x4_n64_pc_ft_d*`, `c4x8_n64_pc_ft_d*`). Every
+LAUNCH, DATALINK, MEMHOME and PERF line equals the same run in
+`chiplet_memory` or `verify` (`tools/cmp_ref.sh`). The first-touch rows are
+also the static-mode baselines of `d2_first_touch`. Specs: `tools/inv_*.txt`
+(run with `scripts/sgemm_sweep.sh`; the three 2-cluster runs by hand, with
+the commands of `verify/hub_*`). Described in
+`docs/rebalance_discussion.md` §2.4.
+
+### d2_static_vs_mode3 (8 runs)
+
+Mode 3 (`-DVX_CFG_CHIPLET_DISPATCH=3`) with pool 0 against modes 1 and 2:
+hub memory, link on, control latency 1, at 2x4, 4x4 and 4x8, contiguous
+(`b0`) and interleaved (`b1`) base; plus 4x8 at pool 25. The mode 1 and 2
+rows are in `d2_invariant`. Specs: `tools/m3_a.txt` (first six lines),
+`tools/x_b.txt` (the `_p25` lines). Described in §4.1.
+
+### d2_sensitivity (14 runs)
+
+Link setting 19 and 21 (old meaning; 20 and 22 in the new) for every point
+where mode 3 came out ahead of the best static mode at setting 20: hub 4x4
+(mode 2, mode 3 interleaved pool 0 and 25), hub 4x8 and first-touch 4x8
+(mode 2, mode 3 interleaved pool 0). Specs: `tools/x_a.txt`, `tools/x_b.txt`.
+Described in §4.5.
+
+### d2_first_touch (45 runs)
+
+The imbalance case: per-chiplet memory, first touch, 2 hops, link on, at
+4x4 and 4x8. Mode 3 with base contiguous / interleaved and pool 0, 10, 25,
+50, 100 (both points), and 2, 3, 5 (`y` runs); launch-buffer depth 1
+(`_cr1_`, with modes 0, 1, 2); control latency 16 (`_kl16_`, with modes 0
+and 1); and three `--perf=1` runs for per-core busy time (`perf1_*`; the
+flag is not in the log, the PERF lines show it). Modes 0, 1, 2 at the default
+settings are in `d2_invariant`. Specs: `tools/m3_b.txt`, `m3_c.txt`,
+`m3_d.txt`, `x_c.txt`, `x_d.txt`, `y_*.txt`. Described in §4.2–§4.4.
+
+### d2_hub (8 runs)
+
+Mode 3 at 4x4 under hub memory with the link on, pool 10, 25, 50 and 100,
+both bases (no imbalance; no CTA is stolen). Pool 0 is in
+`d2_static_vs_mode3`. Specs: `tools/m3_a.txt` (last two lines),
+`m3_b.txt` (first two), `m3_c.txt` (first four). Described in §4.3.
+
+### d2_split9 (5 runs)
+
+`sgemm_chain -n12` (9 CTAs) on 4 clusters x 1 core, link off: mode 1 before
+(Vortex `5c0e100`, split 3,3,3,0) and after (`7f84a34`, 2,2,2,3) the
+balanced contiguous split, and mode 3 contiguous at pool 0, 25 and 100.
+Run by hand; commands in `notes/README.txt`. Described in §3.
+
+### d2_regress (21 runs)
+
+Regression tests with mode 3 on (vecadd, sgemm -n32, fence, printf,
+multikernel, async_gbarrier, cta_cluster -g9 with DXA) at 2x2 and 4x2 with the
+defaults, and at 4x2 with base interleaved and pool 100 (`b1p100_*`). All
+pass. `printf` and `fence` print the LAUNCH lines in hexadecimal. Script:
+`tools/regress.sh`; usage in `notes/README.txt`. Described in §2.4.
+
+### d2_slow (134 runs)
+
+The slow-chiplet sweep on the merged build (Vortex `d28784c`, branch
+`cs254a/chiplet-d1d2`; new link meaning, so `LINK_MEANING` holds `new`).
+Global link 21 / 64; chiplet 3's own link at latency 42 or 84 with bandwidth
+64 (`_s42`, `_s84`), or at latency 21 and 4 B/cycle (`_sbw4`); hub memory at
+4x4 and 4x8, and first touch at 4x4 with latency 42 (`pcft_s42`). Modes 0, 1,
+2 and mode 3 with base contiguous / interleaved and pool 0, 10, 25, 100 (64
+runs, spec `tools/slow.txt` from `tools/gen_specs.py`; `_s42bw0` are two
+runs with chiplet 3's bandwidth unlimited, the settings of the merged build's
+first checks). Timing checks at global latency 20 and 22 for every group where
+a mode-3 run beat all three static modes (`_g20`, `_g22`; 64 runs, spec
+`tools/noise.txt` from `tools/make_noise_spec.py`). Six `--perf=1` reruns of
+mode 1 for per-core busy cycles (`perf1_*`, spec `tools/perf1.txt`; the flag
+is not in the log). Runner: `tools/run_slow.sh` over four build dirs.
+`notes/` holds the sweep CSVs, `summary.txt`, `noise_table.txt` (from
+`tools/noise_table.py`) and `perf1_busy.txt` (from `tools/notes.sh`).
+Described in `docs/rebalance_discussion.md` §4.6 and §5. Raw logs:
+`logs/agents/agent-d2/slow/logs/` in the project folder.
+
+**D1 sets (kernel boundary).** The five sets `d1_regress`, `d1_arith`,
+`d1_study`, `d1_pcft` and `d1_apps` were produced by `scripts/strip_log.py`
+(which also counts `BOUNDARY:` and `CTRLLINK:` lines in its loss check) with
+`--dir`, and passed the loss check. The runs used
+`-DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32` on Vortex `a137de4`,
+which is 21 cycles and 64 B/cycle per chiplet in the new meaning of those
+settings. `tools/` in each set holds the spec and the scripts (`run.sh` runs
+one blackbox run, `batch.sh` a spec over up to four build directories,
+`summarize.py` and `study_table.py` print the tables); `notes/` holds the
+tables they printed. `tools/run.sh` names the raw log `<label>.log`; the raw
+logs are in `logs/agents/agent-d1/<regress|arith|study|apps>/` in the project
+folder.
+
+### d1_regress (21 runs)
+
+The kernel-boundary build (Vortex `a137de4`) with `VX_CFG_KERNEL_BOUNDARY` at
+its default 0, checked against the earlier logs: `sgemm -n16` and
+`sgemm_chain` at 2 clusters, 2x4 32x32, 4x4 and 4x8 64x64 with the link on,
+4x4 with the link off, and 4x4 per-chiplet memory with interleaved pages and
+first touch, all dispatch modes. Every `LAUNCH`, `DATALINK`, `MEMHOME` and
+`PERF` line equals the reference named in the spec's second column
+(`notes/compare.txt`). The first-touch rows are also the "off" side of
+`d1_pcft` at control latency 1. Described in
+`docs/kernel_boundary_discussion.md` §3.5. Spec: `tools/regress_spec.txt`.
+Produced with `strip_log.py --dir logs/agents/agent-d1/regress
+results/runs/d1_regress`.
+
+### d1_arith (16 runs)
+
+`sgemm_chain` 16x16 at 2 clusters x 1 core, link off, with
+`VX_CFG_KERNEL_BOUNDARY=1`: the coordinator at control latency 1, 16 and 64;
+contiguous dispatch with the hub barrier and direct links at each latency, and
+the host round trip at 16; interleaved dispatch with the hub barrier at 16;
+and the same builds with the setting at 0 (`a_off_*`). Checks the boundary
+formulas. Described in `docs/kernel_boundary_discussion.md` §4.1. Spec:
+`tools/arith_spec.txt` (written by `tools/gen_specs.sh`); table:
+`notes/summary.txt`.
+
+### d1_study (40 runs)
+
+`sgemm_chain` 64x64 at 4x4 and 4x8, hub memory, link on, total L2 1 MB:
+dispatch 0, 1 and 2 at control latency 1, 16 and 64 with the hub barrier, the
+direct and host barriers at 16, each with `VX_CFG_KERNEL_BOUNDARY=1` (`*_on`)
+and the matching builds with the setting at 0 (`*_off`; for local view at
+latency 1 and 64 only, since it ignores the setting when the boundary is
+off). Described in `docs/kernel_boundary_discussion.md` §4.2-4.3. Spec:
+`tools/study_spec.txt` without its `pcft` lines; table:
+`notes/study_table.md`.
+
+### d1_pcft (7 runs)
+
+4x4 64x64 per-chiplet memory with first touch, link on, with
+`VX_CFG_KERNEL_BOUNDARY=1` under all three dispatch modes at control latency
+1 and 16 (hub barrier in local view), and the coordinator with the setting at
+0 at latency 16. The "off" runs at latency 1 are the `pc_ft_*` rows of
+`d1_regress`. Described in `docs/kernel_boundary_discussion.md` §4.4. Specs:
+`tools/pcft1_spec.txt` and `tools/pcft16_spec.txt`; tables:
+`notes/summary_L1.txt`, `notes/summary_L16.txt`.
+
+### d1_apps (36 runs)
+
+Nine regression tests (`vecadd`, `sgemm`, `fence`, `mstress`, `printf`,
+`cta_cluster`, `multikernel`, `async_gbarrier`, `demo`) with
+`VX_CFG_KERNEL_BOUNDARY=1` at 2 and 4 clusters x 2 cores, as the coordinator
+at control latency 16 (`*_coord`) and as interleaved dispatch with the hub
+barrier at 16 (`*_d2hub`). All pass. `fence`, `mstress`, `printf` and `demo`
+leave the output stream in hexadecimal, so their `LAUNCH` lines are
+hexadecimal; their `BOUNDARY` and `CTRLLINK` lines are decimal.
+`cta_cluster` prints `PASSED` without the `!`. Described in
+`docs/kernel_boundary_discussion.md` §3.6. Spec: `tools/apps_spec.txt`
+(written by `tools/gen_apps.sh`); table: `notes/summary.txt`.
+
+**Integration sets.** The six `integration_*` sets are the runs made on the
+integration build that merges the three branches (Vortex
+`cs254a/chiplet-d1d2`, `d28784c`: link fixes `1e27fdd`, D2 rebalance
+`7f84a34`, D1 kernel boundary `a137de4`, the integration fix `df3084c` and the
+four review fixes `175c888`, `e16eda7`, `f7bdca8`, `d28784c`), except
+`integration_fixes_base`, made on the pristine build (`5c0e100`) for
+comparison. Every file was produced by `scripts/strip_log.py` (which also
+counts `BOUNDARY:` and `CTRLLINK:` lines in its loss check) with `--dir`, and
+passed the loss check; `tools/preserve.sh` is the script that grouped the raw
+logs and ran the strip. Each set has a `LINK_MEANING` file read by
+`tabulate_runs.py`: `new` (VX_CFG_DATA_LINK_LATENCY is the cycles a crossing
+adds, BW is bytes/cycle per chiplet per direction, so `21`/`64` is the old
+`20`/`32`), except `integration_fixes_base`, which is `old`. `tools/` holds
+the run lists and scripts (`run_list.sh` runs a list of
+`label|app|clusters|cores|args|configs` lines one after the other in one build
+dir; `phase3_tests.sh` is the batch that made the phase-3 runs); `notes/`
+holds the one-line-per-run summaries the scripts printed and, where a phase-2
+run of the same list exists, `compare_phase2.txt` from `tools/cmp_prog.py`
+(program output compared line by line, host `Elapsed:` timing ignored). The
+raw logs are in `logs/agents/agent-base/` in the project folder (`p3_*/`,
+`merged_apps/`, `p3_hex*/`, `p3_mono/`, `dbg/`, `vmfault_kb.log`,
+`dbg_4x2_m1*.log`).
+
+### integration_accept (21 runs)
+
+`scripts/accept/accept.sh --new-link` on the final integration build: the 21 acceptance
+cases (sgemm -n16 and sgemm_chain at 2 clusters, link off and on; 2x4 32x32,
+4x4 and 4x8 64x64 hub memory with the link on, dispatch 0/1/2; 4x4 link off;
+4x4 per-chiplet memory, interleaved and first touch, dispatch 0/1/2), link
+settings 21/64. All 21 match the goldens made on the pristine build
+(`scripts/accept/golden/`), with the appended `wr_real_bytes`/`amo_real_bytes`
+DATALINK fields allowed (`notes/p3_accept.out`). Their program output is
+line-for-line the same as the phase-2 run on the merged build before the
+review fixes (`notes/compare_phase2.txt`). Five cases build no link, so their
+`link_meaning` column is empty.
+
+### integration_refs (14 runs)
+
+The reference numbers the D1 and D2 branches measured on their own builds
+(old link 20/32), re-run on the integration build with 21/64
+(`tools/list_refs.txt`): D2's mode-3 runs (hub 4x4 and 4x8 interleaved pool 0
+= 158,279 and 83,479; first touch 4x4 contiguous and interleaved pool 25 =
+182,537 with 32,0,3,0 stolen, and 170,779; first touch 4x8 interleaved pool 0
+= 91,699) and its 9-CTA contiguous split (4x1 -n12 = 12,934, 2,2,2,3); D1's
+boundary at 2x1 16x16 with control latency 16 (boundary cycles 16 / 33 / 17 /
+2001 for coordinator / hub / direct / host) and at 4x4 and 4x8 with the link
+on (170,361, 158,585, 173,006, 83,859). Every number matches. The program
+output is the same as before the review fixes (`notes/compare_phase2.txt`).
+
+### integration_combos (14 runs)
+
+Feature combinations with no earlier reference, 4x4 64x64, link 21/64
+(`tools/list_combos.txt`): mode 3 with the kernel boundary at control latency
+1 and 16 (prints `mode=coordinator`); mode 3 with chiplet 3 slowed to link
+latency 42, hub memory and first touch, pool 0 and 25, both bases (stealing
+moves CTAs off the slow chiplet); local view with the boundary and a slow
+chiplet, including with only the slow chiplet linked. All pass; output
+unchanged by the review fixes (`notes/compare_phase2.txt`).
+
+### integration_apps (36 runs)
+
+Regression apps with every feature on at 2x2 and 4x2, three feature sets
+(`tools/gen_apps.py` writes `tools/list_apps.txt`): A = mode 3 + kernel
+boundary + control latency 16 + slow chiplet 1 (latency 42) + link 21/64;
+B = mode 1 + boundary over direct links + the same links; C = mode 2 +
+boundary through the host + per-chiplet memory with first touch + the same
+links. Apps: vecadd, sgemm, fence, multikernel, async_gbarrier and
+cta_cluster -g9 (with DXA). Set A is the phase-3 run on the final build
+(`tools/list_appsA.txt`); sets B and C are the phase-2 runs on the merged
+build before the review fixes (`42ed367` + `df3084c`), as phase 3 did not
+repeat them, so their fence runs still print the launch report in
+hexadecimal (`hex` in `notes`). Set A's output equals its phase-2 run except
+the two fence runs, whose launch report is now decimal
+(`notes/compare_phase2.txt`). All 36 pass. cta_cluster prints `PASSED`
+without `!` and no PERF summary, so its status reads FAILED; its logs show
+it passing, and under mode 3 it steals a whole 4-CTA cluster group.
+
+### integration_fixes (13 runs)
+
+The checks of the four review fixes (`tools/`):
+- `m_*` (4): one cluster with the kernel boundary prints `mode=monolithic`
+  with zero CTRLLINK counts (modes 0, 1, 3 at 1x2); 2x1 mode 0 at control
+  latency 1 still prints `coordinator`.
+- `h_fence`, `h_printf` (2): fence and printf leave std::cout in hex; their
+  LAUNCH, BOUNDARY, CTRLLINK, DATALINK and MEMHOME lines now print in
+  decimal, and both pass. Compare `integration_fixes_base`.
+- `vmfault_kb` (1): vm_fault -t0 with VM, the boundary and control latency
+  16 at 2 clusters: the launch ends on a page fault and prints
+  `boundary_cycles=0, incomplete=1`; the test passes.
+- `dbg_*` (5): `--debug=1` runs of the KMU-constructor fix (vecadd 4x2 mode
+  1, 2x1 modes 0 and 2, 4x2 mode 3; sgemm_chain 2x1 mode 1). Their output
+  went to trace files that were deleted after the verdicts were taken, so
+  they tabulate as NO_OUTPUT; `notes/dbg_runs.out` records that all five
+  printed `PASSED!`.
+- `p2abort_dbg_4x2_m1` (1): the same vecadd 4x2 mode 1 debug run before the
+  fix (merged build `df3084c`), with its run output attached from
+  `dbg_4x2_m1_run.log`: it aborts on the assertion in `Kmu::Kmu`
+  (status FAILED, make error 134).
+
+### integration_fixes_base (2 runs)
+
+fence and printf on the pristine build (`5c0e100`, link 20/32, old meaning),
+for comparison with `h_fence` and `h_printf`: their launch report prints in
+hexadecimal after the test (`hex` in `notes`).
+
+**Mapping-table sets (table-driven dispatch).** The `map_*` sets were written
+with `scripts/strip_log.py` (`--dir`, one raw directory per set); every file
+passed its loss check. All runs are on Vortex `4008c33` (branch
+`cs254a/map-table`, on the integration branch `cs254a/chiplet-d1d2` at
+`d28784c`; `3375070` on top changes only error messages) unless stated, and
+use the new link meaning (`LINK_MEANING` holds `new`): "link on" is
+`-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64`, the old 20 / 32.
+Every run made by `run_cases.sh` (in each set's `tools/`) starts with a `###
+run_cases` line holding its whole command, `VORTEX_DISPATCH_TABLE` included;
+the tables are in each set's `tools/tables/`, the lists (`<label> <app>
+<clusters> <cores> <args> <table> <flags>`) in `tools/lists/`. Raw logs:
+`logs/agents/agent-map/` in the project folder (git-ignored). Described in
+`docs/mapping_table_discussion.md`.
+
+### map_accept (21 runs)
+
+`scripts/accept/accept.sh <build> --new-link` on the default build of `3375070`: the
+21 reference cases, every LAUNCH, DATALINK, MEMHOME and PERF line equal to the
+goldens. 21 PASS. The same harness on `4008c33` also passed 21 of 21; its raw
+logs are in `logs/agents/agent-map/accept/`, not copied here. Described in
+§2.5.
+
+### map_equiv (60 runs)
+
+Mode 4 (`-DVX_CFG_CHIPLET_DISPATCH=4`) with the contiguous- and
+interleaved-equivalent tables against modes 1 and 2, and mode 3 with
+`-DVX_CFG_REBALANCE_BASE=2` and the same tables against bases 0 and 1 at
+pool 0 and 25: hub memory with the link on at 2x4 32x32, 4x4 and 4x8 64x64,
+per-chiplet first touch at 4x4, and the 9-group grid (4x1, `-n12`, link off).
+All 30 pairs equal line for line except the dispatch line (`notes/equiv_cmp.txt`,
+from `tools/cmp_pairs.py`). List: `tools/lists/equiv.txt`. Described in §2.5.
+
+### map_pins (14 runs)
+
+Core-pinned and mixed tables (`tools/tables/pins/`, from `mapper.py
+pinned`) on vecadd, sgemm -n32, multikernel (3 launches), cta_cluster -g9
+(clusters of 4, DXA on) and sgemm_chain -n64, at 4x2, 2x2 and 4x4, in mode 4
+and in mode 3 with base 2 and pool 0. Run with `VORTEX_CTA_TRACE=1`: each core
+prints every CTA it admits (`CTATRACE:` lines). `tools/check_pins.py` maps
+each traced block to its group and checks it ran on its chiplet and, if
+pinned, on its core: 0 mismatches in all 14 (`notes/pins_check.txt`). All 14
+pass. List: `tools/lists/pins.txt`. Described in §2.6.
+
+### map_errors (25 runs)
+
+On `3375070` (the error messages' final form); the 8 probes ran on `4008c33`.
+
+Each validation rule broken on purpose (`tools/tables/errors/`), in mode 4 on
+`sgemm_chain -n12` at 4x1, plus the missing table in modes 4 and 3: every run
+stops at its first launch (or at start) with an `Error: dispatch table
+<file>:<line>: ...` message. Also the 8 grid probes (`probe_*`), which use a
+1x1x1 table to read each test's grid from the error message. Lists:
+`tools/lists/errors.txt`, `tools/lists/probe.txt`. Described in §2.7.
+
+### map_study (248 runs)
+
+The step-1 study (§4): does a weighted static split match mode 3's
+run-time stealing? Eight points: 4x4 and 4x8 hub memory with chiplet 3's own
+link at 42 and 84 cycles per crossing (bandwidth 64), 4x4 with chiplet 3 at
+21 cycles and 4 B/cycle, 4x4 first touch with chiplet 3 at 42, and first
+touch alone at 4x4 and 4x8; all 64x64, link on.
+- `study_a` (40 runs, `tools/lists/study_a.txt`): modes 0, 1, 2 and mode 3
+  contiguous / interleaved at pool 25 per point. They equal the matching
+  `d2_slow` and `d2_first_touch` runs.
+- `study_b` (96 runs, `tools/lists/study_b.txt`, from
+  `tools/lists/gen_study_b.py`): four tables per point from `mapper.py`
+  (`tools/tables/study/`; profile-guided `prof_*` and mode 3's observed
+  per-launch counts `obs_*`, each weighted-contiguous `*_wc` and
+  weighted-interleaved `*_wi`), each run in mode 4 (`_d4_`) and in mode 3 with
+  the table as base at pool 0 and 25 (`_d3t_..._p0`, `_p25`).
+- `noise` (112 runs, labels `_g20` / `_g22`, `tools/lists/noise.txt` from
+  `gen_noise.py`): per point modes 0, 1, 2, mode 3 interleaved pool 25 and
+  the fastest run of each table kind, again at global link latency 20 and 22
+  with chiplet 3's own link held.
+All 248 pass. `notes/study_table.txt` (`tools/study_table.py`) tabulates
+cycles, idle share, link reads and CTAs / steals per chiplet;
+`notes/noise_table.txt` (`tools/noise_table.py`) the timing check.
+
+**sgemm_layers sets.** The four sets `layers_verify`, `layers_char`,
+`layers_noise` and `layers_slow_noise` were each written by
+`scripts/strip_log.py --dir` (`tools/stage.sh` in each set), and every file
+passed its loss check. All runs are on Vortex `6e19c97` (branch
+`cs254a/sgemm-layers`: the integration build `d28784c` plus the two tests) and
+use the new data-link meaning, as each set's `LINK_MEANING` file (`new`)
+records: "link on" is `-DVX_CFG_DATA_LINK_LATENCY=21
+-DVX_CFG_DATA_LINK_BW=64`, the hardware the older sets call 20 / 32. Mode 3
+runs use the interleaved base and a 25% pool. `tools/` holds the specs and the
+scripts (`run.sh` one blackbox run, `batch.sh` a spec over four build
+directories, `gen_*.sh` the specs, `analyze.py`, `verify_summary.py` and
+`slow_table.py` the tables); `notes/` holds the tables they printed. A spec
+line is `<label> <ref> <app> <clusters> <cores> <args> <CONFIGS...>` with `~`
+for a space in `<args>`; these specs are not in the `scripts/sgemm_sweep.sh`
+format; the same specs are in `scripts/specs/layers_*_spec.txt`, run with
+`scripts/run_spec.sh`. The raw logs are in
+`logs/agents/agent-layers/{verify,char,noise}/` in the project folder
+(git-ignored). Described in `docs/sgemm_layers_discussion.md`.
+
+### layers_char (144 runs)
+
+`sgemm_layers` (presets `mlp`, `decode`, `decode -m 4`, `mixed`) and
+`sgemm_irregular -n 64` (`-o row`, `-o col`) at 4x4 and 4x8, link on, hub
+memory, total L2 1 MB, under dispatch 0 to 3: at control latency 1 with the
+kernel boundary off (`*_L1`), at latency 16 with the boundary on and the hub
+barrier (`*_L16hub`), at latency 16 with the host round trip for modes 1 and 2
+(`*_L16host`), and at latency 16 with the boundary off for modes 0 and 3
+(`*_L16`). Labels: `c_<point>_<workload>_d<mode>_<variant>`. All pass. Spec:
+`tools/char_spec.txt`; tables: `notes/tables.md`. Described in §4.1-4.4.
+
+### layers_noise (96 runs)
+
+The `*_L1` runs of `layers_char` at data-link latency 20 and 22 (`*_lat20`,
+`*_lat22`), to check the order of the modes against central-dispatch timing
+noise. All pass. Spec: `tools/noise_spec.txt`; table: the last table of
+`notes/tables.md`. Described in §4.5.
+
+### layers_verify (107 runs)
+
+The correctness runs not in `layers_char`: 1x1 and 2x1 with small shapes
+(`-m 8 -d 16,32,8,16`, `-m 4 -d 8,64,4,16`, irregular `-n 16`), 2x4 with the
+presets, and at 4x4 per-chiplet memory with first touch (`f_pcft_*`) and
+chiplet 1 slow at link latency 42 and 64 B/cycle (`f_slow_*`), all under
+dispatch 0 to 3 with the link on; plus three inputs that must be refused
+(`x_bad_*`: M = 6, a dim of 10, irregular n = 18), which exit with their
+message before any launch. All 104 others pass. `notes/verify_matrix.md`
+lists, per group and workload, the modes that passed, including the 4x4 and
+4x8 runs of `layers_char`; `notes/slow_table.md` the slow-chiplet totals.
+Spec: `tools/verify_spec.txt`. Described in §3 and §4.6.
+
+### layers_slow_noise (24 runs)
+
+Modes 2 and 3 at 4x4 with chiplet 1 slow and every link latency moved by one
+cycle: global 20 with the slow chiplet at 41 (`*_lat20`), and 22 with 43
+(`*_lat22`); the `f_slow_*` runs of `layers_verify` are 21 / 42. Mode 3 stays
+0.4-2.4% ahead of interleaved dispatch on the M = 32 and M = 8 chains and
+13-14% ahead on the column kernel. All pass. Spec:
+`tools/slow_noise_spec.txt`; table: `notes/slow_table.md`. Described in §4.6.

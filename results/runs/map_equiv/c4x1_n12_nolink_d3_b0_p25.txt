@@ -1,0 +1,17 @@
+### run_cases c4x1_n12_nolink_d3_b0_p25: cd /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4 && VORTEX_CP_POLL_TIMEOUT_S=300  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_REBALANCE_BASE=0 -DVX_CFG_L2_SIZE=1048576' timeout 1200 ./ci/blackbox.sh --driver=simx --app=sgemm_chain --clusters=4 --cores=1 --l2cache --l3cache --args='-n12'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_REBALANCE_BASE=0 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_REBALANCE_BASE=0 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" runtime-simx > /dev/null
+Running: OPTS="-n12" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_REBALANCE_BASE=0 -DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=1 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_chain" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_chain -n12
+sgemm_chain vortex2: 12x12, chain=3
+grid 3x3 (9 CTAs/kernel), block 4x4
+LAUNCH: wall_cycles=4357, core_idle_cycles=3498, cores=4
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=3,2,2,2, stolen_per_chiplet=1,0,0,0
+LAUNCH: wall_cycles=4283, core_idle_cycles=3488, cores=4
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=3,2,2,2, stolen_per_chiplet=1,0,0,0
+LAUNCH: wall_cycles=4283, core_idle_cycles=3504, cores=4
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=25, ctas_per_chiplet=3,2,2,2, stolen_per_chiplet=1,0,0,0
+Elapsed: 68 ms
+PERF: instrs=13044, cycles=12917, IPC=1.010
+PASSED!
+### exit=0

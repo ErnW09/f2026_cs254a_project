@@ -1,0 +1,15 @@
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=100 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=100 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" runtime-simx > /dev/null
+Running: OPTS="-g9" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=100 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d2/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./cta_cluster -g9
+cta_cluster — broadcast SAXPY: out[i] = scale[i/K] * x[i] + y[i]
+  N elements  = 144
+  K (cluster) = 4  (each cluster fills one core)
+  clusters    = 9
+  scale stream bandwidth:
+    without cluster_dim : 36 loads (each CTA fetches its own copy)
+    with    cluster_dim : 9 loads (rank-0 fetches, multicasts to K-1 peers)
+    saving              : 3x on scale[]
+LAUNCH: wall_cycles=1739, core_idle_cycles=4518, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=100, ctas_per_chiplet=12,8,8,8, stolen_per_chiplet=0,0,0,0
+PASSED

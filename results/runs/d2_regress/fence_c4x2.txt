@@ -1,0 +1,24 @@
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3   -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3   -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/fence" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3   -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/fence" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d2/build2/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./fence -n64
+open device connection
+number of points: 8192
+buffer size: 32768 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x38000
+dev_dst=0x40000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=2430, core_idle_cycles=159a, cores=8
+LAUNCH: dispatch=rebalance, base=contiguous, pool_pct=19, ctas_per_chiplet=2,2,2,2, stolen_per_chiplet=0,0,0,0
+verify result
+cleanup
+PERF: instrs=19264, cycles=9256, IPC=2.081
+PASSED!

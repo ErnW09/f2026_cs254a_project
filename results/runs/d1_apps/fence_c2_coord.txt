@@ -1,0 +1,25 @@
+CONFIGS=-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/fence" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_KERNEL_BOUNDARY=1 -DVX_CFG_KMU_LINK_LATENCY=16 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/fence" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-d1/build/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./fence -n64
+open device connection
+number of points: 4096
+buffer size: 16384 bytes
+allocate device memory
+dev_src0=0x30000
+dev_src1=0x34000
+dev_dst=0x38000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+load kernel module
+launch kernel
+download destination buffer
+wait for completion
+LAUNCH: wall_cycles=2014, core_idle_cycles=154, cores=4
+BOUNDARY: mode=coordinator, last_retire=8195, kernel_end=8211, drain_end=8212, boundary_cycles=16
+CTRLLINK: cta=4, credit=4, completion=4, barrier=0, descriptor=0
+verify result
+cleanup
+PERF: instrs=9632, cycles=8177, IPC=1.178
+PASSED!

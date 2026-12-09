@@ -1,0 +1,41 @@
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-p decode" CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-layers/build3/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p decode
+sgemm_layers vortex2: M=8, dims 64,256,64,256,64, layers=4
+layer 0: 8x64 x 64x256, grid 64x2 (128 CTAs)
+layer 1: 8x256 x 256x64, grid 16x2 (32 CTAs)
+layer 2: 8x64 x 64x256, grid 64x2 (128 CTAs)
+layer 3: 8x256 x 256x64, grid 16x2 (32 CTAs)
+block 4x4
+LAUNCH: wall_cycles=63726, core_idle_cycles=313, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=532/4256 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=532/38304 req_bw_stall=220 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=532/4256 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=532/38304 req_bw_stall=223 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=532/4256 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=532/38304 req_bw_stall=222 rsp_bw_stall=1 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=532/4256 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=532/38304 req_bw_stall=228 rsp_bw_stall=1 wr_real_bytes=4096 amo_real_bytes=0
+LAUNCH: wall_cycles=58553, core_idle_cycles=161, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=16,16
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=580/4640 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=580/41760 req_bw_stall=72 rsp_bw_stall=16 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=580/4640 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=580/41760 req_bw_stall=73 rsp_bw_stall=14 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=580/4640 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=580/41760 req_bw_stall=70 rsp_bw_stall=18 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=580/4640 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=580/41760 req_bw_stall=72 rsp_bw_stall=21 wr_real_bytes=1024 amo_real_bytes=0
+LAUNCH: wall_cycles=63850, core_idle_cycles=436, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=64,64
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=533/4264 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=533/38376 req_bw_stall=236 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=531/4248 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=531/38232 req_bw_stall=236 rsp_bw_stall=2 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=533/4264 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=533/38376 req_bw_stall=221 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=531/4248 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=531/38232 req_bw_stall=232 rsp_bw_stall=1 wr_real_bytes=4096 amo_real_bytes=0
+LAUNCH: wall_cycles=58958, core_idle_cycles=136, cores=8
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=16,16
+DATALINK: clusters=2, ports_per_cluster=2, links=4
+DATALINK: link=0 cluster=0 port=0 req_rd=581/4648 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=581/41832 req_bw_stall=70 rsp_bw_stall=30 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=579/4632 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=579/41688 req_bw_stall=74 rsp_bw_stall=37 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=581/4648 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=581/41832 req_bw_stall=70 rsp_bw_stall=30 wr_real_bytes=1024 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=579/4632 req_wr=64/4608 req_amo=0/0 req_other=0/0 rsp_rd=579/41688 req_bw_stall=74 rsp_bw_stall=37 wr_real_bytes=1024 amo_real_bytes=0
+Elapsed: 3452 ms
+PERF: instrs=634112, cycles=244999, IPC=2.588
+PASSED!

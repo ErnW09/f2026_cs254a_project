@@ -1,0 +1,53 @@
+### run_cases pin_cta_cluster_c4x2_c_e1_d4: cd /work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4 && VORTEX_CP_POLL_TIMEOUT_S=300 VORTEX_CTA_TRACE=1 VORTEX_DISPATCH_TABLE=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/shared/map/tables/pins/cta_cluster_c4x2_c_e1.txt CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE' timeout 1200 ./ci/blackbox.sh --driver=simx --app=cta_cluster --clusters=4 --cores=2 --l2cache --l3cache --args='-g9'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" runtime-simx > /dev/null
+Running: OPTS="-g9" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=4 -DVX_CFG_EXT_DXA_ENABLE -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/cta_cluster" run-simx
+LD_LIBRARY_PATH=/work/vortex/.claude/worktrees/d1-d2-quirks/.claude/worktrees/agent-map/build4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./cta_cluster -g9
+cta_cluster — broadcast SAXPY: out[i] = scale[i/K] * x[i] + y[i]
+  N elements  = 144
+  K (cluster) = 4  (each cluster fills one core)
+  clusters    = 9
+  scale stream bandwidth:
+    without cluster_dim : 36 loads (each CTA fetches its own copy)
+    with    cluster_dim : 9 loads (rank-0 fetches, multicasts to K-1 peers)
+    saving              : 3x on scale[]
+CTATRACE: core=0 ctx=1 block=0,0,0
+CTATRACE: core=2 ctx=1 block=8,0,0
+CTATRACE: core=4 ctx=1 block=16,0,0
+CTATRACE: core=6 ctx=1 block=24,0,0
+CTATRACE: core=0 ctx=1 block=1,0,0
+CTATRACE: core=2 ctx=1 block=9,0,0
+CTATRACE: core=4 ctx=1 block=17,0,0
+CTATRACE: core=6 ctx=1 block=25,0,0
+CTATRACE: core=0 ctx=1 block=2,0,0
+CTATRACE: core=1 ctx=1 block=4,0,0
+CTATRACE: core=2 ctx=1 block=10,0,0
+CTATRACE: core=3 ctx=1 block=12,0,0
+CTATRACE: core=4 ctx=1 block=18,0,0
+CTATRACE: core=5 ctx=1 block=20,0,0
+CTATRACE: core=6 ctx=1 block=26,0,0
+CTATRACE: core=7 ctx=1 block=32,0,0
+CTATRACE: core=0 ctx=1 block=3,0,0
+CTATRACE: core=1 ctx=1 block=5,0,0
+CTATRACE: core=2 ctx=1 block=11,0,0
+CTATRACE: core=3 ctx=1 block=13,0,0
+CTATRACE: core=4 ctx=1 block=19,0,0
+CTATRACE: core=5 ctx=1 block=21,0,0
+CTATRACE: core=6 ctx=1 block=27,0,0
+CTATRACE: core=7 ctx=1 block=33,0,0
+CTATRACE: core=1 ctx=1 block=6,0,0
+CTATRACE: core=3 ctx=1 block=14,0,0
+CTATRACE: core=5 ctx=1 block=22,0,0
+CTATRACE: core=7 ctx=1 block=34,0,0
+CTATRACE: core=1 ctx=1 block=7,0,0
+CTATRACE: core=3 ctx=1 block=15,0,0
+CTATRACE: core=5 ctx=1 block=23,0,0
+CTATRACE: core=7 ctx=1 block=35,0,0
+CTATRACE: core=6 ctx=1 block=28,0,0
+CTATRACE: core=6 ctx=1 block=29,0,0
+CTATRACE: core=6 ctx=1 block=30,0,0
+CTATRACE: core=6 ctx=1 block=31,0,0
+LAUNCH: wall_cycles=1744, core_idle_cycles=4415, cores=8
+LAUNCH: dispatch=table, entries=9, pinned=9, ctas_per_chiplet=8,8,8,12
+PASSED
+### exit=0
