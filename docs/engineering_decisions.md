@@ -89,6 +89,7 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 - With the data link on, the memory drain hides most of it. Write-through stores keep a launch busy 5–48 cycles after the last retire (the coordinator at L=64 is busy up to 65 cycles, because its own completion messages are still crossing the link). At L=16 the boundary adds 4–78 cycles to chains of 83,000–173,000 cycles; at L=64 the hub barrier adds 0.19–0.44%.
 - Only the host round trip costs much: 3.5–3.8% at 4×4 and 6.8–7.2% at 4×8. Only there does the ranking of dispatch modes change: contiguous falls 1.6–1.9% behind the coordinator, and interleaved stays 3.2–4.9% ahead of it.
 - So under a fair barrier (through the hub, at the same link latency as the coordinator's) the kernel boundary does not separate the builds. It does only if the local view has to go through the host.
+- The boundary is a fixed cost per kernel, so its share of a chain does not fall as the chain grows: 0.03% for the coordinator and 0.06% for the hub barrier, and 3.6–3.7% for the host round trip, at chains of 1 to 12 kernels (A3, set `chain_length`).
 
 ## D2. Which dispatch policies do we compare?
 
@@ -135,6 +136,7 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 - **Compared with a compiled split (2026-12-08).** Mode 4 runs any split from a table, and a mapper writes weighted splits from a profile ([mapping_table_discussion.md](mapping_table_discussion.md)). With hub memory and one slow chiplet, a weighted-interleaved table run by the local view matches or beats mode 3 at every point and timing setting: 0.4–6.1% faster, and a tie at 4×8 with chiplet 3 at 42. Its counts come from a profile of contiguous dispatch. So the slow-chiplet win comes from the split, which a compiler can know, not from run-time adaptivity.
 - Under first touch the split moves the pages, so a profile taken under one split misfits another. There a weighted table as mode 3's base, with pool 25, is the fastest configuration measured: 1.6–4.0% ahead of plain mode 3, and ahead of every static mode at 4×4 first touch, though only 0.4–0.7% ahead of the next-best run.
 - **New workloads (2026-12-08).** On the `sgemm_layers` chains of uniform width, mode 3 makes the same split as interleaved dispatch and ties it. On the triangular kernel whose work grows by column, it recovers most of interleaved dispatch's 16.5% loss at 4×4 (to 1.5% behind contiguous), but little at 4×8 (19.4% behind). See [sgemm_layers_discussion.md](sgemm_layers_discussion.md).
+- **Launch-buffer depth (2026-12-08).** With a slow chiplet, mode 3 steals 12 CTAs at depth 1 and none at depth 8, where each core's share is committed early; the chain is then 2.7% slower (A2, set `launch_depth`). Stealing on completion messages instead of admissions would remove that dependence.
 
 ## D3. What CTA message format goes over the control link?
 
@@ -224,6 +226,12 @@ Any split can now also be given as a table (mode 4, [mapping_table_discussion.md
 - **Same L3.** Use `--l2cache --l3cache` in every build.
 - **Record settings.** Save the full `CONFIGS` string with every result.
 
+**Measured (2026-12-08).** The monolithic reference at equal total cores (A1, set `equal_cores`; sgemm_chain 64×64, total L2 1 MB):
+
+- With the data link off, splitting a 1×8 or 1×16 build into 2 or 4 chiplets costs −0.6% to +2.4% under any dispatch mode.
+- With the link on (21 cycles, 64 B/cycle per chiplet), interleaved dispatch and mode 3 lose 3.2–5.6% against the monolithic build, contiguous 5.6–13.2% and central dispatch 6.5–15.0%.
+- Going from 2 to 4 chiplets at 16 cores barely changes interleaved dispatch (+5.6% against +5.4%) but nearly doubles central dispatch's loss (+8.4% against +15.0%).
+
 ## D6. How big is each CTA?
 
 **Question.** How big should each CTA be?
@@ -269,6 +277,8 @@ Any split can now also be given as a table (mode 4, [mapping_table_discussion.md
 - 4×8: 92,441 / 92,441 / 91,298.
 
 Latency 64 does not slow either point down; the small drops are inside the ±2% timing noise of central dispatch ([chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.6). Under per-chiplet first touch at 4×4, latency 16 also leaves central and mode-3 dispatch unchanged. With the kernel boundary modelled, latency adds the boundary cost in D1 and nothing else. Runs: sets `d1_study` and `d2_first_touch` ([kernel_boundary_discussion.md](kernel_boundary_discussion.md) §4.2, [rebalance_discussion.md](rebalance_discussion.md) §4.4).
+
+A2 (set `launch_depth`) covers every buffer depth from 1 to 8 at 4×4 and 4×8: control latency 16 gives exactly the same cycle count as latency 1 at each depth, for central dispatch and for mode 3. Depth does matter to central dispatch itself: at 4×8 the chain takes 92,470 cycles at depth 1, 92,441 at 2, 89,859 at 4 and 84,120 at 8, where idle falls to 0.3% and central dispatch is within 0.8% of interleaved.
 
 ## D8. What design space do we explore, and how do real link technologies map onto SimX?
 
