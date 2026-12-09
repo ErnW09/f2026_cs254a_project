@@ -4,6 +4,8 @@ Notes from reviewing the interleaved-dispatch and data-link runs, 2026-12-07. Vo
 
 Revised later on 2026-12-07 after a cross-check against the code and further runs. The link's latency is one cycle more than its setting (§2.2). The +0.2% first put down to bandwidth is that extra cycle (§4.1). §4.4 adds runs with several cores per chiplet, where interleaved is faster than contiguous and stock dispatch is the slowest.
 
+**Revised 2026-12-08: the link settings changed meaning** (Vortex `1e27fdd`; [link_settings_discussion.md](link_settings_discussion.md)). `VX_CFG_DATA_LINK_LATENCY` is now the cycles a crossing adds, and `VX_CFG_DATA_LINK_BW` is bytes per cycle per chiplet. Every setting in this note is in the old meaning: old L / B is new L + 1 / 2B, so the link here (old 20 / 32) is new 21 / 64. The hardware and every number are unchanged; the runs reproduce exactly under the new labels. §2.2's description of the latency and §5 item 1 describe the old code. The ~8 B of real data per write (§4.2, §5 item 3) is now measured: exactly 8 B per write. Since then, D1's kernel boundary is modelled ([kernel_boundary_discussion.md](kernel_boundary_discussion.md)) and D2's chunk-then-rebalance policy exists as dispatch mode 3 ([rebalance_discussion.md](rebalance_discussion.md)).
+
 `c2_mode2_link` is `sgemm_chain` on 2 clusters (chiplets) × 1 core with L2 and L3 on, `VX_CFG_CHIPLET_DISPATCH=2`, and the data link on. It combines two things: interleaved local-view dispatch, where chiplet k takes the CTA groups g with g % C = k, and the die-to-die data link between each chiplet's L2 and the shared L3.
 
 ## Summary
@@ -12,7 +14,7 @@ Revised later on 2026-12-07 after a cross-check against the code and further run
 - **Interleaved reads more data across the dies than contiguous, and the gap grows with chiplet count.** At 4 chiplets it reads 55% more blocks and moves 24% more link bytes (§4.3).
 - **Interleaved is still the faster of the two once a chiplet has several cores.** At 4 or 8 cores per chiplet it finishes 4–7% sooner than contiguous with the link on, and 1–3% sooner with free links. Stock central dispatch is the slowest of the three there (§4.4).
 - **At this scale the link's cost is all latency.** Latency alone explains the whole 6.9% slowdown over `c2_stock`. Bandwidth adds nothing at 32 B/cycle per port and 0.25% at 8 B/cycle, because the link is under 1% used (§4.1).
-- **The link adds one cycle more than its setting, each way.** `DATA_LINK_LATENCY=20` costs 21 cycles per crossing, and a link built with latency 0 still costs 1 (§2.2, §4.1).
+- **The link adds one cycle more than its setting, each way.** `DATA_LINK_LATENCY=20` costs 21 cycles per crossing, and a link built with latency 0 still costs 1 (§2.2, §4.1). Fixed on 2026-12-08: the setting is now the cycles added (new 21 for this link), and a bandwidth limit needs latency ≥ 1 ([link_settings_discussion.md](link_settings_discussion.md)).
 - **Write-through writes dominate link traffic.** They are 59% of link bytes, and each carries about 8 B of real data while being charged 64 B. The rule for charging writes changes claim 2's control/data split by about 2× (§4.2, §5).
 - At 2 chiplets × 1 core, interleaved is the same assignment stock round-robin makes, so `c2_mode2_link` and `c2_stock_link` match exactly in cycles and reads. With several cores per chiplet the two separate (§4.4).
 
@@ -25,8 +27,8 @@ Revised later on 2026-12-07 after a cross-check against the code and further run
 | Setting | Value |
 |---|---|
 | Dispatch | Interleaved local view (`CHIPLET_DISPATCH=2`) |
-| `DATA_LINK_LATENCY` | 20. The link adds 21 cycles each way, one more than the setting (§2.2) |
-| `DATA_LINK_BW` | 32 B/cycle per lane, so 64 B/cycle per chiplet in each direction |
+| `DATA_LINK_LATENCY` | 20. The link adds 21 cycles each way, one more than the setting (§2.2). Old meaning; new setting 21 |
+| `DATA_LINK_BW` | 32 B/cycle per lane, so 64 B/cycle per chiplet in each direction. Old meaning; new setting 64 |
 | `DATA_LINK_HEADER` | 8 B (default) |
 | Everything else | As `c2_stock`: 1 core per chiplet, 4 warps × 4 threads, 1 MB L2 per cluster, 2 MB L3, 16×16, chain of 3 |
 
@@ -47,7 +49,8 @@ Added in Vortex commit `0662e41`, alongside contiguous dispatch. It uses the sam
 Added in Vortex commits `86669b7` and `e1f7fe9`. The model is `sim/simx/bw_link.h`, wired in at `sim/simx/processor.cpp:198-219`.
 
 - **Where it sits.** One request lane and one response lane per L2 memory port, between the cluster's L2 and the L3. Each cluster has 2 ports, so each chiplet has 4 lanes.
-- **Latency.** The link adds `DATA_LINK_LATENCY` + 1 cycles each way, one more than the setting.
+- **Latency.** At `e1f7fe9`: the link adds `DATA_LINK_LATENCY` + 1 cycles each way, one more than the setting.
+  - Since `1e27fdd` the lane releases a message so that a crossing adds exactly the setting, and a link with latency 0 and a bandwidth limit does not compile.
   - A message waits `DATA_LINK_LATENCY` cycles in the lane (`bw_link.h:90`) and then takes one more cycle to leave it (`bw_link.h:93`). The stock wiring has neither step.
   - Here every crossing takes 21 cycles longer than stock, so every L2 miss pays 42 extra cycles.
   - A link built with latency 0 (any bandwidth set) still adds 1 cycle each way. §4.1 measures it.
@@ -55,6 +58,7 @@ Added in Vortex commits `86669b7` and `e1f7fe9`. The model is `sim/simx/bw_link.
 - **Buffering.** Each lane holds enough messages to cover its latency at one message per cycle: a power of two at least the latency, plus 2, so 34 at latency 20 (`bw_link.h:54`, `:66-68`). When it is full, it pushes back on the L2.
 - **Bandwidth.** A token bucket (`bw_link.h:83-99`):
   - Each lane earns `DATA_LINK_BW` bytes of credit per cycle, capped at one cycle's worth.
+  - Since `1e27fdd` a lane earns `DATA_LINK_BW` / ports, so the setting is per chiplet (exact fractions when it does not divide).
   - A message may leave when the credit is positive. Its whole size is then deducted, possibly taking the credit negative, and the next message waits until it recovers.
   - So a 72 B message at 32 B/cycle takes 2.25 cycles of the lane on average. A lane never carries more than one message per cycle.
   - The largest message is 72 B, so a setting of 72 B/cycle or more never limits anything.
@@ -69,7 +73,7 @@ Added in Vortex commits `86669b7` and `e1f7fe9`. The model is `sim/simx/bw_link.
   | Other request | 8 | `req_other` |
   | Response with data | 8 + 64 | `rsp_rd` |
 
-  A write is charged a full 64 B block however few bytes its byte mask covers. All responses share one counter.
+  A write is charged a full 64 B block however few bytes its byte mask covers. All responses share one counter. Since `1e27fdd` each `DATALINK` line also reports `wr_real_bytes` and `amo_real_bytes` (header + enabled bytes); timing still charges the full block.
 - **Counters.** Messages and bytes by type, plus `bw_stall_cycles`: the cycles a message was ready to leave but waited only on bandwidth. They are cleared at the start of each launch (`processor.cpp:398-399`) and printed after it as `DATALINK` lines, one per lane pair with its cluster and port (`processor.cpp:452-462`).
 - **Off by default.** With latency and bandwidth both 0, no link is built and the L2 connects straight to the L3 (stock wiring).
 - **What does not cross it.** Control traffic (KMU lanes and credits, which have their own control link in mode 0), the host's DMA into the L3, page-table walks (virtual memory is off), and global barriers.
@@ -101,7 +105,7 @@ All runs passed. "Cycles" is the sum of the three `LAUNCH` wall-clock counts. Li
 | `c2_mode2_link` | 20 | 32 | 31,499 | +6.9% | 81 / 1 |
 | `c2_mode2_bw8` | 20 | 8 | 31,577 | +7.1% | 688 / 100 |
 
-"Latency" is the `DATA_LINK_LATENCY` setting; the link adds one cycle more (§2.2). The two stock-dispatch rows are comparable because stock makes the same assignment at 2 chiplets × 1 core.
+"Latency" is the `DATA_LINK_LATENCY` setting; the link adds one cycle more (§2.2). The two stock-dispatch rows are comparable because stock makes the same assignment at 2 chiplets × 1 core. New-meaning settings for these rows: `c2_mode2_bw32` 1 / 64, `c2_stock_bwhuge` 1 / 200000, `c2_stock_lat1` 2 / 0, `c2_mode2_lat20` 21 / 0, `c2_mode2_link` 21 / 64, `c2_mode2_bw8` 21 / 16.
 
 - **Latency accounts for the whole slowdown.** At 32 B/cycle, bandwidth adds nothing on top of latency; even at 8 B/cycle it adds only 0.25%.
 - **The +0.2% of `c2_mode2_bw32` is not bandwidth.** It is the extra cycle the link adds each way once it is built. `c2_stock_bwhuge` has a limit that never applies and no stall cycles, and takes the same 29,541 cycles. Each further cycle of latency costs about as much: setting 1 adds another 82 cycles.
@@ -122,7 +126,7 @@ Per launch, both chiplets, `c2_mode2_link`:
 
 - That is 15.6 KB of link traffic for 3 KB of matrices (A, B and C are 1 KB each).
 - Writes are 59% of it. The L2 is write-through whenever an L3 exists (`c2_stock_discussion.md` §4.4), so every store crosses the link.
-- C is 1 KB written in 128 messages, about 8 B of real data per message, each charged 64 B of data plus the header.
+- C is 1 KB written in 128 messages, exactly 8 B of real data per message (measured since 2026-12-08: `wr_real_bytes`), each charged 64 B of data plus the header.
 
 ### 4.3 Interleaved against contiguous at 4 chiplets
 
@@ -144,7 +148,7 @@ An interleaved chiplet reads A + B, and a contiguous one reads A/C + B. That hol
 
 ### 4.4 Several cores per chiplet
 
-2 and 4 chiplets with 4 or 8 cores each, total L2 held at 1 MB, same link (setting 20, 32 B/cycle per lane), chain of 3. "Stock" is central dispatch with a free control link.
+2 and 4 chiplets with 4 or 8 cores each, total L2 held at 1 MB, same link (old setting 20, 32 B/cycle per lane; new 21 / 64), chain of 3. "Stock" is central dispatch with a free control link.
 
 | Chiplets × cores, matrix | Dispatch | Cycles | vs stock | Reads per launch | Cores idle |
 |---|---|---|---|---|---|
@@ -198,7 +202,7 @@ The first two configurations with the data link off:
 - The link amplifies the effect. With it off, the spread is 1.4% and stock idles 0.86% (`c2_stock_discussion.md` §5).
 - More CTAs per core remove the waiting but not the gap. At 64 CTAs per core (4×4, 128×128) every core still runs exactly the same number, the spread falls to 0.4% and idle time to 0.3%. Contiguous is still 1.4% faster than stock and interleaved 5.3% faster, because every stock core is slower, not because some wait.
 
-**Checked since (2026-12-08): how much the stock numbers move with timing.** The link latency setting was moved by one, to 19 and 21. The static modes move smoothly, by 0.2–1.6% per step. Stock dispatch moves by up to 3.6% in either direction: at 4×8 it takes 89,210, 92,441 and 90,387 cycles at settings 19, 20 and 21, and idles 3.7%, 6.2% and 3.3% of core time.
+**Checked since (2026-12-08): how much the stock numbers move with timing.** The link latency setting was moved by one, to old settings 19 and 21 (new 20 and 22). The static modes move smoothly, by 0.2–1.6% per step. Stock dispatch moves by up to 3.6% in either direction: at 4×8 it takes 89,210, 92,441 and 90,387 cycles at settings 19, 20 and 21, and idles 3.7%, 6.2% and 3.3% of core time.
 
 - Stock is still the slowest of the three at every design point and setting.
 - It is 0.9–2.1% behind contiguous and 5.0–9.3% behind interleaved, except at 4×8 with setting 20, where it is 5.0% and 10.7% behind. The "1–5%" and "5–11%" above take their upper ends from that one run.
@@ -212,13 +216,12 @@ At this scale the stock KMU is not dynamic in any useful sense. A core holds up 
 
 1. **The parameters are not calibrated, and both need converting before use.**
    - 20 cycles and 32 B/cycle were placeholders.
-   - Bandwidth is set per lane and each chiplet has 2 lanes per direction, so presets must divide a chiplet's bandwidth by 2 (`c2_stock_discussion.md` §4.4, item 5).
-   - The latency modeled is the setting plus 1 (§2.2), so presets must subtract 1. A link with a bandwidth limit and no added latency cannot be configured.
+   - Fixed 2026-12-08 (`1e27fdd`): the bandwidth setting is per chiplet and the latency setting is the cycles added, so presets need no conversion. A built link adds at least 1 cycle; a bandwidth-only link is rejected at compile time.
    - D8 puts the interface latency of real links under one cycle, so presets may be only a few cycles. One extra cycle is a large error there.
 2. **Bandwidth sweeps will show nothing at this scale.** The link is under 1% used here and about 2% used at 4×8 with 64×64 matrices. Until the ratio of compute to link bandwidth is realistic (D8's per-core scaling, more cores per chiplet, larger GEMMs), latency is the only link parameter that matters.
 3. **Write charging decides claim 2.** A rough estimate per launch at 16×16, ignoring credit returns:
 
-   | Control message format (D3) | Control bytes | Share, writes charged a full block | Share, writes charged their real bytes (~8 B + header) |
+   | Control message format (D3) | Control bytes | Share, writes charged a full block | Share, writes charged their real bytes (8 B + header, measured) |
    |---|---|---|---|
    | (a) Stock `kmu_req_t`, 98 B per CTA | 1,568 | 9.1% | 15.7% |
    | (b) 81 B descriptor per chiplet, then ~16 B per CTA | 418 | 2.6% | 4.7% |
@@ -239,7 +242,7 @@ At this scale the stock KMU is not dynamic in any useful sense. A core holds up 
 
 ## Run logs
 
-All logs are in `logs/sgemm_chain/` (git-ignored, so the commands reproduce them). Each run uses the command in §1 with `--clusters`, `--args` and `CONFIGS` set as below; "—" means the option is left out. `LINK` stands for `-DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32`.
+All logs are in `logs/sgemm_chain/` (git-ignored, so the commands reproduce them). Each run uses the command in §1 with `--clusters`, `--args` and `CONFIGS` set as below; "—" means the option is left out. `LINK` stands for `-DVX_CFG_DATA_LINK_LATENCY=20 -DVX_CFG_DATA_LINK_BW=32` (old meaning; on `1e27fdd` and later use `-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64`).
 
 | Log | `--clusters` | `--args` | `CONFIGS` |
 |---|---|---|---|

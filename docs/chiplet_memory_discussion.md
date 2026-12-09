@@ -6,6 +6,8 @@ Notes from adding a per-chiplet memory model and comparing it with the existing 
 
 **The first results were redone.** The first sweep showed first touch putting every shared page on one chiplet. A review traced that to a tie-break, and fixing it exposed a second cause: instruction fetches crossed the link like data. Both are corrected (§3.8), and every number in §4 is from the corrected model. The first sweep is kept as `results/chiplet_memory_v1.csv`.
 
+**Link settings (2026-12-08).** Every link setting in this note is in the old meaning: the runs used old 20 / 32, which is 21 cycles per crossing and 64 B/cycle per chiplet, written 21 / 64 since Vortex `1e27fdd` ([link_settings_discussion.md](link_settings_discussion.md)). The sensitivity settings 19 and 21 are new 20 and 22. The numbers are unchanged; the hub, per-chiplet and 1-hop rows at 4×4 and the 4×8 sensitivity points were rerun under the new labels and match exactly. The kernel boundary (D1) and chunk-then-rebalance dispatch (D2) are now modelled, including under per-chiplet memory ([kernel_boundary_discussion.md](kernel_boundary_discussion.md) §4.4, [rebalance_discussion.md](rebalance_discussion.md) §4.2).
+
 ## Summary
 
 - **The simulator now has two memory organizations.** Hub memory is the existing model: one shared L3 and one DRAM at the hub. Per-chiplet memory is new: each compute chiplet has its own memory-side cache and DRAM, and the hub holds only the coordinator. `VX_CFG_CHIPLET_MEMORY` selects between them (§1, §3).
@@ -68,7 +70,7 @@ Under hub memory the L1.5's "remote only" rule has no meaning, because everythin
 - **A citation for the reset and for write-through.** MCM-GPU flushes its private caches at kernel boundaries and makes the L1.5 write-through. Vortex's reset before every launch and its write-through L2 match that. This supports keeping the reset in D1.
 - **Their breakdown predicts ours.** Contiguous scheduling alone gave them nothing; the gain came with first touch. Under hub memory, our contiguous dispatch also changes run time little.
 - **They name claim 3 as future work.** Two of their workloads have CTAs of unequal work and lose to the coarse static split. The paper expects "a dynamic CTA scheduler to obtain further performance gain" (§5.2, §5.4).
-- **Link calibration for D8.** 768 GB/s at 1 GHz for 64 SMs is 12 B/cycle per SM. Scaled per core, a chiplet of 4–8 cores gets 48–96 B/cycle. The placeholder used so far (64 B/cycle per chiplet, 21 cycles per crossing) sits in that range.
+- **Link calibration for D8.** 768 GB/s at 1 GHz for 64 SMs is 12 B/cycle per SM. Scaled per core, a chiplet of 4–8 cores gets 48–96 B/cycle. The placeholder used so far (64 B/cycle per chiplet, 21 cycles per crossing) sits in that range (settings 21 / 64 in the new meaning).
 - **A regime difference.** Their link is the bottleneck: memory-intensive applications lose 40% at 768 GB/s against 6 TB/s (§3.3.2). Ours is under 2% used, so latency is the only link cost that shows.
 
 ## 3. The per-chiplet memory model
@@ -93,7 +95,7 @@ The last five matter only when `VX_CFG_CHIPLET_MEMORY=1`.
 - **One memory partition per chiplet.** Each is a memory-side cache in front of its own DRAM model. The cache is the L3 model at `VX_CFG_L3_SIZE` / C, so total capacity matches hub memory. All partitions back onto one RAM: there is one global address space.
 - **Every page has one home.** Interleaved placement fixes it by address. First touch homes a page at the chiplet whose data request for it reaches memory first during a kernel, and the home never changes afterwards. Host uploads and instruction fetches do not place pages; a page first referenced by a fetch is homed by the interleave rule.
 - **A local access costs no link.** A request for a page homed on the requester's own chiplet has the timing of a hub-memory build with the data link off.
-- **A remote access crosses the data link** `VX_CFG_MEM_REMOTE_HOPS` times each way. Each crossing costs what one crossing costs under hub memory in the same build. With the link at setting 20, a crossing is 21 cycles (`c2_mode2_link_discussion.md` §2.2), so a remote access through the hub adds 84 cycles for the round trip.
+- **A remote access crosses the data link** `VX_CFG_MEM_REMOTE_HOPS` times each way. Each crossing costs what one crossing costs under hub memory in the same build. With the link at old setting 20 (new 21), a crossing is 21 cycles, so a remote access through the hub adds 84 cycles for the round trip.
 - **Instruction fetches stay on the chiplet.** Each chiplet is taken to hold the read-only program, so a fetch never pays the link. Only the timing of that copy is modeled: the code page still has one home, and every chiplet's fetches are served there at local cost (§5 item 10).
 - **With the link off, remote accesses are free,** as crossings are under hub memory.
 - **Host traffic is free,** as it is under hub memory. It reaches the page's home partition without crossing a link.
@@ -152,7 +154,7 @@ These fail at compile time with a message (`sim/simx/constants.h:146-176`): per-
 
 - **Correctness.** 54 runs of 18 regression tests under three per-chiplet configurations, plus larger cases: all passed. The tests cover atomics, fences, global barriers, I/O addresses and several kernels, with 2, 3 and 4 chiplets, page sizes of 64 B to 4 KB, 1 to 3 hops and both placements. The multi-threaded simulator gives the same cycles as the serial one.
 - **One home per page.** An audit of five debug traces under first touch found no request served by a partition other than the page's home, including with pages smaller than a cache line. Interleaved placement has one home by construction.
-- **Remote cost.** Measured per message at link setting 20: 21 cycles on the request path at 1 hop and 42 at 2 hops, and 21 per hop on the response path. One hub-memory crossing is also 21. `DATALINK` counts each remote message once, and equals the `MEMHOME` remote counts.
+- **Remote cost.** Measured per message at old link setting 20 (new 21): 21 cycles on the request path at 1 hop and 42 at 2 hops, and 21 per hop on the response path. One hub-memory crossing is also 21. `DATALINK` counts each remote message once, and equals the `MEMHOME` remote counts.
 - **Local cost.** At 1 cluster every access is local, so per-chiplet memory should match hub memory. It matches exactly for `sgemm`, `vecadd` and `sgemm_chain` under interleaved pages. A memory stress test differs by under 0.1% (§5 item 2).
 - **Counts.** Under the static dispatch modes, local plus remote requests equal hub memory's link counts exactly.
 
@@ -190,7 +192,7 @@ What the second correction changed, cycles for the chain with the link on (centr
 
 ## 4. Results
 
-All runs are `sgemm_chain` with a chain of 3, total L2 held at 1 MB, and the link at setting 20 and 32 B/cycle per lane unless stated. "Cycles" is the sum of the three `LAUNCH` wall-clock counts. Dispatch is central (stock KMU), contiguous or interleaved (`VX_CFG_CHIPLET_DISPATCH` 0, 1, 2). "Interleaved pages" is the placement policy, which is separate from interleaved dispatch. Per-chiplet runs use the defaults: code local, seed 0, 2 hops. All runs passed. Every run is a row of `results/all_runs.csv`; the main sweep is also `results/chiplet_memory.csv`.
+All runs are `sgemm_chain` with a chain of 3, total L2 held at 1 MB, and the link at old setting 20 and 32 B/cycle per lane (new 21 / 64) unless stated. "Cycles" is the sum of the three `LAUNCH` wall-clock counts. Dispatch is central (stock KMU), contiguous or interleaved (`VX_CFG_CHIPLET_DISPATCH` 0, 1, 2). "Interleaved pages" is the placement policy, which is separate from interleaved dispatch. Per-chiplet runs use the defaults: code local, seed 0, 2 hops. All runs passed. Every run is a row of `results/all_runs.csv`; the main sweep is also `results/chiplet_memory.csv`.
 
 ### 4.1 Hub memory against per-chiplet memory
 
@@ -323,7 +325,7 @@ At 256×256 each matrix is 256 KB, which is 64 pages, and one page is exactly on
 
 ### 4.6 How much the numbers move with a one-cycle change
 
-Central dispatch hands out CTAs as cores free up, so which core gets which CTA depends on timing. To see how much that matters, the link latency setting was moved by one, to 19 and 21, for hub memory and for per-chiplet interleaved pages. Cycles for the chain at settings 19 / 20 / 21. Figure: `results/figures/central_sensitivity.png`.
+Central dispatch hands out CTAs as cores free up, so which core gets which CTA depends on timing. To see how much that matters, the link latency setting was moved by one, to old 19 and 21 (new 20 and 22), for hub memory and for per-chiplet interleaved pages. Cycles for the chain at old settings 19 / 20 / 21. Figure: `results/figures/central_sensitivity.png`.
 
 | Design point | Memory | Central | Contiguous | Interleaved |
 |---|---|---|---|---|
@@ -352,7 +354,7 @@ What this does to the claims so far:
 3. **Fence messages are counted as link reads.** Under per-chiplet memory a fence is copied to every partition, and the remote copies are booked in `DATALINK` as reads. `MEMHOME` does not count them. For `sgemm_chain` the two agree exactly. For tests that fence often they do not, which matters if link reads are quoted as data traffic for claim 2.
 4. **A per-chiplet build has more memory hardware than a hub build.** Each partition has a full copy of the platform DRAM model and a cache with as many banks and miss buffers as the hub's L3. At 4 chiplets that is 4 times the DRAM bandwidth. Only cache capacity is held equal. This favours per-chiplet memory, and it still loses at 2 hops.
 5. **Remote paths are private to the requester.** Requests from several chiplets to one home do not contend on that chiplet's link. This understates the cost when every shared page sits on one chiplet. The hop count is also the same for every pair of chiplets, so a ring's unequal distances are not modeled.
-6. **It inherits the link's quirks.** A crossing costs the latency setting plus 1, and the bandwidth setting is per lane (`c2_mode2_link_discussion.md` §2.2). Two hops double the extra cycle.
+6. **It inherited the link's quirks** until 2026-12-08: a crossing cost the latency setting plus 1, and the bandwidth setting was per lane. Both are fixed in `1e27fdd` ([link_settings_discussion.md](link_settings_discussion.md)); the runs here keep the old labels.
 7. **First touch starts cold, and placement is free.** The cold first kernel is a consequence of how the model keeps one cache per page, not a cost a real design must pay. Assigning a page its home costs no cycles and moves no data. The first review sketched a sounder scheme, not built: give an uploaded page a provisional home where it is cached warm, and when a different chiplet touches it first, write it back, move it, and count the move.
 8. **The 32×32 and 64×64 workloads are a handful of pages.** At 4 KB the 32×32 chain touches 7 pages and the 64×64 chain 16. Placement results at this granularity are coarse. Either shrink `VX_CFG_MEM_PAGE_SIZE` (256 B at 64×64 gives the 64 pages per matrix that 4 KB gives at 256×256) or run 256×256, which also brings cache capacity into play (§4.5).
 9. **The two placements address a partition differently.** Interleaved partitions use a dense local address space, and first-touch partitions use global addresses. That can matter once a working set outgrows a partition's cache.
@@ -393,9 +395,11 @@ scripts/sgemm_sweep.sh --app=sgemm_chain scripts/specs/chiplet_memory.txt result
 | `chiplet_memory_seeds` | `chiplet_memory_seeds.txt` | First touch with seeds 1 to 3 (§4.3) |
 | `cold_start_warm`, `cold_start_cold` | `cold_start.txt`, the second with `--env='VORTEX_CP_NO_ALLOC_MIN=1'` | The cold-start table (§4.4) |
 | `chiplet_memory_large` | `chiplet_memory_large.txt`, with `--timeout=900` | 128×128 and 256×256 (§4.5) |
-| `central_sensitivity` | `central_sensitivity.txt` | Link latency 19 and 21, hub memory and interleaved pages (§4.6) |
+| `central_sensitivity` | `central_sensitivity.txt` | Link latency old 19 and 21 (new 20 and 22), hub memory and interleaved pages (§4.6) |
 | `tiefix`, `verify2` | none; run by hand, commands in their `tools/` folders | The runs made while correcting the model, and the second review's runs |
 | `numa`, `verify`, `probes` | none; run by hand, commands in their `tools/` folders | The implementer's and the first review's runs, and the first 256×256 runs, all before the corrections |
+
+The specs in `scripts/specs/` are in the old meaning. On Vortex `1e27fdd` or later run their `_newlink` copies (`scripts/convert_link_specs.py`).
 
 Each run's own output is `results/runs/<set>/<label>.txt`. Raw logs and debug traces are git-ignored, so they exist only in the working tree that ran them (`logs/`, including `logs/tiefix/` and `logs/verify2/` for the corrections and their review).
 

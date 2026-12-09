@@ -4,6 +4,8 @@ Notes from reviewing the first `sgemm_chain` runs, 2026-12-07. Vortex at `e1f7fe
 
 Revised later on 2026-12-07 after a cross-check against the code and further runs. Changed: §2 (how many CTAs a core holds), §4.4 items 5 and 6 (L3 ports, and why caches are reset), §5 (idle time with the data link on, time per run) and §7 (Yosys is already installed).
 
+**Revised 2026-12-08:** the data-link settings changed meaning (Vortex `1e27fdd`; [link_settings_discussion.md](link_settings_discussion.md)). `VX_CFG_DATA_LINK_BW` is now per chiplet, so §4.4 item 5's halving no longer applies to new settings. The link here (old 20 / 32) is new 21 / 64. The gap between kernels (§4.4 item 6, §6 item 1) is now modelled as an option ([kernel_boundary_discussion.md](kernel_boundary_discussion.md)), and per-chiplet memory (§4.4 item 4) exists ([chiplet_memory_discussion.md](chiplet_memory_discussion.md)).
+
 `c2_stock` is the label for `sgemm_chain` on 2 clusters with L2 and L3 on and every project setting at its default. "c2" means 2 clusters, and each cluster stands for one chiplet. The label is only a log-file name, not a Vortex or project convention.
 
 ## Summary
@@ -12,7 +14,7 @@ Revised later on 2026-12-07 after a cross-check against the code and further run
 - In Vortex's own terms it is a **monolithic** 2-cluster chip. "2 chiplets" is only a label until the links have a cost. It is not D5's monolithic reference (1 cluster × N cores with one shared L2), so the two are different reference points (§3).
 - Its main use is as the zero-cost starting point: the coordinator build is this configuration with a slower control link, and the local-view builds are measured against it.
 - Vortex's cluster maps cleanly onto a compute chiplet at the boundaries, but six modeling gaps matter for the study (§4.4). Two affect sweeps directly:
-  - The data link is built per L2 memory port, and each cluster has 2 ports, so `VX_CFG_DATA_LINK_BW` is half a chiplet's link bandwidth.
+  - The data link is built per L2 memory port, and each cluster has 2 ports, so `VX_CFG_DATA_LINK_BW` is half a chiplet's link bandwidth. (Until 2026-12-08. Since `1e27fdd` the setting is per chiplet and split over the ports.)
   - The L2 is write-through whenever an L3 exists, so every store crosses the data link separately.
 - With free links, cores sit idle very little: 0.03% of core time at 1 core per chiplet and under 1% at 32 cores. The gap between kernels costs nothing in the simulator, so it adds none (§5).
 - With the data link on, stock dispatch leaves cores idle 6.2% of the time at 32 cores. It is 5% slower than contiguous local-view dispatch and 11% slower than interleaved. Every core gets the same number of CTAs, but the cores finish at different times (§5).
@@ -101,14 +103,14 @@ One project change sits on the default path: the core's launch buffer (`CtaDispa
 1. **A core is much smaller than an SM.** It has 4 warps × 4 threads (16 threads), against roughly 2,000 resident threads on a modern SM. One CTA fills the core, and with 1 core per cluster a "chiplet" is one tiny SM. Real compute dies have dozens of SMs or CUs, so any gap in CTA delivery idles a whole chiplet here, which would not happen on real hardware.
 2. **The stock KMU cannot be physically placed on 2 dies.** It sits at processor level, 1 cycle from every core on both. That is fine for a monolithic chip, but for chiplets it puts the dispatcher next to every core at once. The coordinator build (a slower control link) and the local-view builds (one KMU per cluster) are the two ways the project resolves this.
 3. **The L2 is write-through whenever an L3 exists** (`VX_config.toml:333`, also needed for atomics). Every store crosses the data link as it happens.
-   - In `c2_mode2_link` (2 chiplets with the data link on), each launch sent 128 write messages across the links for a 1 KB output matrix. The link charges a full 64 B block per write, so that is 8 KB of data plus headers.
+   - In `c2_mode2_link` (2 chiplets with the data link on), each launch sent 128 write messages across the links for a 1 KB output matrix. The link charges a full 64 B block per write, so that is 8 KB of data plus headers. The real data is 8 B per write, 1 KB in all (measured with `wr_real_bytes`, [link_settings_discussion.md](link_settings_discussion.md) §5).
    - A write-back L2 would send that data later, when lines are evicted or flushed.
    - This is a Vortex choice, not the project's, but it shapes data-link traffic and so claim 2's comparison of control and data bytes.
-4. **Memory is uniform.** One DRAM model sits behind the L3, with no memory controllers per chiplet and so no NUMA effects, unlike the MCM-GPU and NUMA-GPU papers in the references. That matches the proposal's base-die model. It also means stretch goal 2 (data-aware placement) has no "home chiplet" to place work near without new modeling.
+4. **Memory is uniform.** One DRAM model sits behind the L3, with no memory controllers per chiplet and so no NUMA effects, unlike the MCM-GPU and NUMA-GPU papers in the references. That matches the proposal's base-die model. It also means stretch goal 2 (data-aware placement) has no "home chiplet" to place work near without new modeling. Since 2026-12-08 a per-chiplet memory model exists ([chiplet_memory_discussion.md](chiplet_memory_discussion.md)).
 5. **Some cache settings are derived from the topology, not chosen:**
    - The number of L2 banks scales with the cores in a cluster (`VX_config.toml:349`), so 1 cluster × 2 cores and 2 clusters × 1 core differ in L2 banking, not only in how the L2 is split (D5 notes this).
-   - Each cluster has 2 ports to the L3 because a DRAM setting caps them (`VX_CFG_PLATFORM_MEMORY_NUM_BANKS = 2`, `VX_config.toml:92`, used at `:353`). The data link is built per port, so a chiplet's total link bandwidth is 2 × `VX_CFG_DATA_LINK_BW`. In `c2_mode2_link` that was 64 B/cycle per chiplet in each direction, not 32. Changing the DRAM setting would change how wide the link is.
-   - **For the sweeps:** divide each packaging technology's per-chiplet bandwidth across the 2 ports, or the simulated links will be twice as wide as intended.
+   - Each cluster has 2 ports to the L3 because a DRAM setting caps them (`VX_CFG_PLATFORM_MEMORY_NUM_BANKS = 2`, `VX_config.toml:92`, used at `:353`). The data link is built per port, so a chiplet's total link bandwidth is 2 × `VX_CFG_DATA_LINK_BW` (old meaning). In `c2_mode2_link` that was 64 B/cycle per chiplet in each direction, not 32. Changing the DRAM setting would change how wide the link is.
+   - **For the sweeps:** since `1e27fdd` `VX_CFG_DATA_LINK_BW` is the per-chiplet bandwidth and is split over the ports in the model; give it the technology's per-chiplet figure directly.
    - The total number of L2-to-L3 ports, and of L3 banks, scales with the chiplet count: 1 cluster × 16 cores has 2 ports, and 4 clusters × 4 cores have 8 (`sim/simx/constants.h:128`, `VX_config.toml:369`). Builds with equal total cores do not have equal paths to the L3.
 6. **The gap between kernels costs nothing, and the caches are reset in it.**
    - The free gap is a simulator artifact.
@@ -138,7 +140,7 @@ Observations:
 
 - **Idle time grows with core count**, from 0.03% to about 0.9%. Per-core counters at 4×8 (`--perf=1`) show what it is: every core runs exactly 8 CTAs per launch, their busy times differ by 1.4%, and the faster cores wait for the slowest.
 - **With free links it stays under 1% even at 32 cores,** and the gap between kernels costs nothing. More cores alone will not give the coordinator anything to win.
-- **With the data link on it does not stay small.** The same 4×8 run with the link at setting 20 and 32 B/cycle per lane:
+- **With the data link on it does not stay small.** The same 4×8 run with the link at old setting 20 and 32 B/cycle per lane (new 21 / 64):
   - Stock dispatch idles 6.2% of core time. The spread in per-core busy time grows from 1.4% to 6%.
   - Contiguous and interleaved local-view dispatch idle 0.2–0.3%, and finish 5% and 10% sooner than stock.
   - The idle time is the stock dispatcher's own loss, not launch latency. Details are in `c2_mode2_link_discussion.md` §4.4.

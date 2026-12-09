@@ -4,6 +4,8 @@ Notes from reviewing the local-view dispatch runs, 2026-12-07. Vortex at `e1f7fe
 
 Revised later on 2026-12-07 after a cross-check against the code and further runs. The results here are for 1 core per chiplet. With 4 or 8 cores per chiplet, contiguous still sends the fewest reads across the dies but is slower than interleaved, and stock dispatch is slower than both ([c2_mode2_link_discussion.md](c2_mode2_link_discussion.md) §4.4). The summary, §4.1, §4.3 and §6 now say so.
 
+**Revised 2026-12-08:** the data-link settings changed meaning (Vortex `1e27fdd`; [link_settings_discussion.md](link_settings_discussion.md)). The link runs here used old 20 / 32, which is new 21 / 64; the numbers are unchanged. A per-chiplet link setting now exists (`VX_CFG_SLOW_CHIPLET`). The contiguous split is now balanced, 2,2,2,3 for 9 CTAs on 4 chiplets ([rebalance_discussion.md](rebalance_discussion.md) §3); §4.2 and §5 item 3 describe the split before then. The end of a kernel is no longer free when `VX_CFG_KERNEL_BOUNDARY=1` ([kernel_boundary_discussion.md](kernel_boundary_discussion.md); §5 item 2).
+
 `c2_mode1` is `sgemm_chain` on 2 clusters (chiplets) × 1 core with L2 and L3 on, the data link off, and `VX_CFG_CHIPLET_DISPATCH=1`. It is the project's local-view baseline in its contiguous form, which D4 recommends as the main baseline.
 
 ## Summary
@@ -53,7 +55,7 @@ All runs passed. "Cycles" is the sum of the three `LAUNCH` wall-clock counts.
 
 ### 4.1 Two chiplets, with and without the data link
 
-The link runs use `DATA_LINK_LATENCY=20` and `DATA_LINK_BW=32`. That is 21 cycles added each way, one more than the setting (`c2_mode2_link_discussion.md` §2.2), and 32 B/cycle per port, so 64 B/cycle per chiplet in each direction.
+The link runs use `DATA_LINK_LATENCY=20` and `DATA_LINK_BW=32`. That is 21 cycles added each way, one more than the setting (`c2_mode2_link_discussion.md` §2.2), and 32 B/cycle per port, so 64 B/cycle per chiplet in each direction. In the new meaning (`1e27fdd`) the same link is `DATA_LINK_LATENCY=21`, `DATA_LINK_BW=64`.
 
 | Run | Dispatch | Data link | Cycles | Reads across the link per launch | Writes per launch |
 |---|---|---|---|---|---|
@@ -128,7 +130,7 @@ The coordinator's real chances are:
 
 - **CTAs whose run time varies,** from a slow chiplet, memory contention, or irregular kernels.
   - The stock policy responds only to large differences. A core is given 4 CTAs up front and one more each time it accepts one, so a slower core gets fewer only if it falls a whole CTA behind before the grid runs out. A 6% spread in per-core speed changed nothing in what each core was given (§4.3). To react sooner, the coordinator needs to see CTAs finish (D1's completion messages).
-  - The slow-chiplet case needs code. `VX_CFG_DATA_LINK_LATENCY` and `VX_CFG_DATA_LINK_BW` apply to every chiplet; there is no per-chiplet setting yet.
+  - The slow-chiplet case has a setting since 2026-12-08: `VX_CFG_SLOW_CHIPLET` with its own link latency and bandwidth ([link_settings_discussion.md](link_settings_discussion.md) §6).
 - **Kernel boundaries (D1).** These matter more now that the uneven-grid case no longer separates the builds.
 
 ## Run logs

@@ -10,8 +10,8 @@ Numbers marked as estimates are back-of-envelope figures. Check them against mea
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| D1 | Should we model the gap between kernels? | Add a minimal on-device kernel queue to the core plan | Proposed |
-| D2 | Which dispatch policies do we compare? | Add "chunk, then rebalance the tail" as the coordinator policy | Proposed |
+| D1 | Should we model the gap between kernels? | Add a minimal on-device kernel queue to the core plan. Built (2026-12-08) as a per-kernel boundary model; under a fair barrier it does not separate the builds | Proposed |
+| D2 | Which dispatch policies do we compare? | Add "chunk, then rebalance the tail" as the coordinator policy. Built (2026-12-08) as mode 3; beats every fixed-rule split with one slow chiplet, which a compiled split matches (D10) | Proposed |
 | D3 | What CTA message format goes over the control link? | Kernel descriptor once per chiplet, then ~16 B per CTA | Proposed |
 | D4 | How does the static (local-view) baseline split the grid? | Build contiguous and interleaved; contiguous is the main baseline | Proposed |
 | D5 | What stays the same across builds? | Total cores, total L2 capacity and the L3; L2 and L3 on in every build | Proposed |
@@ -19,6 +19,7 @@ Numbers marked as estimates are back-of-envelope figures. Check them against mea
 | D7 | How do we test claims 1 and 2? | Analytical model first, then a few targeted runs | Proposed |
 | D8 | What design space do we explore, and how do real link technologies map onto SimX? | Link technology, chiplet count, cores per chiplet and cache hierarchy, one factor at a time then a small factorial; bandwidth scaled per core | Proposed |
 | D9 | Where does the memory sit: on the hub or on each compute chiplet? | Report both; hub memory stays the main configuration; state the hop count with every per-chiplet result | Proposed |
+| D10 | Does the local view get a compiled (weighted or profile-guided) split? | Yes: report the fixed rules and the best compiled split; claim 3 must beat both | Proposed |
 
 ## Background: what stock SimX does
 
@@ -82,6 +83,13 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 - Adds completion messages to the control-link byte counts (D3).
 - Owner: Ernest (KMU work), weeks 2–3.
 
+**Built and measured (2026-12-08).** A variant of (c) is built as `VX_CFG_KERNEL_BOUNDARY` (Vortex `cs254a/chiplet-d1d2`). Each kernel is still its own `run()`, and the reset between kernels is kept (see the caution and precedent above). Inside each run, a core sends a completion message when a CTA's last warp retires, and the launch lasts until the next kernel could start dispatching. The local view waits for a barrier: through the hub (`VX_CFG_LOCAL_BARRIER=0`, the default), over direct chiplet-to-chiplet links (1), or via a host round trip of `VX_CFG_HOST_RTT` cycles (2; 2000 = 5 µs is a placeholder). Details in [kernel_boundary_discussion.md](kernel_boundary_discussion.md).
+
+- The boundary matches its formula in every kernel: L for the coordinator, 1 + 2L through the hub, 1 + L over direct links, 1 + 2000 for the host round trip, with L the control-link latency.
+- With the data link on, the memory drain hides most of it. Write-through stores keep a launch busy 5–48 cycles after the last retire (the coordinator at L=64 is busy up to 65 cycles, because its own completion messages are still crossing the link). At L=16 the boundary adds 4–78 cycles to chains of 83,000–173,000 cycles; at L=64 the hub barrier adds 0.19–0.44%.
+- Only the host round trip costs much: 3.5–3.8% at 4×4 and 6.8–7.2% at 4×8. Only there does the ranking of dispatch modes change: contiguous falls 1.6–1.9% behind the coordinator, and interleaved stays 3.2–4.9% ahead of it.
+- So under a fair barrier (through the hub, at the same link latency as the coordinator's) the kernel boundary does not separate the builds. It does only if the local view has to go through the host.
+
 ## D2. Which dispatch policies do we compare?
 
 **Question.** Is "dynamic round-robin vs. static slices" the right comparison for claim 3?
@@ -114,7 +122,19 @@ The decisions below rely on these facts from Vortex `ca18837`. Paths are relativ
 
 - MCM-GPU's distributed scheduling is our contiguous dispatch, and the paper itself names a dynamic scheduler as future work: two of its workloads have CTAs of unequal work and lose to the coarse static split (ISCA 2017, §5.2 and §5.4).
 - With per-chiplet memory (D9), chiplets run at different speeds depending on where shared data lives. At 2 chiplets × 4 cores with interleaved pages the stock round-robin is then level with interleaved dispatch and 4–7% ahead of contiguous. Under first touch, and at 4 chiplets, it is behind. See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.2.
-- Stock round-robin numbers are good to about ±2%. Moving the link latency by one cycle moves them by up to 3.6% in either direction, while the static splits move smoothly. Under hub memory it stays the slowest policy at every design point and setting (§4.6 of the same note).
+- Stock round-robin numbers are good to about ±2%. Moving the link latency by one cycle moves them by up to 3.6% in either direction, while the static splits move smoothly. Under hub memory with identical chiplets it stays the slowest policy at every design point and setting (§4.6 of the same note). With one slow chiplet it is not: it beats contiguous at 42 cycles per crossing and is the best static mode at 84 (D2, "Built and measured" below).
+
+**Built and measured (2026-12-08).** Option (b) is built as dispatch mode 3 (`VX_CFG_CHIPLET_DISPATCH=3`): one central KMU over the control link. Each chiplet has a base share of the grid (`VX_CFG_REBALANCE_BASE`: 0 contiguous, 1 interleaved) and holds back the last `VX_CFG_REBALANCE_POOL` percent of it (default 25). A chiplet takes its own share first; when it has none left it steals from the end of the pool of the chiplet with the most unissued pool groups. It reacts to admission credits, not completions. Details in [rebalance_discussion.md](rebalance_discussion.md).
+
+- With pool 0 it equals the matching static split, or is within 0.16% of it.
+- Under hub memory with identical chiplets there is nothing to steal, and the result is the same at every pool size.
+- Under per-chiplet first touch it never beats the best static split. The chiplet that holds matrix B is 13.8% faster at 4×4, and moving whole CTAs off the three slow chiplets would need a gap above 15.8%.
+- **With one slow chiplet it beats every static mode and stock central dispatch,** at data-link latency 20, 21 and 22 alike. Interleaved base, pool 25, chiplet 3's link at 42 cycles per crossing against 21: −1.5 to −3.0% at 4×4. At 84 cycles: −14 to −16% at 4×4 and −11 to −17% at 4×8. With chiplet 3 at 4 B/cycle: −3.1 to −4.1%. First touch plus a slow chiplet: about −11.5%. At 4×8 with chiplet 3 at 42 nothing is stolen and it ties.
+- When it pays follows from the CTA granularity: the slow chiplet's cores must each give up a whole CTA and still not be the last to finish. With n CTAs per core per launch, that needs the fast chiplets' time per CTA to be below n/(n+1) of the slow one's.
+- Pool 25 and 100 give the same result everywhere measured; pool 10 is too small at 84 cycles.
+- **Compared with a compiled split (2026-12-08).** Mode 4 runs any split from a table, and a mapper writes weighted splits from a profile ([mapping_table_discussion.md](mapping_table_discussion.md)). With hub memory and one slow chiplet, a weighted-interleaved table run by the local view matches or beats mode 3 at every point and timing setting: 0.4–6.1% faster, and a tie at 4×8 with chiplet 3 at 42. Its counts come from a profile of contiguous dispatch. So the slow-chiplet win comes from the split, which a compiler can know, not from run-time adaptivity.
+- Under first touch the split moves the pages, so a profile taken under one split misfits another. There a weighted table as mode 3's base, with pool 25, is the fastest configuration measured: 1.6–4.0% ahead of plain mode 3, and ahead of every static mode at 4×4 first touch, though only 0.4–0.7% ahead of the next-best run.
+- **New workloads (2026-12-08).** On the `sgemm_layers` chains of uniform width, mode 3 makes the same split as interleaved dispatch and ties it. On the triangular kernel whose work grows by column, it recovers most of interleaved dispatch's 16.5% loss at 4×4 (to 1.5% behind contiguous), but little at 4×8 (19.4% behind). See [sgemm_layers_discussion.md](sgemm_layers_discussion.md).
 
 ## D3. What CTA message format goes over the control link?
 
@@ -144,6 +164,8 @@ Most of the stock message does not change between CTAs. A real control link woul
 **Plan impact.**
 - Arjun's counters split bytes by message type.
 - Restate claim 2 in the report in terms of the chosen format.
+
+**Measured since (2026-12-08).** With `VX_CFG_KERNEL_BOUNDARY=1` the simulator prints a `CTRLLINK` line per launch: the CTA, credit, completion, barrier and descriptor messages that cross a die boundary. The data link now also prints the bytes each write really carries (`wr_real_bytes`): every write in the sgemm and sgemm_chain link runs carries 8 B of data, against the 64 B block it is charged. `scripts/claim2_control_share.py` turns the two into the control share of link bytes for formats (a), (b) and (c) under both write-charging rules. At 4×4, 64×64, central dispatch, control latency 16, it gives (a) 8.8%, (b) 2.7%, (c) 1.8% with writes charged a full block, and 13.4%, 4.3%, 2.8% with writes charged their real bytes. Local view with the hub barrier sends 0.12–0.18% with writes charged a full block (0.19–0.33% with their real bytes). The shares come from `scripts/claim2_control_share.py` on `integration_refs` (`d1_4x4_d0_L16` and the local-view runs); see also [link_settings_discussion.md](link_settings_discussion.md) §5 and [kernel_boundary_discussion.md](kernel_boundary_discussion.md).
 
 ## D4. How does the static (local-view) baseline split the grid?
 
@@ -179,6 +201,10 @@ Details are in [c2_mode1_discussion.md](c2_mode1_discussion.md) and [c2_mode2_li
 - Interleaved is still the faster dispatch at 4 chiplets under every memory model.
 
 See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.3.
+
+**Changed (2026-12-08).** Contiguous dispatch now uses the split in (a): chiplet k owns groups [⌊k·G/C⌋, ⌊(k+1)·G/C⌋). 9 CTAs on 4 chiplets split 2,2,2,3 instead of 3,3,3,0; that run takes 12,934 cycles instead of 12,944, and its core-idle cycles fall from 12,976 to 10,516. Whenever C divides G, as in every sweep so far, the split is unchanged. See [rebalance_discussion.md](rebalance_discussion.md).
+
+Any split can now also be given as a table (mode 4, [mapping_table_discussion.md](mapping_table_discussion.md)). Tables equal to contiguous and interleaved reproduce modes 1 and 2 exactly. With one slow chiplet, a weighted interleaved table is 5.6–18% faster than a weighted contiguous one with the same counts.
 
 ## D5. What stays the same across builds?
 
@@ -237,6 +263,13 @@ See [chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.3.
 - Use a few runs to confirm it, aimed at where it breaks: short CTAs (tiny GEMMs), long L, and D = 1.
 - Spend most of the sweep budget on claim 3 and D1.
 
+**Measured since (2026-12-08).** Claim 1 now has runs at the multi-core design points. Central dispatch, 64×64, data link on, hub memory, launch buffer 2, chain totals at control latency 1 / 16 / 64:
+
+- 4×4: 173,002 / 173,002 / 172,892.
+- 4×8: 92,441 / 92,441 / 91,298.
+
+Latency 64 does not slow either point down; the small drops are inside the ±2% timing noise of central dispatch ([chiplet_memory_discussion.md](chiplet_memory_discussion.md) §4.6). Under per-chiplet first touch at 4×4, latency 16 also leaves central and mode-3 dispatch unchanged. With the kernel boundary modelled, latency adds the boundary cost in D1 and nothing else. Runs: sets `d1_study` and `d2_first_touch` ([kernel_boundary_discussion.md](kernel_boundary_discussion.md) §4.2, [rebalance_discussion.md](rebalance_discussion.md) §4.4).
+
 ## D8. What design space do we explore, and how do real link technologies map onto SimX?
 
 **Question.** The proposal compares three builds at a few link settings. Should the study also explore the chiplet design space: the link technology, how many chiplets, how big each one is, and the cache hierarchy? If so, how do real packaging figures become SimX settings?
@@ -283,6 +316,8 @@ For the bandwidth mapping:
 
 **One published design point (2026-12-08).** MCM-GPU assumes 32 cycles per hop and 768 GB/s per link for a module of 64 SMs at 1 GHz (ISCA 2017, Table 3). That is 12 B/cycle per SM. Scaled per core as in (ii), a chiplet of 4–8 cores gets 48–96 B/cycle. The placeholder used so far (64 B/cycle per chiplet, 21 cycles per crossing) is in that range. It is one design, not a preset per packaging technology. D9 adds a memory axis to this design space: two memory organizations, two page placements and the hop count.
 
+**The link settings changed meaning (2026-12-08).** `VX_CFG_DATA_LINK_LATENCY` is now exactly the cycles one crossing adds, and `VX_CFG_DATA_LINK_BW` is the bytes per cycle per chiplet in each direction, split over its L2 memory ports. The placeholder above is now written `-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64`; every earlier run used the old spelling 20 / 32, which gives the same timing. A link with a bandwidth limit needs a latency of at least 1. Presets can therefore be written directly in cycles per crossing and bytes per chiplet. A slow chiplet (`VX_CFG_SLOW_CHIPLET` with its own latency and bandwidth) is also available for the imbalance case. See [link_settings_discussion.md](link_settings_discussion.md).
+
 ## D9. Where does the memory sit: on the hub or on each compute chiplet?
 
 **Question.** The proposal puts the L3 and DRAM on a shared base die (the hub). Should the study also model memory on each compute chiplet, as MCM-GPU does, and which is the main configuration?
@@ -317,6 +352,21 @@ For the bandwidth mapping:
 **Plan impact.**
 - The model, the sweep spec (`scripts/specs/chiplet_memory.txt`) and the first results (`results/chiplet_memory.csv`) exist. The simulator change is not committed yet.
 - Add a question for the instructor: whether remote memory accesses should be modeled as routing through the hub or over direct chiplet-to-chiplet links.
+
+## D10. Does the local view get a compiled split?
+
+**Question.** The local-view baseline has used fixed rules: contiguous or interleaved. A compiler that knows the hardware, or a profile of an earlier run, can give it any split through a table (mode 4). Which local view is claim 3's opponent?
+
+**Context.**
+- With one slow chiplet, a weighted table run by the local view matches or beats the coordinator's best policy (D2). Against the fixed rules alone, the coordinator wins by 1.5–17%, and ties at 4×8 with chiplet 3 at 42.
+- Under first touch a compiled split is not enough: the pages follow the split, and stealing on top of a weighted base is fastest (D2).
+- A table travels with the kernel descriptor, about 1 KB per kernel at 256 CTA groups; it is not charged on the control link yet (`claim2_control_share.py --table-entry-bytes` can add it).
+
+**Options.**
+- (a) Fixed rules only, as shipping products expose them (AMD's MI300X distributes workgroups round-robin across its dies by default; D4).
+- (b) Fixed rules and the best compiled split: the coordinator must beat the best split a compiler could choose.
+
+**Recommendation.** (b), reporting both. Claim 3 then rests on imbalance that depends on run-time state (first touch, CTAs of unequal work), not on fixed hardware properties such as a slow link.
 
 ## Next steps
 

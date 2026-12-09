@@ -1,118 +1,152 @@
 # To do
 
-Written 2026-12-08 from the state of the repository, after the per-chiplet memory work. It lists what is waiting, in the order things depend on each other. It sets no schedule.
+Rewritten 2026-12-08, after D1, D2 and the simulator fixes were built (the first version of this file was written the same morning, after the per-chiplet memory work). Updated the same day after round 2: a table-driven dispatch mode and the `sgemm_layers` and `sgemm_irregular` workloads. It lists what is waiting, in the order things depend on each other. It sets no schedule.
 
-Paths are relative to the project folder. `WT` is the working tree where the recent work was done: `.claude/worktrees/numa-memory`.
+Paths are relative to the project folder. `VWT` is the Vortex working tree where this round's work was done and merged: `vortex/.claude/worktrees/d1-d2-quirks`. `SHARED` is its staging folder, `VWT/.claude/worktrees/shared`.
 
 ## 1. Land the work
 
-Everything below is committed, but only on side branches, and nothing is pushed.
+The per-chiplet memory work from the first version of this list is landed: Vortex `chiplet` is at `5c0e100` and pushed, and the project's `main` records it.
+
+Both rounds of this work are now on the working branches, committed but not pushed.
 
 | What | Where | State |
 |---|---|---|
-| Simulator: the per-chiplet memory model (`c0e8a1c`), the first-touch tie-break (`848486e`) and local instruction fetch (`5c0e100`) | Vortex branch `chiplet-numa`, three commits on top of `chiplet` (`e1f7fe9`) | In the `vortex/` repository as a local branch, and in `WT/vortex`. Not pushed |
-| Docs, sweep tooling, results, preserved run outputs, figures, this file | Project branch `worktree-numa-memory`, every commit after `6c707fd` | Checked out in `WT`. Not merged into `main`. Not pushed |
-| Three doc edits that remove dates (`c2_stock_discussion.md`, `checkin.md`, the v2 proposal) | Uncommitted in the main checkout | Not touched by this work |
+| Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge | Vortex `chiplet` at `0ae5a8b`, fast-forwarded from `5c0e100`: 15 commits ahead of `origin/chiplet` | Not pushed |
+| Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer at `0ae5a8b` | Project `main`, four commits after `213ac73` | Not pushed |
+| Raw logs of every run this round | `logs/agents/` (git-ignored) | Only on this machine. Every run's output is also in the `results/runs/` sets |
+
+The feature branches are still in the Vortex repository: `cs254a/link-fixes`, `cs254a/d2-rebalance`, `cs254a/d1-kernel-boundary`, `cs254a/map-table`, `cs254a/sgemm-layers`, and the integration branches `cs254a/chiplet-d1d2` (round 1) and `cs254a/chiplet-r2` (`chiplet` now equals it). They can be deleted once `chiplet` is pushed.
 
 Steps:
 
-1. **Commit or discard the three pending doc edits on `main`.** The merge below does not touch those files, but a clean tree avoids surprises.
-2. **Review the branch.** `git diff main..worktree-numa-memory --stat`, and `git -C vortex log --oneline chiplet..chiplet-numa`.
-3. **Move the simulator change onto `chiplet`.** The README says all simulator changes live there. `chiplet-numa` is `chiplet` plus three commits, so this is a fast-forward:
-   ```bash
-   git -C vortex switch chiplet && git -C vortex merge --ff-only chiplet-numa
-   ```
-4. **Merge the project branch.** `git merge worktree-numa-memory`. It records Vortex commit `5c0e100`.
-5. **Push Vortex first, then the project,** as the README says:
+1. **Review what landed.** `git -C vortex log --oneline origin/chiplet..chiplet` and `git log --oneline origin/main..main`.
+2. **Rebuild before the next simulation.** `VX_config.toml` changed, so run `./container.sh vortex` before using `vortex/build`. (The main checkout's build was already older than the config before this round.)
+3. **Push Vortex first, then the project,** as the README says:
    ```bash
    git -C vortex push origin chiplet
    git push origin main
    ```
-6. **Rebuild after switching.** `VX_config.toml` changed, so run `./container.sh vortex` before the next simulation in `vortex/build`.
-7. **Remove the working tree when you no longer need its raw logs.** `git worktree remove .claude/worktrees/numa-memory`. Its `logs/` folder holds several gigabytes of raw logs and debug traces that exist nowhere else, and three build directories. Every run's output is already in git under `results/runs/`; only the debug traces would be lost.
+4. **Remove the working trees when you no longer need them.**
+   - `VWT` holds six nested trees (`agent-d1`, `agent-d2`, `agent-link`, `agent-base`, `agent-map`, `agent-layers`), each with one to four build directories, and the staging folder (`SHARED`, which still holds the two landing patches this was applied from). Remove the nested ones first, then `VWT` itself, with `git -C vortex worktree remove`.
+   - `.claude/worktrees/numa-memory` from the earlier round is still there, with several gigabytes of raw logs and debug traces that exist nowhere else.
 
-Two things to know before pushing:
+Before pushing:
 
-- **The Vortex commits are authored as `cs254a <noreply@example.com>`,** like the existing commits on `chiplet`, so that no personal address goes into the public fork. Amend the author if you want it otherwise.
-- **The `tools` folders under `results/runs/numa`, `verify` and `tiefix` contain absolute paths** from this machine. They are kept as a record of how the runs were made, not as portable scripts.
+- **The Vortex commits are authored as `cs254a <noreply@example.com>`,** like the existing commits on `chiplet`.
+- **The `tools/` folders of the new run sets contain absolute paths** from this machine, like the earlier sets.
 
 ## 2. Choices made without you, to confirm or undo
 
-These were made to get usable first-touch results. Each is one setting or one rename, and `chiplet_memory_discussion.md` §3.8 has the numbers behind them.
+### Round 1
 
-- [ ] **Instruction fetches are local on every chiplet by default** (`VX_CFG_MEM_CODE_LOCAL=1`). Before, three of four chiplets fetched code across the link at the start of every kernel. `-DVX_CFG_MEM_CODE_LOCAL=0` restores that. It changes every per-chiplet result, so the first sweep is kept as `chiplet_memory_v1` and the docs and figures use the new one.
-- [ ] **First-touch ties are broken by a hash of the page,** and instruction fetches do not place pages. The fix you asked for. On its own it changed nothing at 4 chiplets; the code fetch above was the real cause.
-- [ ] **First touch still puts all of matrix B on one chiplet, and the docs now say that this is likely a property of first touch on shared data, not proven.** Which chiplet wins comes from a one-cycle ordering detail of the local-code shortcut. The second review would not quote the result at all until the chiplets have been started out of lockstep; that experiment is in §5 below.
-- [ ] **The claim "central dispatch wins at 2×4" got weaker.** Under interleaved pages it is level with interleaved dispatch and 4–7% ahead of contiguous; under first touch it is behind. Decide how much of it to use.
-- [ ] **The earlier headline has a noise term now.** A one-cycle change in link latency moves central dispatch by up to 3.6%. Under hub memory it is still the slowest everywhere, but "1–5% behind contiguous, 5–11% behind interleaved" takes its upper ends from one run; at the neighbouring settings it is 0.9–2.1% and 5.0–9.3% (`chiplet_memory_discussion.md` §4.6, and a dated note in `c2_mode2_link_discussion.md` §4.4). Restate the headline before it goes into the report.
+Each is one setting, one rule or one output field. The notes named give the numbers behind them.
+
+- [ ] **D1 is modelled inside each kernel's run, not as an on-device queue spanning the chain.** The reset between kernels is kept (D1's caution, and MCM-GPU flushes at kernel boundaries too). Completion messages are real; the local view's barrier is computed from each chiplet's finish cycle. `kernel_boundary_discussion.md` §2.
+- [ ] **The local view's default barrier goes through the hub** (2 crossings of the control link). Direct links (1 crossing) and a host round trip are options. **The host round trip is 2000 cycles (5 µs at 400 MHz), a placeholder,** and it is the only setting under which the boundary changes the ranking.
+- [ ] **D2 reacts to admission credits, not completions.** A chiplet takes its own share first; when it has none left, it steals from the end of the pool of the chiplet with the most unissued pool groups. The base split (contiguous or interleaved) and the pool size are settings. `rebalance_discussion.md`.
+- [ ] **The data-link settings changed meaning.** Latency is now exactly the cycles one crossing adds, and bandwidth is per chiplet. Old 20 / 32 is new 21 / 64; 34 earlier runs reproduce exactly under the mapping. A link with a bandwidth limit needs latency ≥ 1, and a bandwidth that does not divide over the ports gets a fractional share. `link_settings_discussion.md` §2, §4.
+- [ ] **`wr_real_bytes` counts each write's header plus the bytes it carries.** Bandwidth timing still charges the full block.
+- [ ] **A slow chiplet slows only its own lanes and its own remote paths.** Accesses by other chiplets to pages homed on it are not slowed. It models a slower link, not slower compute.
+- [ ] **Small output changes from the review:** every project line prints in decimal whatever state the program left `std::cout` in; a one-cluster build reports its kernel boundary as `mode=monolithic` with no die crossings; a launch cut short before its kernel ended prints `incomplete=1`.
+
+### Round 2
+
+- [ ] **The dispatch table is a file named by `VORTEX_DISPATCH_TABLE`,** read once when the simulator starts and taken to arrive with the kernel descriptor at no cost. Mode 4 runs it as a local view; mode 3 with `VX_CFG_REBALANCE_BASE=2` takes its base shares from it. A stolen entry loses its core pin. An optional `grid` line, which the mapper always writes, catches a table made for another grid. `mapping_table_discussion.md`.
+- [ ] **The mapper's profile model:** chiplet k finishes at ⌈n_k/K⌉·t_k; times within 1% are averaged before choosing counts. Profiles come from contiguous dispatch only.
+- [ ] **`VORTEX_CTA_TRACE` prints every CTA a core admits,** for checking pins. Off by default.
+- [ ] **The `sgemm_layers` presets:** `mlp` uses M = 32, not 64, to keep a run near 14 s; all presets share the same widths, so `mlp` and `decode` differ only in M. The irregular kernel is a linear triangular ramp only. `sgemm_layers_discussion.md`.
+
+### From the first round, still open
+
+- [ ] **Instruction fetches are local on every chiplet by default** (`VX_CFG_MEM_CODE_LOCAL=1`). `chiplet_memory_discussion.md` §3.8.
+- [ ] **First-touch ties are broken by a hash of the page,** and instruction fetches do not place pages.
+- [ ] **First touch still puts all of matrix B on one chiplet;** the docs call this likely, not proven, until the chiplets are started out of lockstep (§5 below).
+- [ ] **"Central dispatch wins at 2×4" is weak:** under interleaved pages it is level with interleaved dispatch and 4–7% ahead of contiguous; under first touch it is behind.
+- [ ] **The headline for central dispatch carries a noise term:** about 1–2% behind contiguous and 5–9% behind interleaved under hub memory, with one run at 5% and 11% (`chiplet_memory_discussion.md` §4.6).
 
 ## 3. Decisions waiting
 
-D1 to D9 in [engineering_decisions.md](engineering_decisions.md) are all still marked Proposed. The ones that block other work:
+D1 to D9 in [engineering_decisions.md](engineering_decisions.md) are all still marked Proposed. D1 and D2 are now built and measured, so they can be accepted or rejected on numbers. The ones that block other work:
 
 - [ ] **D9: which memory organization is the main one.** Recommendation: report both, keep hub memory as the main configuration, and state the hop count with every per-chiplet result.
 - [ ] **D4: which static split is the main baseline.** Interleaved is the faster dispatch at 4 chiplets under every memory model. Contiguous sends the fewest reads across the link and is MCM-GPU's choice.
-- [ ] **D1: the gap between kernels.** Build completion messages, or report the gap as a scope limit. MCM-GPU also flushes caches at kernel boundaries, which supports keeping the reset.
-- [ ] **D2: the "chunk, then rebalance" policy.** Not built. Stock dispatch and contiguous dispatch already bracket it.
+- [ ] **D1: accept the per-kernel boundary model,** and decide whether the host round trip is a fair baseline or only a sensitivity point. It is the only setting where the boundary matters.
+- [ ] **D2: accept mode 3 as the coordinator policy for claim 3,** with its base split and pool size. With one slow chiplet, mode 3 on the interleaved base with pool 25 beats every fixed-rule split and stock central dispatch at all three timing points (`rebalance_discussion.md` §4.6), but a weighted table run by the local view matches or beats it (D10). Under first touch, mode 3 with a weighted table as its base is the fastest configuration measured.
+- [ ] **D10: whether the local view gets a compiled split** (a weighted or profile-guided table, mode 4). It decides whether the slow-chiplet result counts for the coordinator. Recommendation: report both.
 - [ ] **How remote memory accesses are routed:** through the hub (2 crossings) or over direct chiplet-to-chiplet links (1). It decides whether per-chiplet memory beats hub memory. Worth asking the instructor.
-- [ ] **How writes are charged on the link:** real bytes or a full block. It changes claim 2's control-to-data ratio by about 2× (`c2_mode2_link_discussion.md` §5).
+- [ ] **How writes are charged on the link:** full block or real bytes. Both are now measured; they change claim 2's control share by about 1.5× (§6).
 
 ## 4. Simulator changes not made
 
-None of these is started. The first four are from before the memory work; the main checkout's simulator files are unchanged since then.
+Done this round, and removed from this list: the link settings' meanings, real write bytes, a per-chiplet (slow-chiplet) link setting, the balanced contiguous split, and decimal output after programs that leave `std::cout` in hex.
 
-- [ ] **Make the link settings mean what they say.** A built link adds the latency setting plus 1, and the bandwidth setting is per lane, not per chiplet (`sim/simx/bw_link.h`, and the link creation in `sim/simx/processor.cpp`). The comments at `bw_link.h:49-50` and `VX_config.toml:395-396` are wrong as written. Every link run needs redoing afterwards.
-- [ ] **Balance the contiguous split.** `sim/simx/kmu/kmu.cpp:194` rounds the chunk up, so 9 CTAs on 4 chiplets split 3,3,3,0. D4 describes 2,2,2,3.
-- [ ] **Count real bytes for writes** next to the full-block charge, so one run reports both.
-- [ ] **A per-chiplet link setting,** for the slow-chiplet experiment. There is none.
-- [ ] **Local accesses under per-chiplet memory are not timed exactly like hub memory** when the cache pushes back (under 0.1%, seen only in a memory stress test). The first review proposed a patch; it is untested (`chiplet_memory_discussion.md` §5 item 2).
-- [ ] **First touch starts its first kernel cold.** The first review sketched a sounder scheme: a provisional home, then a counted move on first touch (§5 item 7).
-- [ ] **Local code is a timing shortcut.** All chiplets' fetches are served by one partition's cache, one per cycle, which is where the one-cycle stagger comes from; and a line one chiplet fetched is already cached for the others (§5 item 10). A real copy per chiplet would remove both. The second review found no simple way to build it.
-- [ ] **Each chiplet's memory has a full copy of the DRAM model.** Give each partition 1/C of the channels for a like-for-like comparison with hub memory, or keep stating the bias.
-- [ ] **Remote paths are private to the requester.** There is no shared link into a home chiplet, so contention there is not modeled.
-- [ ] **Fence messages are counted as link reads** under per-chiplet memory. It matters only for programs that fence often.
-- [ ] **Small hardening from the first review:** assert one fence in flight per port; pass global addresses to the external memory telemetry hook.
-- [ ] **A local fetch can overtake an earlier remote request** from the same port to the same partition. It matters only if a chiplet writes code. The second review gives a two-line patch, untested (§5 item 11).
-- [ ] **A cache fill carries the fetch flag of the first miss only,** so a data read sharing a 64 B block with code can ride the local path for free. Among the tests only `printf` has such a block (§5 item 12).
-- [ ] **Some programs leave the output in hexadecimal,** so their `LAUNCH` and `DATALINK` lines print in hex (demo, printf, io_addr, fence, mstress). This predates the memory work. The tables leave those fields empty.
-- [ ] **Vortex's own docs and CI catalog do not mention the new settings.** The first review classed the change as needing them.
+- [ ] **Dispatch-table sections follow a count of every launch,** including launches with no grid, so an unexpected launch shifts every later section by one. The `grid` line turns that into an error; a hand-written table without it is accepted. Table errors end the process from inside the simulator.
+- [ ] **In mode 4 a launch with nothing to issue prints the previous launch's `entries` and `pinned`.**
+- [ ] **The table's bytes are not charged to the control link** (about 1 KB per kernel at 256 groups); `claim2_control_share.py --table-entry-bytes` can add them to claim 2.
+- [ ] **Mode 3 steals on admission credits.** At 4×8 it recovers little of the column-varying kernel's imbalance (19.4% behind contiguous). A likely reason, not traced: each core is committed about four CTAs ahead. Stealing on D1's completion messages would test it.
+- [ ] **`sgemm_layers` and `sgemm_irregular` parse their numbers with `atoi`:** a negative `-m` gives a huge buffer, and `-d 64,0` passes with an empty last layer.
+
+- [ ] **The coordinator pays 1 cycle per kernel more than its boundary formula (2 at control latency 1),** at most 6 cycles per chain, because a run cannot end before the KMU has taken the last completion. `kernel_boundary_discussion.md` §5.
+- [ ] **The kernel boundary is not modelled on the `Processor::cycle()` driver path** (gem5/SST), for warps spawned with `wspawn`, for contention between barrier messages, or for the descriptor's own latency.
+- [ ] **Central dispatch does not print CTAs per chiplet.** With a slow chiplet they had to be inferred from write counts. Mode 3 prints them; mode 0 could too.
+- [ ] **A slow compute chiplet is not modelled.** SimX has one clock and one core count per cluster.
+- [ ] **Local accesses under per-chiplet memory are not timed exactly like hub memory** when the cache pushes back (under 0.1%; `chiplet_memory_discussion.md` §5 item 2). Untested patch from the first review.
+- [ ] **First touch starts its first kernel cold.** A sounder scheme is sketched in §5 item 7 of the same note.
+- [ ] **Local code is a timing shortcut** (§5 item 10).
+- [ ] **Each chiplet's memory has a full copy of the DRAM model.** Give each partition 1/C of the channels, or keep stating the bias.
+- [ ] **Remote paths are private to the requester.** Contention into a home chiplet, including a slow one, is not modelled.
+- [ ] **Fence messages are counted as link reads** under per-chiplet memory.
+- [ ] **Small hardening from the first review:** one fence in flight per port; global addresses for the external memory telemetry hook.
+- [ ] **A local fetch can overtake an earlier remote request** (§5 item 11); two-line patch, untested.
+- [ ] **A cache fill carries the fetch flag of the first miss only** (§5 item 12).
+- [ ] **Vortex's own docs and CI catalog do not mention any of the project's settings,** including this round's (`VX_CFG_KERNEL_BOUNDARY`, `VX_CFG_LOCAL_BARRIER`, `VX_CFG_HOST_RTT`, `VX_CFG_REBALANCE_BASE`, `VX_CFG_REBALANCE_POOL`, `VX_CFG_SLOW_CHIPLET*`), and there is no test case for them.
 
 ## 5. Experiments not run
 
-- [ ] **The coordinator with a control link that costs something, at the multi-core design points.** Every run at 4 or 8 cores per chiplet uses control latency 1. The only control-link sweep is 2×2 with single-launch `sgemm` and no data link. A few runs at 4×8 with `VX_CFG_KMU_LINK_LATENCY` of 16 and 64 would make the coordinator rows real.
-- [ ] **The monolithic reference at equal cores** (1×8, 1×16) on `sgemm_chain`. No table has that row. A 1×16 build has 2 ports to the L3 and a 4×4 build has 8.
-- [ ] **The slow-chiplet case.** Per-chiplet memory already produces chiplets of unequal speed. A deliberate slow link is still untested.
-- [ ] **More timing points for central dispatch.** Three latency settings (19, 20, 21) show it moving by up to 3.6%. A wider set, and the same check under first touch and at 128×128, would turn "about ±2%" into a measured spread. Spec to extend: `scripts/specs/central_sensitivity.txt`.
-- [ ] **A start-skew check for first touch.** Start the chiplets a few cycles apart, in different orders, and see whether B always follows the chiplet that starts first. It would replace the one-cycle ordering detail with a stated cause.
-- [ ] **Placement at a finer grain.** At 4 KB pages the 64×64 chain touches 16 pages. `-DVX_CFG_MEM_PAGE_SIZE=256` at 64×64 gives 64 pages per matrix without changing the cache regime.
-- [ ] **The rest of 256×256.** Contiguous dispatch is run for all three memory models. Missing: central and interleaved dispatch, and 1 hop. About 5.5 minutes per run; use `--timeout=900`.
-- [ ] **Claim 2 as a table.** Control bytes against data bytes per kernel, for both write-charging rules and the D3 message formats. The link byte counters are in `results/datalink.csv`; control bytes are still computed by hand.
-- [ ] **More than 4 chiplets,** and the cache-size split between the chiplet-side and memory-side caches (MCM-GPU's L1.5 experiment). Both are config only.
+Done: the coordinator with a control link that costs something at 4×4 and 4×8 (claim 1), the slow-chiplet case, a static split weighted for it (mode 4), and workloads beyond uniform square chains (`sgemm_layers`, `sgemm_irregular`).
+
+- [ ] **Claim 2 as a table over a proper sweep.** `scripts/claim2_control_share.py` computes it from `CTRLLINK` and `DATALINK`; so far it has been run on the integration runs only.
+- [ ] **The monolithic reference at equal cores** (1×8, 1×16) on `sgemm_chain`.
+- [ ] **More timing points for central dispatch and mode 3.** Comparisons against them need more than one link-latency setting (±2% noise).
+- [ ] **A start-skew check for first touch.**
+- [ ] **Placement at a finer grain** (`-DVX_CFG_MEM_PAGE_SIZE=256` at 64×64).
+- [ ] **The rest of 256×256.**
+- [ ] **More than 4 chiplets,** and the L2 / memory-side cache split (MCM-GPU's L1.5 experiment).
+- [ ] **The kernel boundary under per-chiplet memory beyond one point,** and with the slow chiplet.
+- [ ] **Core-pinned tables** (step 2 of the mapping plan): test whether giving each core tiles that share B's cache lines beats interleaved dispatch, and build a profile-guided upper bound for any static mapping. The format and the per-core queues exist; only correctness runs use pins so far.
+- [ ] **Tables chosen together with page homes** under per-chiplet memory (step 3), and a profile taken under interleaved dispatch.
+- [ ] **More irregular kernels:** a grouped GEMM with unequal group sizes (MoE-like).
+- [ ] **Two causes not traced on the new workloads:** why contiguous dispatch is 9.7–21% slower than interleaved on the `sgemm_layers` chains (it is close on `sgemm_chain`), and mode 3's weak rebalance at 4×8 on the column-varying kernel.
 
 ## 6. Report
 
 - [ ] **There is no report draft in the repository.**
-- [ ] **Figures exist** in `results/figures/`, with what each shows in `results/figures/README.md`. `scripts/plot_results.py` regenerates them from the CSVs in `results/`; it runs inside the container, which has matplotlib.
+- [ ] **Figures exist** in `results/figures/` for the first round's results. None yet for this round's (boundary costs, mode 3 against the static splits, the slow chiplet).
 - [ ] **What each claim can say today:**
-  - Claim 1 (control is cheap to send): supported at 2×2 only; see the first item of §5.
-  - Claim 2 (control traffic is small): depends on the write-charging decision.
-  - Claim 3 (a global view beats local views): under hub memory the stock coordinator is the slowest dispatch at every point measured, about 1–2% behind contiguous and 5–9% behind interleaved, with one run at 5% and 11%. Under per-chiplet memory it draws level with the best static split only at 2×4 with interleaved pages. Nothing measured so far shows the coordinator winning at 4 chiplets.
+  - **Claim 1 (control is cheap to send):** supported at 2×2, 4×4 and 4×8. With a launch buffer of 2, control latency up to 64 cycles does not slow central dispatch at 4×4 or 4×8 beyond its timing noise (`engineering_decisions.md` D7).
+  - **Claim 2 (control traffic is small):** measured. At 4×4, central dispatch, control latency 16, control is 8.8% / 2.7% / 1.8% of link bytes for message formats (a) / (b) / (c) with writes charged a full block, and 13.4% / 4.3% / 2.8% with writes charged their real bytes. Every write carries 8 B of data against 64 B charged (D3).
+  - **Claim 3 (a global view beats local views):** under hub memory with identical chiplets the stock coordinator is the slowest dispatch at every point measured (with one slow chiplet it beats contiguous, and at 84 cycles it is the best of modes 0, 1 and 2). The kernel boundary does not change that under a fair barrier; only a 5 µs host round trip puts the coordinator ahead of contiguous, and interleaved stays ahead of it. Mode 3 (D2) never beats the best static split under first touch alone: the one fast chiplet's 14% lead is below the 16% that stealing needs. **With one slow chiplet it does.** Mode 3 on the interleaved base with pool 25 beats the best of modes 0, 1 and 2 by 1.5–3.0% with chiplet 3 at 42 cycles per crossing (4×4), by 14–16% at 84 cycles (10.9–16.7% at 4×8), by 3.1–4.1% with chiplet 3 at 4 B/cycle, and by about 11.5% with first touch plus a slow chiplet, at data-link latency 20, 21 and 22 alike. At 4×8 with chiplet 3 at 42 nothing is stolen and it ties: there the fast chiplets take 0.895 of the slow chiplet's time per CTA, and taking one CTA off each slow core pays only below 8/9 = 0.889. That beats every fixed-rule local view, **but not a compiled one:** a weighted-interleaved table run by the local view matches or beats mode 3 at every slow-chiplet point (0.4–6.1% faster; a tie at 4×8 with chiplet 3 at 42), so with a known slow chiplet the gain is the split, not run-time adaptivity. Where the imbalance depends on run-time state, adaptivity helps: under first touch, mode 3 with a weighted table as its base is the fastest configuration measured, though its lead over the next-best run is small (0.4–0.7% at 4×4). On the new workloads, uniform-width chains do not separate mode 3 from interleaved dispatch. On the triangular kernel each fixed rule loses on one orientation (contiguous by 47–49% on row-varying work, interleaved by 16.5–24% on column-varying work), and mode 3 recovers most of the column loss at 4×4 but little at 4×8 (D2, D10).
 
 ## 7. Loose ends in the docs
 
-- [ ] **Proposal v2 §5 still says caches must stay warm across kernels** (line 106). D1 explains why they cannot simply do so.
-- [ ] **`c2_stock_discussion.md` §4.4 item 4** says memory is uniform. That is true for hub memory only; add a pointer to `chiplet_memory_discussion.md`. It was left alone because the file has pending edits on `main`.
-- [ ] **The Chung et al. paper in the proposal's references** ("Making locality-aware GEMM compatible with page-granularity placement on chiplet GPUs") looks aimed at the matrix-B problem (`chiplet_memory_discussion.md` §6). Nobody has read it for this project.
-- [ ] **Questions for the instructor** collected in the decisions file: which static baseline is fair, whether D1 is core scope, link figures per packaging technology, per-core bandwidth scaling, and how remote memory accesses should route.
+- [ ] **Proposal v2 §5 still says caches must stay warm across kernels** (line 106). D1 now keeps the reset, as MCM-GPU does.
+- [ ] **The Chung et al. paper** in the proposal's references looks aimed at the matrix-B problem. Nobody has read it for this project.
+- [ ] **Questions for the instructor** collected in the decisions file: which static baseline is fair, whether D1 is core scope (and whether a host round trip is a fair local-view baseline), link figures per packaging technology, per-core bandwidth scaling, and how remote memory accesses should route.
 
 ## Where to find things
 
 | Thing | Place |
 |---|---|
+| This round's notes | `docs/kernel_boundary_discussion.md` (D1), `docs/rebalance_discussion.md` (D2 and the contiguous split), `docs/link_settings_discussion.md` (link meanings, real write bytes, slow chiplet), `docs/mapping_table_discussion.md` (table-driven dispatch and the weighted-split study), `docs/sgemm_layers_discussion.md` (the new workloads) |
+| Dispatch tables | `scripts/map/mapper.py` writes them (format and policies in `scripts/map/README.md`); run with `VORTEX_DISPATCH_TABLE=<file>` and `-DVX_CFG_CHIPLET_DISPATCH=4`, or mode 3 with `-DVX_CFG_REBALANCE_BASE=2` |
+| The new workloads | `vortex/tests/regression/sgemm_layers` (`-m`, `-d`, `-p`) and `sgemm_irregular` (`-n`, `-o`); their sweeps run with `scripts/run_spec.sh` and `scripts/specs/layers_*_spec.txt` |
 | The memory study write-up | `docs/chiplet_memory_discussion.md` |
-| Every run so far, one row each | `results/all_runs.csv` (columns explained in `scripts/tabulate_runs.py`) |
-| Each run's own output | `results/runs/<set>/<label>.txt`, indexed in `results/runs/README.md` |
+| Every run so far, one row each | `results/all_runs.csv` (columns explained in `scripts/tabulate_runs.py`); per launch: `results/launches.csv` |
+| Each run's own output | `results/runs/<set>/<label>.txt`, indexed in `results/runs/README.md`; which link meaning a set used is in its `LINK_MEANING` file |
 | Per-core, per-chiplet and per-link tables | `results/per_core.csv`, `results/memhome.csv`, `results/datalink.csv` |
-| Running a sweep | `scripts/sgemm_sweep.sh --app=sgemm_chain <spec> <out.csv>`; specs in `scripts/specs/` |
+| Claim 2 | `scripts/claim2_control_share.py <logs or sets>` |
+| Running a sweep | `scripts/sgemm_sweep.sh --app=sgemm_chain <spec> <out.csv>`; specs in `scripts/specs/`. Use the `*_newlink.txt` specs on the current simulator; the others are kept as the record of earlier runs |
+| Checking a build against the reference runs | `scripts/accept/accept.sh <build dir as a /work path> --new-link` |
 | Turning new logs into tables | `scripts/strip_log.py --dir <log folder> results/runs/<set>`, then `scripts/tabulate_runs.py` |
 | Figures | `results/figures/`, regenerated by `scripts/plot_results.py` |
