@@ -32,6 +32,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib import transforms  # noqa: E402
 from matplotlib.patches import PathPatch  # noqa: E402
 from matplotlib.path import Path as MPath  # noqa: E402
 from matplotlib.ticker import FuncFormatter, MultipleLocator  # noqa: E402
@@ -393,19 +394,22 @@ def figure_2():
 # --------------------------------------------------------------------------
 # figure 3: where the global view pays
 
+HUB, PER_CHIPLET = "Hub memory", "Per-chiplet memory"
+# (memory model, row label, run set, label prefix); set None: the equal_cores runs
 SCENARIOS = [
-    ("Chiplets all alike", None),
-    ("One slow link, 2× latency", "c4x4_hub_s42"),
-    ("One slow link, 4× latency", "c4x4_hub_s84"),
-    ("One link at 4 B/cycle", "c4x4_hub_sbw4"),
-    ("Pages placed by first touch", "c4x4_pcft"),
-    ("First touch and a slow link", "c4x4_pcft_s42"),
+    (HUB, "Chiplets all alike", None, None),
+    (HUB, "One slow link, 2× latency", "map_study", "c4x4_hub_s42"),
+    (HUB, "One slow link, 4× latency", "map_study", "c4x4_hub_s84"),
+    (HUB, "One link at 4 B/cycle", "map_study", "c4x4_hub_sbw4"),
+    (PER_CHIPLET, "Pages interleaved", "map_pcil", "c4x4_pcil"),  # chiplets all alike
+    (PER_CHIPLET, "Pages placed by first touch", "map_study", "c4x4_pcft"),
+    (PER_CHIPLET, "First touch and a slow link", "map_study", "c4x4_pcft_s42"),
 ]
 
 
-def scenario_values(prefix):
+def scenario_values(set_name, prefix):
     """Cycles for each policy at 4 x 4, data-link latency 21."""
-    if prefix is None:
+    if set_name is None:
         # Identical chiplets, hub memory: a profile gives equal counts, so the
         # compiled split is the interleaved split itself (map_equiv: mode 4 with
         # that table equals mode 2, and mode 3 on it equals mode 3 on base 1).
@@ -413,7 +417,7 @@ def scenario_values(prefix):
         return {"best_fixed": min(c["d1"], c["d2"]), "coordinator": c["d0"],
                 "compiled": c["d2"], "stealing": c["d3"], "compiled_stealing": c["d3"],
                 "contiguous": c["d1"], "interleaved": c["d2"]}
-    get = lambda suffix: cycles("map_study", f"{prefix}_{suffix}")  # noqa: E731
+    get = lambda suffix: cycles(set_name, f"{prefix}_{suffix}")  # noqa: E731
     d1, d2 = get("d1"), get("d2")
     return {"best_fixed": min(d1, d2), "coordinator": get("d0"),
             "compiled": get("d4_prof_wi"), "stealing": get("d3_b1_p25"),
@@ -426,32 +430,55 @@ def figure_3():
                 ("stealing", "Coordinator with work stealing", ORANGE, "o", "full"),
                 ("compiled_stealing", "Coordinator stealing from a compiled split", ORANGE, "o", "ring")]
     rows, data = [], []
-    for name, prefix in SCENARIOS:
-        v = scenario_values(prefix)
+    for group, name, set_name, prefix in SCENARIOS:
+        v = scenario_values(set_name, prefix)
         gains = {k: pct_faster(v[k], v["best_fixed"]) for k, *_ in policies}
-        data.append((name, gains))
-        rows.append([name, v["best_fixed"], v["contiguous"], v["interleaved"]]
+        data.append((group, name, gains))
+        rows.append([name, group.lower(), v["best_fixed"], v["contiguous"], v["interleaved"]]
                     + [v[k] for k, *_ in policies] + [gains[k] for k, *_ in policies])
     write_csv("3_where_the_global_view_pays",
-              ["scenario", "best_fixed_split_cycles", "contiguous_cycles", "interleaved_cycles"]
+              ["scenario", "memory", "best_fixed_split_cycles", "contiguous_cycles",
+               "interleaved_cycles"]
               + [f"{k}_cycles" for k, *_ in policies]
               + [f"{k}_pct_faster_than_best_fixed_split" for k, *_ in policies], rows)
 
-    fig, ax = plt.subplots(figsize=(8.8, 6.0))
-    fig.subplots_adjust(left=0.27, right=0.965, top=0.64, bottom=0.1)
-    n = len(data)
-    ys = list(range(n))[::-1]
+    # Rows top-down in data units (one per row), with a heading band above
+    # each memory model's group.
+    head_gap = 0.6
+    ys, heads, cur, prev = [], [], 0.0, None
+    for group, _, _ in data:
+        if group != prev:
+            heads.append((group, cur - head_gap / 2, cur))
+            cur -= head_gap
+            prev = group
+        ys.append(cur - 0.5)
+        cur -= 1.0
+    bottom_y = cur
+
+    # Keep the header, legend and bottom margins at fixed inches as rows are added.
+    unit_in, top_in, bottom_in = 0.5, 2.38, 0.6
+    height = top_in + bottom_in + unit_in * -bottom_y
+    fig, ax = plt.subplots(figsize=(8.8, height))
+    fig.subplots_adjust(left=0.27, right=0.965, top=1 - top_in / height, bottom=bottom_in / height)
     offs = [0.27, 0.09, -0.09, -0.27]
-    ax.set_xlim(-12.5, 23)
-    ax.set_ylim(-0.55, n - 0.45)
+    ax.set_xlim(-17, 23)
+    ax.set_ylim(bottom_y, 0)
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter(pct_axis())
     style_axes(ax, grid_axis="x")
     ax.axvline(0, color=TEXT2, linewidth=1, zorder=2)
-    for y in ys[:-1]:
-        ax.axhline(y - 0.5, color=GRID, linewidth=0.8, zorder=1)
+    for y, (group, *_), (next_group, *_) in zip(ys, data, data[1:]):
+        if group == next_group:
+            ax.axhline(y - 0.5, color=GRID, linewidth=0.8, zorder=1)
+    label_x = transforms.offset_copy(ax.get_yaxis_transform(), fig=fig,
+                                     x=-plt.rcParams["ytick.major.pad"], units="points")
+    for group, y_mid, y_top in heads:
+        if y_top < 0:
+            ax.axhline(y_top, color=AXIS, linewidth=0.9, zorder=1)
+        ax.text(0, y_mid, group, transform=label_x, ha="right", va="center",
+                fontsize=9.5, fontweight="bold", color=TEXT)
     keys = [p[0] for p in policies]
-    for y, (name, gains) in zip(ys, data):
+    for y, (_, name, gains) in zip(ys, data):
         for (k, _, color, marker, fill), off in zip(policies, offs):
             g = gains[k]
             ax.plot([0, g], [y + off, y + off], color=color, linewidth=1.3, alpha=0.3,
@@ -472,9 +499,9 @@ def figure_3():
             ax.text(worst - 0.7, y + offs[0], signed(worst) + "%", va="center", ha="right",
                     fontsize=8.6, color=TEXT2)
     ax.set_yticks(ys)
-    ax.set_yticklabels([d[0] for d in data], fontsize=9.5, color=TEXT)
+    ax.set_yticklabels([d[1] for d in data], fontsize=9.5, color=TEXT)
     ax.set_xlabel("Faster than the best fixed split (contiguous or interleaved, per-chiplet dispatch)")
-    ax.text(0.35, n - 0.5, "best fixed split", fontsize=8, color=TEXT2, va="bottom", ha="left")
+    ax.text(0.35, 0, "best fixed split", fontsize=8, color=TEXT2, va="bottom", ha="left")
     handles = []
     for _, label, color, marker, fill in policies:
         handles.append(Line2D([], [], marker=marker, linestyle="",
@@ -491,11 +518,13 @@ def figure_3():
            "Where pages follow the work (first touch), stealing on top of a compiled split is best.\n"
            "4 chiplets × 4 cores, sgemm_chain 64×64, data link 21 cycles and 64 B/cycle; a slow link "
            "is chiplet 3's own.\n"
+           "Hub memory: one L3 and DRAM shared by every chiplet. Per-chiplet memory: each chiplet "
+           "owns one, 2 link hops away.\n"
            "Compiled split: per-chiplet counts from a profile, dealt out by the per-chiplet "
            "dispatchers. A one-cycle timing\n"
            "change moves these by up to about 2%; the orderings held at data-link latency 20 "
            "and 22 where checked.",
-           gap=0.06, lines_title=2)
+           top=1 - 0.18 / height, gap=0.36 / height, lines_title=2)
     save(fig, "3_where_the_global_view_pays")
     return data
 
@@ -513,8 +542,8 @@ def main():
           "| full:", ", ".join(f"{v:.2f}%" for v in full))
     print("figure 2c:", ", ".join(f"{n} {b}: {v:+.3f}%" for n, b, v in rows_c))
     print("figure 3: % faster than the best fixed split")
-    for name, gains in r3:
-        print(f"  {name}: " + ", ".join(f"{k} {v:+.2f}" for k, v in gains.items()))
+    for group, name, gains in r3:
+        print(f"  {group}, {name}: " + ", ".join(f"{k} {v:+.2f}" for k, v in gains.items()))
 
 
 if __name__ == "__main__":
