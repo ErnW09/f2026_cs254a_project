@@ -15,7 +15,8 @@ All three rounds of this work are now on the working branches, committed but not
 | Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge. Round 3: the `grouped_gemm` test (`50681aa`) and the merge of `cs254a/grouped-gemm` | Vortex `chiplet`, fast-forwarded from `5c0e100` to `0ae5a8b` (round 2), then the round-3 merge: 17 commits ahead of `origin/chiplet` | Not pushed |
 | Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer | Project `main`: the landing (four commits after `213ac73`), then the regeneration of every current run set on `0ae5a8b` (`scripts/rerun/`), experiments A1–A3, figures 13–23 and this update. Round 3: the audit of `workload_candidates.md`, the `workloads_*` and `grouped_*` run sets with their notes and scripts, the rebuilt tables, and the submodule pointer at the round-3 merge | Not pushed |
 | Raw logs of every run in rounds 1 and 2 | `logs/agents/` (git-ignored) | Only on this machine. Every run's output is also in the `results/runs/` sets |
-| Raw logs of round 3 | `logs/workloads/` and `logs/` in the two agent worktrees (§1 step 4, git-ignored) | The same |
+| Raw logs of round 3 | `logs/workloads/` (with `_builds/` and the agent's `_tmp_strip/`), `logs/gg/`, `logs/equal_cores_wl/` and `logs/equal_cores_wl_pc/` (git-ignored) | The same |
+| Raw logs kept in other worktrees until 2026-12-09 | Copied into `logs/` on 2026-12-09, at the paths the run-set READMEs give: `logs/experiments/`, `logs/figs/` and `logs/rerun/` (from `rerun`), `logs/equal_cores_pc/` and `logs/map_pcil/` (from `fig3-pc-interleaved`), and `logs/numa-memory/` (from `numa-memory`, 5.4 GB) | The same; the worktrees' copies can go with them |
 
 The feature branches are still in the Vortex repository: `cs254a/link-fixes`, `cs254a/d2-rebalance`, `cs254a/d1-kernel-boundary`, `cs254a/map-table`, `cs254a/sgemm-layers`, `cs254a/grouped-gemm` (round 3), and the integration branches `cs254a/chiplet-d1d2` (round 1) and `cs254a/chiplet-r2` (`chiplet` now equals it). They can be deleted once `chiplet` is pushed.
 
@@ -30,12 +31,13 @@ Steps:
    ```
 4. **Remove the working trees when you no longer need them.**
    - `VWT` holds six nested trees (`agent-d1`, `agent-d2`, `agent-link`, `agent-base`, `agent-map`, `agent-layers`), each with one to four build directories, and the staging folder (`SHARED`, which still holds the two landing patches this was applied from). Remove the nested ones first, then `VWT` itself, with `git -C vortex worktree remove`.
-   - `.claude/worktrees/numa-memory` from the earlier round is still there, with several gigabytes of raw logs and debug traces that exist nowhere else.
-   - `.claude/worktrees/rerun` (project, branch `worktree-rerun`, merged into `main`) and `.claude/worktrees/rerun-vortex` (Vortex, detached at `0ae5a8b`, with ten build directories `build-rerun-1` to `-10`) from the regeneration and A1–A3. Their raw logs are in `.claude/worktrees/rerun/logs/`. Round 3 added eight build directories `build-wl-1` to `-8` to `rerun-vortex`.
-   - Round 3's project trees (branches merged into `main`):
+   - `.claude/worktrees/numa-memory` from the earlier round is still there. Its several gigabytes of raw logs and debug traces were copied to `logs/numa-memory/` on 2026-12-09.
+   - `.claude/worktrees/rerun` (project, branch `worktree-rerun`, merged into `main`) and `.claude/worktrees/rerun-vortex` (Vortex, detached at `0ae5a8b`, with ten build directories `build-rerun-1` to `-10`) from the regeneration and A1–A3. Their raw logs were copied to `logs/`. Round 3 added eight build directories `build-wl-1` to `-8` to `rerun-vortex`.
+   - Round 3's project trees (branches merged into `main`; raw logs copied to `logs/`):
      - `.claude/worktrees/audit-workload-candidates`, the audit and the merge.
-     - `.claude/worktrees/agent-aacbf01bd1a802d68`, the `workloads_*` runs; raw logs in its `logs/workloads/`.
-     - `.claude/worktrees/agent-a6484fac37ff57584`, the `grouped_gemm` work; raw logs in its `logs/`. It also holds `vortex-gg/`, a local clone of Vortex in which `cs254a/grouped-gemm` was made (the harness refused a Vortex worktree), with build directories `build-gg-1` to `-8`. The branch has been fetched into `vortex/`, so the clone can go.
+     - `.claude/worktrees/agent-aacbf01bd1a802d68`, the `workloads_*` runs.
+     - `.claude/worktrees/fig1-geomean`, figure 1's geometric mean and the `equal_cores_wl*` runs.
+     - `.claude/worktrees/agent-a6484fac37ff57584`, the `grouped_gemm` work. It also holds `vortex-gg/`, a local clone of Vortex in which `cs254a/grouped-gemm` was made (the harness refused a Vortex worktree), with build directories `build-gg-1` to `-8`. The branch has been fetched into `vortex/`, so the clone can go.
 
 Before pushing:
 
