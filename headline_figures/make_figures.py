@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The headline figures: three figures that tell this repository's story.
 
-1. Going chiplet costs 3-15%, and the stock coordinator pays the most.
+1. Going chiplet costs 3-6% when CTAs are interleaved, with or without a
+   coordinator; the stock coordinator's dealing costs up to 10 points more.
 2. Sending every CTA across a die costs almost nothing (claims 1 and 2, and
    the kernel boundary).
 3. The global view pays only when chiplets differ; for a known slow link a
@@ -23,6 +24,7 @@ for all pairs. Light mode only: these are static images for a report.
 """
 
 import csv
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -193,11 +195,16 @@ def save(fig, name):
 def figure_1():
     groups = [("8", "c1x8_mono", ["c2x4", "c4x2"]),
               ("16", "c1x16_mono", ["c2x8", "c4x4"])]
-    series = [("Coordinator (stock central dispatch)", "d0", BLUE),
+    # Bars: the coordinator with work stealing (mode 3, interleaved base, pool
+    # 25, as in figure 3) and the two fixed per-chiplet splits. The stock
+    # coordinator (mode 0) is a hollow marker over the coordinator bar.
+    series = [("Coordinator with work stealing", "d3", ORANGE),
               ("Per-chiplet, contiguous split", "d1", GRAY_DARK),
               ("Per-chiplet, interleaved split", "d2", GRAY_LIGHT)]
-    rows, ticks, positions, centres, whisk = [], [], [], [], []
+    stock_label = "Coordinator, stock round robin"
+    rows, ticks, positions, centres, whisk, stock = [], [], [], [], [], []
     vals = {d: [] for _, d, _ in series}
+    off_vals = []
     x = 0.0
     for cores, mono, builds in groups:
         base = cycles("equal_cores", mono)
@@ -205,30 +212,35 @@ def figure_1():
         for b in builds:
             positions.append(x)
             ticks.append(f"{b[1]} chiplets × {b[3]} cores")
+            pct = lambda label: pct_slower(cycles("equal_cores", f"{b}_{label}"), base)  # noqa: E731
             for _, d, _ in series:
-                vals[d].append(pct_slower(cycles("equal_cores", f"{b}_link_{d}"), base))
-            span = [pct_slower(cycles("equal_cores", f"{b}_link_d0{s}"), base)
-                    for s in ("_lat20", "", "_lat22")]
+                vals[d].append(pct(f"link_{d}"))
+            stock.append(pct("link_d0"))
+            span = [pct(f"link_d3{s}") for s in ("_lat20", "", "_lat22")]
+            stock_span = [pct(f"link_d0{s}") for s in ("_lat20", "", "_lat22")]
             whisk.append((min(span), max(span)))
-            off = [pct_slower(cycles("equal_cores", f"{b}_nolink_{d}"), base)
-                   for _, d, _ in series]
-            rows.append([cores, b, base] + [vals[d][-1] for _, d, _ in series]
-                        + [min(span), max(span)] + off)
+            off = [pct(f"nolink_{d}") for d in ("d3", "d1", "d2", "d0")]
+            off_vals += off
+            rows.append([cores, b, base] + [vals[d][-1] for _, d, _ in series] + [stock[-1]]
+                        + [min(span), max(span), min(stock_span), max(stock_span)] + off)
             x += 1.0
         centres.append(((start + x - 1.0) / 2, cores))
         x += 0.55
     write_csv("1_chiplet_cost",
               ["total_cores", "build", "monolithic_cycles",
-               "coordinator_pct_slower", "contiguous_pct_slower", "interleaved_pct_slower",
-               "coordinator_min_pct_latency_20_22", "coordinator_max_pct_latency_20_22",
-               "coordinator_link_off_pct", "contiguous_link_off_pct",
-               "interleaved_link_off_pct"], rows)
+               "stealing_pct_slower", "contiguous_pct_slower", "interleaved_pct_slower",
+               "stock_coordinator_pct_slower",
+               "stealing_min_pct_latency_20_22", "stealing_max_pct_latency_20_22",
+               "stock_coordinator_min_pct_latency_20_22", "stock_coordinator_max_pct_latency_20_22",
+               "stealing_link_off_pct", "contiguous_link_off_pct", "interleaved_link_off_pct",
+               "stock_coordinator_link_off_pct"], rows)
 
-    fig, ax = plt.subplots(figsize=(8.4, 4.8))
-    fig.subplots_adjust(left=0.1, right=0.985, top=0.74, bottom=0.19)
+    height, top_in, bottom_in = 5.45, 2.0, 0.92
+    fig, ax = plt.subplots(figsize=(8.4, height))
+    fig.subplots_adjust(left=0.1, right=0.985, top=1 - top_in / height, bottom=bottom_in / height)
     width, gap = 0.2, 0.04
     offsets = [-(width + gap), 0.0, width + gap]
-    ymax = 17.5
+    ymax = 17
     ax.set_xlim(-0.55, positions[-1] + 0.55)
     ax.set_ylim(0, ymax)
     ax.yaxis.set_major_locator(MultipleLocator(5))
@@ -239,11 +251,16 @@ def figure_1():
     for p, (lo, hi) in zip(positions, whisk):
         ax.plot([p + offsets[0]] * 2, [lo, hi], color=TEXT, linewidth=1.1, zorder=4,
                 solid_capstyle="butt")
-    for p, v, (_, hi) in zip(positions, vals["d0"], whisk):
+    for p, v, (_, hi) in zip(positions, vals["d3"], whisk):
         ax.text(p + offsets[0], max(v, hi) + 0.35, signed(v) + "%", ha="center",
                 va="bottom", fontsize=8.6, color=TEXT)
     for p, v in zip(positions, vals["d2"]):
         ax.text(p + offsets[2], v + 0.35, signed(v) + "%", ha="center", va="bottom",
+                fontsize=8.6, color=TEXT2)
+    for p, v in zip(positions, stock):
+        ax.plot(p + offsets[0], v, marker="o", markersize=8, markerfacecolor=SURFACE,
+                markeredgecolor=BLUE, markeredgewidth=2, linestyle="", zorder=5)
+        ax.text(p + offsets[0], v + 0.55, signed(v) + "%", ha="center", va="bottom",
                 fontsize=8.6, color=TEXT2)
     ax.set_xticks(positions)
     ax.set_xticklabels(ticks, fontsize=9, color=TEXT)
@@ -251,19 +268,25 @@ def figure_1():
         ax.text(cx, -2.6, f"{cores} cores in all, against a monolithic 1 × {cores}",
                 ha="center", va="top", fontsize=8.8, color=TEXT2)
     ax.set_ylabel("Slower than the monolithic GPU")
-    ax.legend(handles=[Line2D([], [], marker="s", linestyle="", markersize=8.5, color=c,
-                              label=l) for l, _, c in series],
-              loc="lower left", bbox_to_anchor=(-0.01, 1.03), ncol=3, frameon=False,
-              fontsize=8.8, handletextpad=0.25, columnspacing=1.3, labelcolor=TEXT)
-    off_vals = [v for r in rows for v in r[-3:]]
+    bar = lambda label, c: Line2D([], [], marker="s", linestyle="", markersize=8.5,  # noqa: E731
+                                  color=c, label=label)
+    ring = Line2D([], [], marker="o", linestyle="", markersize=8, markerfacecolor=SURFACE,
+                  markeredgecolor=BLUE, markeredgewidth=2, label=stock_label)
+    # two columns: the coordinators on the left, the per-chiplet splits on the right
+    ax.legend(handles=[bar(*series[0][::2]), ring, bar(*series[1][::2]), bar(*series[2][::2])],
+              loc="lower left", bbox_to_anchor=(-0.01, 1.03), ncol=2, frameon=False,
+              fontsize=8.8, handletextpad=0.35, columnspacing=2.0, labelcolor=TEXT)
+    interleaved = vals["d3"] + vals["d2"]
     header(fig,
-           "Going chiplet costs 3–15%, and the stock coordinator pays the most",
+           f"Going chiplet costs {math.floor(min(interleaved))}–{math.ceil(max(interleaved))}% "
+           "when CTAs are interleaved,\nwith or without a coordinator",
            "Same total cores; data link on (21 cycles, 64 B/cycle per chiplet). sgemm_chain 64×64, "
            "a chain of 3, total L2 1 MB.\n"
-           f"With the link off, every build is within {signed(min(off_vals))}% to "
-           f"{signed(max(off_vals))}% of monolithic. Black lines: the coordinator at "
-           "data-link latency 20–22.",
-           gap=0.062)
+           "With chiplets all alike, stealing moves no work: the coordinator deals the interleaved "
+           "split.\n"
+           "Black lines: stealing at data-link latency 20–22. Link off: every build and dispatch "
+           f"within {signed(min(off_vals))}% to {signed(max(off_vals))}% of monolithic.",
+           top=1 - 0.16 / height, gap=0.31 / height, lines_title=2)
     save(fig, "1_chiplet_cost")
     return rows
 
@@ -533,10 +556,11 @@ def main():
     r1 = figure_1()
     rows_a, real, full, rows_c = figure_2()
     r3 = figure_3()
-    print("figure 1: build, coordinator / contiguous / interleaved % slower than monolithic")
+    print("figure 1: build, stealing / contiguous / interleaved / stock % slower than monolithic")
     for r in r1:
-        print(f"  {r[1]}: {r[3]:+.2f} / {r[4]:+.2f} / {r[5]:+.2f}  "
-              f"(coordinator {r[6]:+.2f}..{r[7]:+.2f}; link off {r[8]:+.2f} / {r[9]:+.2f} / {r[10]:+.2f})")
+        print(f"  {r[1]}: {r[3]:+.2f} / {r[4]:+.2f} / {r[5]:+.2f} / {r[6]:+.2f}  "
+              f"(latency 20-22: stealing {r[7]:+.2f}..{r[8]:+.2f}, stock {r[9]:+.2f}..{r[10]:+.2f}; "
+              f"link off {r[11]:+.2f} / {r[12]:+.2f} / {r[13]:+.2f} / {r[14]:+.2f})")
     print("figure 2a:", ", ".join(f"{b} L{L}: {y:+.2f}%" for b, L, y in rows_a))
     print("figure 2b real:", ", ".join(f"{v:.2f}%" for v in real),
           "| full:", ", ".join(f"{v:.2f}%" for v in full))

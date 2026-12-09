@@ -2,16 +2,17 @@
 
 The project asks one question: **does a central coordinator's global view of every chiplet pay for sending each CTA across a die-to-die link?** These three figures are the answer, in reading order. The 23 detailed figures behind them are in [`results/figures/`](../results/figures/README.md).
 
-## 1. Going chiplet costs 3–15%, and the stock coordinator pays the most
+## 1. Going chiplet costs 3–6% when CTAs are interleaved, with or without a coordinator
 
 ![Figure 1](1_chiplet_cost.svg)
 
-Split a GPU into chiplets at the same total core count and turn the die-to-die data link on:
-- dealing CTAs out to chiplets in an interleaved pattern costs 3.2–5.6% against the monolithic GPU;
-- giving each chiplet a contiguous block costs 5.6–13.2%;
-- the stock coordinator, which deals CTAs round-robin to whichever core has room, costs 6.5–15.0%.
+Split a GPU into chiplets at the same total core count and turn the die-to-die data link on. Against the monolithic GPU:
+- **Per-chiplet dispatch, interleaved split** (each chiplet's own dispatcher takes CTA g when g mod C is its index): 3.2–5.6%.
+- **The coordinator with work stealing** (the same policy as in figure 3: interleaved base, 25% pool): 3.2–5.3%, level with the interleaved split at every build and inside its own latency 20–22 range. With chiplets all alike nothing is stolen, so this is the interleaved split dealt from one place.
+- **Per-chiplet dispatch, contiguous split** (each chiplet takes one consecutive block of CTAs): 5.6–13.2%.
+- **The stock coordinator** (hollow circles), which deals each CTA to whichever core has room on any chiplet: 6.5–15.0%.
 
-With the link off, every build is within −0.6% to +2.4% of monolithic, so the cost is the link, and how much of it a build pays depends on where its CTAs land. With chiplets that are all alike, the coordinator's view of every core buys nothing.
+With the link off, every build and dispatch is within −0.6% to +2.4% of monolithic, so the cost is the link, and how much of it a build pays depends on where its CTAs land. A coordinator costs no more than per-chiplet dispatch when it uses the same split, and with chiplets all alike its view of every core buys nothing.
 
 ## 2. Sending every CTA across a die costs almost nothing
 
@@ -38,7 +39,7 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 ## Caveats
 
 - **The scale is small:** SimX chiplets of 2–8 small cores, and `sgemm_chain` with 64×64 matrices. The data link is one placeholder design point: 21 cycles, 64 B/cycle per chiplet.
-- **Central dispatch and stealing are sensitive to timing.** Their numbers move by up to about 2% when the link latency changes by one cycle. The orderings shown held at latencies 20 and 22 where they were checked; figure 1 draws that range for the coordinator.
+- **Central dispatch and stealing are sensitive to timing.** Their numbers move by up to about 2% when the link latency changes by one cycle. The orderings shown held at latencies 20 and 22 where they were checked; figure 1 draws that range for the coordinator with stealing, and `data/1_chiplet_cost.csv` holds it for the stock coordinator too.
 - **The compiled split uses counts from a profile of a contiguous run;** a better profile could do better.
 
 ## Regenerating
