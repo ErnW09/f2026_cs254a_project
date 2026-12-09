@@ -1,6 +1,6 @@
 # equal_cores_wl and equal_cores_wl_pc: figure 1's comparison for more workloads
 
-Runs made 2026-12-09 on Vortex `0ae5a8b` (the build the regenerated sets use). They repeat `equal_cores` (hub memory) and `equal_cores_pc` (per-chiplet memory, pages interleaved) for the workloads beyond `sgemm_chain` whose CTAs do equal work, so headline figure 1 can show a geometric mean over workloads with each workload as a dot.
+Runs made 2026-12-09 on Vortex `0ae5a8b` (the build the regenerated sets use). They repeat `equal_cores` (hub memory) and `equal_cores_pc` (per-chiplet memory, pages interleaved) for the workloads beyond `sgemm_chain` whose CTAs do equal work, so headline figure 1 can show a geometric mean over workloads.
 
 ## What was run
 

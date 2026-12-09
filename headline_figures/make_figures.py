@@ -2,8 +2,8 @@
 """The headline figures: three figures that tell this repository's story.
 
 1. What going chiplet costs at the same total cores, by dispatch and memory
-   model: the geometric mean over seven workloads whose CTAs do equal work,
-   with each workload shown as a dot.
+   model: the geometric mean over seven workloads whose CTAs do equal work
+   (each workload's values in data/1_chiplet_cost.csv).
 2. Sending every CTA across a die costs almost nothing (claims 1 and 2, and
    the kernel boundary).
 3. The global view pays only when chiplets differ; for a known slow link a
@@ -244,8 +244,8 @@ def fig1_ratio(chain_set, wl_set, build, mono, key, variant):
 
 def fig1_panel(chain_set, memory, wl_set):
     """One panel: % slower than the monolithic GPU, per build and dispatch, as the
-    geometric mean over FIG1_WORKLOADS, with each workload's own value (dots)."""
-    p = {"vals": {d: [] for _, d, _ in FIG1_SERIES}, "dots": {d: [] for _, d, _ in FIG1_SERIES},
+    geometric mean over FIG1_WORKLOADS; each workload's own values go to the CSV rows."""
+    p = {"vals": {d: [] for _, d, _ in FIG1_SERIES},
          "stock": [], "whisk": [], "off": [], "rows": []}
     pct = lambda r: (r - 1.0) * 100.0  # noqa: E731
     for cores, mono, builds in FIG1_GROUPS:
@@ -259,7 +259,6 @@ def fig1_panel(chain_set, memory, wl_set):
             g = {v: pct(gmean([ratio[n][v] for n, _ in FIG1_WORKLOADS])) for v in FIG1_VARIANTS}
             for _, d, _ in FIG1_SERIES:
                 p["vals"][d].append(g[f"link_{d}"])
-                p["dots"][d].append([pct(ratio[n][f"link_{d}"]) for n, _ in FIG1_WORKLOADS])
             p["stock"].append(g["link_d0"])
             span = [g[v] for v in ("link_d3_lat20", "link_d3", "link_d3_lat22")]
             p["whisk"].append((min(span), max(span)))
@@ -328,17 +327,17 @@ def figure_1():
     width, gap = 0.2, 0.04
     offsets = [-(width + gap), 0.0, width + gap]
     n_wl = len(FIG1_WORKLOADS)
-    jitter = [(i - (n_wl - 1) / 2) * 0.014 for i in range(n_wl)]
-    every = [v for _, _, p in panels for d in p["dots"] for ds in p["dots"][d] for v in ds]
-    every += [v for _, _, p in panels for v in p["stock"] + [hi for _, hi in p["whisk"]]]
+    every = [v for _, _, p in panels
+             for v in p["stock"] + [hi for _, hi in p["whisk"]]
+             + [x for d in p["vals"] for x in p["vals"][d]]]
     ymax = 5 * math.ceil((max(every) + 3.0) / 5)
     # Below the baseline: a band for the mean labels, one under each labelled bar,
-    # where no dot falls (the lowest dot is a fraction of a percent below zero).
-    label_y = -2.9
-    ymin = min(-5.0, min(every) - 3.5)
-    assert min(every) > label_y + 1.5, "a dot would fall on the mean labels"
+    # clear of the stock coordinator's ring, which can sit just above a bar.
+    label_y = -0.065 * ymax
+    ymin = -0.13 * ymax
     for ax, (memory, note, p) in zip(axes, panels):
-        ax.set_xlim(-0.55, positions[-1] + 0.55)
+        # room on the left for the first ring's label, clear of the y-axis labels
+        ax.set_xlim(-0.85, positions[-1] + 0.55)
         ax.set_ylim(ymin, ymax)
         ax.set_yticks(range(0, ymax + 1, 5))
         ax.yaxis.set_major_formatter(pct_axis())
@@ -347,10 +346,6 @@ def figure_1():
         ax.axhline(0, color=AXIS, linewidth=0.8, zorder=2)
         for (_, d, color), off in zip(FIG1_SERIES, offsets):
             columns(ax, [q + off for q in positions], p["vals"][d], width, color)
-            for q, ds in zip(positions, p["dots"][d]):
-                ax.plot([q + off + j for j in jitter], ds, marker="o", markersize=4.4,
-                        markerfacecolor=TEXT, markeredgecolor=SURFACE, markeredgewidth=0.9,
-                        linestyle="", zorder=4.5)
         for q, (lo, hi) in zip(positions, p["whisk"]):
             ax.plot([q + offsets[0]] * 2, [lo, hi], color=TEXT, linewidth=1.1, zorder=4,
                     solid_capstyle="butt")
@@ -360,14 +355,16 @@ def figure_1():
         for q, v in zip(positions, p["vals"]["d2"]):
             ax.text(q + offsets[2], label_y, signed(v) + "%", ha="center", va="center",
                     fontsize=8.4, color=TEXT2)
-        for q, v in zip(positions, p["stock"]):
+        for q, v, bar_top in zip(positions, p["stock"], p["vals"]["d3"]):
             ax.plot(q + offsets[0], v, marker="o", markersize=8, markerfacecolor=SURFACE,
                     markeredgecolor=BLUE, markeredgewidth=2, linestyle="", zorder=5)
+            # a backing only where the label crosses the bar's edge; elsewhere it
+            # would cut the gridline behind it
+            backing = (dict(boxstyle="round,pad=0.15", facecolor=SURFACE, edgecolor="none",
+                            alpha=0.9) if v < bar_top + 1.0 else None)
             ax.annotate(signed(v) + "%", (q + offsets[0], v), xytext=(-7, 0),
                         textcoords="offset points", ha="right", va="center", fontsize=8.4,
-                        color=TEXT2, zorder=6,
-                        bbox=dict(boxstyle="round,pad=0.15", facecolor=SURFACE,
-                                  edgecolor="none", alpha=0.9))
+                        color=TEXT2, zorder=6, bbox=backing)
         ax.set_xticks(positions)
         ax.set_xticklabels(ticks, fontsize=9, color=TEXT)
         ax.set_ylabel("Slower than the monolithic GPU")
@@ -383,14 +380,10 @@ def figure_1():
     ring = Line2D([], [], marker="o", linestyle="", markersize=8, markerfacecolor=SURFACE,
                   markeredgecolor=BLUE, markeredgewidth=2,
                   label="Coordinator, stock round robin (mean)")
-    dot = Line2D([], [], marker="o", linestyle="", markersize=4.4, markerfacecolor=TEXT,
-                 markeredgecolor=SURFACE, markeredgewidth=0.9, label="One workload")
-    blank = Line2D([], [], linestyle="", label="")
-    # columns: the coordinators, the per-chiplet splits, the workloads
-    fig.legend(handles=[bar(FIG1_SERIES[0]), ring, bar(FIG1_SERIES[1]), bar(FIG1_SERIES[2]),
-                        dot, blank],
-               loc="upper left", bbox_to_anchor=(0.09, 1 - 1.86 / height), ncol=3,
-               frameon=False, fontsize=8.6, handletextpad=0.35, columnspacing=1.5,
+    # two columns: the coordinators on the left, the per-chiplet splits on the right
+    fig.legend(handles=[bar(FIG1_SERIES[0]), ring, bar(FIG1_SERIES[1]), bar(FIG1_SERIES[2])],
+               loc="upper left", bbox_to_anchor=(0.09, 1 - 1.86 / height), ncol=2,
+               frameon=False, fontsize=8.8, handletextpad=0.35, columnspacing=2.0,
                labelcolor=TEXT)
     rng = lambda p: (math.floor(min(p["vals"]["d3"] + p["vals"]["d2"])),  # noqa: E731
                      math.ceil(max(p["vals"]["d3"] + p["vals"]["d2"])))
@@ -401,7 +394,7 @@ def figure_1():
            f"per-chiplet\nmemory when CTAs are interleaved: the geometric mean of {n_wl} workloads",
            "Same total cores; data link on (21 cycles, 64 B/cycle per chiplet); total L2 1 MB.\n"
            f"Bars, rings and numbers: the geometric mean over {n_wl} workloads whose CTAs do "
-           "equal work; dots: each workload.\n"
+           "equal work (each one in the data CSV).\n"
            f"Workloads: {', '.join(names[:-1])} and {names[-1]}; sgemm_layers' four presets "
            "count once.\n"
            "Black lines: stealing at data-link latency 20–22. Pages placed by first touch make "

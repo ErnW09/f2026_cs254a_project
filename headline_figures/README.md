@@ -12,7 +12,7 @@ Split a GPU into chiplets at the same total core count and turn the die-to-die d
 
 Both panels are measured against the same monolithic GPU: with a single chiplet, per-chiplet memory takes exactly the hub-memory cycles (`equal_cores_pc` README).
 
-**What is averaged.** Each bar and ring is the geometric mean, over 7 workloads, of each workload's cycles divided by its monolithic cycles; each dot is one workload. The number under a bar is its mean.
+**What is averaged.** Each bar and ring is the geometric mean, over 7 workloads, of each workload's cycles divided by its monolithic cycles. The number under a bar is its mean. Each workload's own values are in the table below and in `data/1_chiplet_cost.csv`.
 - **The workloads:** `sgemm_chain` (runs `equal_cores` and `equal_cores_pc`), `sgemm_layers`, `pathfinder`, `nw`, `lud`, `guassian` and `sgemm2` (runs `equal_cores_wl` and `equal_cores_wl_pc`, sizes as in `docs/workloads_char_discussion.md`).
 - **Each counts once:** `sgemm_layers`' four presets enter as their own geometric mean.
 - **Why these:** they are the workloads whose CTAs do equal work, which is figure 1's question. `sgemm_irregular` and `grouped_gemm` are built so that a fixed split loses; they belong with figure 3. `sgemm_tcu` is left out because its single timing point is an artifact (`docs/workloads_char_discussion.md` §9).
