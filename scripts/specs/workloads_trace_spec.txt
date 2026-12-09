@@ -1,0 +1,13 @@
+# Made by results/runs/workloads_char/tools/gen_specs.py. Run with scripts/run_spec.sh [--build-dir=DIR] [--log-dir=DIR] scripts/specs/workloads_trace_spec.txt.
+# New data-link meaning: VX_CFG_DATA_LINK_LATENCY is the cycles a crossing adds, VX_CFG_DATA_LINK_BW is B/cycle
+# per chiplet per direction (21 / 64 = the old 20 / 32). Line: <label> <ref> <app> <clusters> <cores> <args> <CONFIGS...>,
+# <args> with '~' for a space and '-' for none. Flag sets as in scripts/specs/layers_char_spec.txt.
+# Phase 3a: where each CTA lands. pathfinder and nw at 4x4, modes 0, 1, 2, L1. Run with
+# --env='VORTEX_CTA_TRACE=1'; each admitted CTA prints 'CTATRACE: core=<id> ctx=<launch> block=x,y,z'.
+# Same flags as the c_4x4_*_L1 runs of workloads_char (the trace does not change timing).
+t_4x4_pathfinder_d0_L1 - pathfinder 4 4 -n64 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=0
+t_4x4_nw_d0_L1 - nw 4 4 -n~256~-p~10 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=0
+t_4x4_pathfinder_d1_L1 - pathfinder 4 4 -n64 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=1
+t_4x4_nw_d1_L1 - nw 4 4 -n~256~-p~10 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=1
+t_4x4_pathfinder_d2_L1 - pathfinder 4 4 -n64 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2
+t_4x4_nw_d2_L1 - nw 4 4 -n~256~-p~10 -DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2
