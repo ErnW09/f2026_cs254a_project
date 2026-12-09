@@ -804,3 +804,33 @@ defaults at 2x4; plus eleven inputs that must be refused (`x_bad_*`), which
 exit with their message before any launch. All 75 others pass. Labels
 `v_<point>_<workload>_<cfg>`. `notes/verify_summary.md` (one line per run),
 `notes/work_and_pins.txt`. Described in §4.
+
+**Figure 1 for more workloads (2026-12-09).** Two sets that repeat
+`equal_cores` and `equal_cores_pc` for the uniform workloads beyond
+`sgemm_chain`, so headline figure 1 can show their geometric mean. On Vortex
+`0ae5a8b` (the `rerun-vortex` worktree, build dirs `build-wl-1` to `-7` and
+`build-rerun-1` to `-5`), total L2 1 MB, new link meaning (`LINK_MEANING`
+`new`), mode 3 with the interleaved base and a 25% pool. Specs:
+`scripts/specs/equal_cores_wl{,_pc}_spec.txt`, written by
+`equal_cores_wl/tools/gen_specs.py` and run with `scripts/run_spec.sh`, split
+over build dirs by `workloads_char/tools/split_spec.py` and `run_pieces.sh`.
+Raw logs: `logs/equal_cores_wl{,_pc}/` in the worktree that ran them
+(git-ignored). All 452 runs pass. Described in `equal_cores_wl/README.md`.
+
+### equal_cores_wl (235 runs)
+
+Hub memory. For `sgemm_layers` (`-p mlp`, `-p decode`, `-p decode -m 4`,
+`-p mixed`), `pathfinder -n64`, `nw -n 256 -p 10`, `lud -s 64`,
+`guassian -q -s 32` and `sgemm2 -n 64 -t 4`: the monolithic 1x8 and 1x16
+(`<w>_c1x<K>_mono`), and 2x4, 4x2, 2x8 and 4x4 with the link on under dispatch
+0-3 and mode 3 at data-link latency 20 and 22 (`<w>_c<C>x<K>_link_d<mode>[_lat<L>]`).
+Keys `<w>`: `mlp`, `dec8`, `dec4`, `mixed`, `pathfinder`, `nw`, `lud`, `gauss`,
+`sgemm2`. `chk_chain_c2x4_link_d2` repeats `equal_cores/c2x4_link_d2` through
+this harness, launch for launch.
+
+### equal_cores_wl_pc (217 runs)
+
+The same chiplet builds with per-chiplet memory and pages interleaved
+(`-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0`); measured against the
+hub-memory monolithic runs of `equal_cores_wl`. `chk_chain_c4x4_link_d1`
+repeats `equal_cores_pc/c4x4_link_d1`, launch for launch.

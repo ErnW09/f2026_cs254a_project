@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The headline figures: three figures that tell this repository's story.
 
-1. Going chiplet costs 3-6% with hub memory and 4-11% with per-chiplet memory
-   when CTAs are interleaved, with or without a coordinator; the stock
-   coordinator's dealing costs up to 15.4 points more.
+1. What going chiplet costs at the same total cores, by dispatch and memory
+   model: the geometric mean over seven workloads whose CTAs do equal work,
+   with each workload shown as a dot.
 2. Sending every CTA across a die costs almost nothing (claims 1 and 2, and
    the kernel boundary).
 3. The global view pays only when chiplets differ; for a known slow link a
@@ -205,45 +205,102 @@ FIG1_GROUPS = [("8", "c1x8_mono", ["c2x4", "c4x2"]),
 FIG1_SERIES = [("Coordinator with work stealing", "d3", ORANGE),
                ("Per-chiplet, contiguous split", "d1", GRAY_DARK),
                ("Per-chiplet, interleaved split", "d2", GRAY_LIGHT)]
-# (run set, memory model, what it is). Both panels are measured against the
-# monolithic GPU of equal_cores (one chiplet, hub memory).
+# (run set for sgemm_chain, memory model, what it is, run set for the other
+# workloads). Every panel is measured against the monolithic GPU with hub
+# memory: with one chiplet, per-chiplet memory takes exactly the same cycles.
 FIG1_PANELS = [
     ("equal_cores", "Hub memory",
-     "One L3 and DRAM on the hub: every access crosses the chiplet's own link."),
+     "One L3 and DRAM on the hub: every access crosses the chiplet's own link.",
+     "equal_cores_wl"),
     ("equal_cores_pc", "Per-chiplet memory, pages interleaved",
-     "Each chiplet owns an L3 and DRAM; page p lives on chiplet p mod C, 2 link hops from the others."),
+     "Each chiplet owns an L3 and DRAM; page p lives on chiplet p mod C, 2 link hops from the others.",
+     "equal_cores_wl_pc"),
 ]
+# The workloads averaged, each counted once: (name, label keys in the
+# equal_cores_wl sets). sgemm_chain's runs are equal_cores' own (keys None);
+# sgemm_layers' four presets enter as their own geometric mean. These are the
+# workloads whose CTAs do equal work; sgemm_irregular and grouped_gemm are
+# built so that a fixed split loses, which is figure 3's question.
+FIG1_WORKLOADS = [("sgemm_chain", None),
+                  ("sgemm_layers", ["mlp", "dec8", "dec4", "mixed"]),
+                  ("pathfinder", ["pathfinder"]), ("nw", ["nw"]), ("lud", ["lud"]),
+                  ("guassian", ["gauss"]), ("sgemm2", ["sgemm2"])]
+FIG1_PRESETS = {"mlp": "sgemm_layers -p mlp", "dec8": "sgemm_layers -p decode",
+                "dec4": "sgemm_layers -p decode -m 4", "mixed": "sgemm_layers -p mixed"}
+FIG1_VARIANTS = ["link_d3", "link_d1", "link_d2", "link_d0", "link_d3_lat20", "link_d3_lat22"]
 
 
-def fig1_panel(set_name, memory):
-    """One panel: % slower than the monolithic GPU, per build and dispatch."""
-    p = {"vals": {d: [] for _, d, _ in FIG1_SERIES}, "stock": [], "whisk": [], "off": [],
-         "rows": []}
+def gmean(xs):
+    return math.exp(sum(math.log(x) for x in xs) / len(xs))
+
+
+def fig1_ratio(chain_set, wl_set, build, mono, key, variant):
+    """Cycles over the monolithic GPU's, for one workload (key None: sgemm_chain)."""
+    if key is None:
+        return cycles(chain_set, f"{build}_{variant}") / cycles("equal_cores", mono)
+    return (cycles(wl_set, f"{key}_{build}_{variant}")
+            / cycles("equal_cores_wl", f"{key}_{mono}"))
+
+
+def fig1_panel(chain_set, memory, wl_set):
+    """One panel: % slower than the monolithic GPU, per build and dispatch, as the
+    geometric mean over FIG1_WORKLOADS, with each workload's own value (dots)."""
+    p = {"vals": {d: [] for _, d, _ in FIG1_SERIES}, "dots": {d: [] for _, d, _ in FIG1_SERIES},
+         "stock": [], "whisk": [], "off": [], "rows": []}
+    pct = lambda r: (r - 1.0) * 100.0  # noqa: E731
     for cores, mono, builds in FIG1_GROUPS:
-        base = cycles("equal_cores", mono)
-        base_same = cycles(set_name, mono)   # the monolithic GPU with this memory model
         for b in builds:
-            pct = lambda label: pct_slower(cycles(set_name, f"{b}_{label}"), base)  # noqa: E731
+            ratio = {}   # workload -> variant -> cycles / monolithic cycles
+            for name, keys in FIG1_WORKLOADS:
+                ratio[name] = {v: (fig1_ratio(chain_set, wl_set, b, mono, None, v) if keys is None
+                                   else gmean([fig1_ratio(chain_set, wl_set, b, mono, k, v)
+                                               for k in keys]))
+                               for v in FIG1_VARIANTS}
+            g = {v: pct(gmean([ratio[n][v] for n, _ in FIG1_WORKLOADS])) for v in FIG1_VARIANTS}
             for _, d, _ in FIG1_SERIES:
-                p["vals"][d].append(pct(f"link_{d}"))
-            p["stock"].append(pct("link_d0"))
-            span = [pct(f"link_d3{s}") for s in ("_lat20", "", "_lat22")]
-            stock_span = [pct(f"link_d0{s}") for s in ("_lat20", "", "_lat22")]
+                p["vals"][d].append(g[f"link_{d}"])
+                p["dots"][d].append([pct(ratio[n][f"link_{d}"]) for n, _ in FIG1_WORKLOADS])
+            p["stock"].append(g["link_d0"])
+            span = [g[v] for v in ("link_d3_lat20", "link_d3", "link_d3_lat22")]
             p["whisk"].append((min(span), max(span)))
-            off = [pct(f"nolink_{d}") for d in ("d3", "d1", "d2", "d0")]
+            # link off: sgemm_chain only (the other workloads ran with the link on)
+            base = cycles("equal_cores", mono)
+            off = [pct_slower(cycles(chain_set, f"{b}_nolink_{d}"), base)
+                   for d in ("d3", "d1", "d2", "d0")]
             p["off"] += off
-            p["rows"].append([memory.lower(), cores, b, base, base_same]
-                             + [p["vals"][d][-1] for _, d, _ in FIG1_SERIES] + [p["stock"][-1]]
-                             + [min(span), max(span), min(stock_span), max(stock_span)] + off)
+            stock_span = [pct_slower(cycles(chain_set, f"{b}_link_d0{s}"), base)
+                          for s in ("_lat20", "", "_lat22")]
+
+            def row(workload, r, mono_cycles, extra):
+                vals = [pct(r[v]) for v in ("link_d3", "link_d1", "link_d2", "link_d0")]
+                lat = [pct(r[v]) for v in ("link_d3_lat20", "link_d3", "link_d3_lat22")]
+                return ([memory.lower(), cores, b, workload, mono_cycles] + vals
+                        + [min(lat), max(lat)] + extra)
+            blank = [""] * 6
+            p["rows"].append([memory.lower(), cores, b, "geometric mean", ""]
+                             + [g[v] for v in ("link_d3", "link_d1", "link_d2", "link_d0")]
+                             + [min(span), max(span)] + blank)
+            for name, keys in FIG1_WORKLOADS:
+                if keys is None:
+                    p["rows"].append(row(name, ratio[name], base,
+                                         [min(stock_span), max(stock_span)] + off))
+                    continue
+                if len(keys) > 1:
+                    p["rows"].append(row(f"{name} (its presets' geometric mean)", ratio[name],
+                                         "", blank))
+                for k in keys:
+                    rk = {v: fig1_ratio(chain_set, wl_set, b, mono, k, v) for v in FIG1_VARIANTS}
+                    p["rows"].append(row(FIG1_PRESETS.get(k, name), rk,
+                                         cycles("equal_cores_wl", f"{k}_{mono}"), blank))
     return p
 
 
 def figure_1():
-    panels = [(memory, note, fig1_panel(set_name, memory)) for set_name, memory, note in FIG1_PANELS]
+    panels = [(memory, note, fig1_panel(chain_set, memory, wl_set))
+              for chain_set, memory, note, wl_set in FIG1_PANELS]
     rows = [r for _, _, p in panels for r in p["rows"]]
     write_csv("1_chiplet_cost",
-              ["memory", "total_cores", "build", "monolithic_cycles",
-               "monolithic_cycles_same_memory",
+              ["memory", "total_cores", "build", "workload", "monolithic_cycles",
                "stealing_pct_slower", "contiguous_pct_slower", "interleaved_pct_slower",
                "stock_coordinator_pct_slower",
                "stealing_min_pct_latency_20_22", "stealing_max_pct_latency_20_22",
@@ -263,67 +320,90 @@ def figure_1():
         x += 0.55
 
     # Two panels, one y-scale; header, legend, panel gap and margins in inches.
-    top_in, panel_in, between_in, bottom_in = 2.62, 3.0, 1.12, 0.78
+    top_in, panel_in, between_in, bottom_in = 2.95, 3.0, 1.12, 0.78
     height = top_in + 2 * panel_in + between_in + bottom_in
     fig, axes = plt.subplots(2, 1, figsize=(8.4, height), sharey=True)
     fig.subplots_adjust(left=0.1, right=0.985, top=1 - top_in / height,
                         bottom=bottom_in / height, hspace=between_in / panel_in)
     width, gap = 0.2, 0.04
     offsets = [-(width + gap), 0.0, width + gap]
-    ymax = 5 * math.ceil((max(max(p["stock"]) for _, _, p in panels) + 2.5) / 5)
-    lab = ymax * 0.016
+    n_wl = len(FIG1_WORKLOADS)
+    jitter = [(i - (n_wl - 1) / 2) * 0.014 for i in range(n_wl)]
+    every = [v for _, _, p in panels for d in p["dots"] for ds in p["dots"][d] for v in ds]
+    every += [v for _, _, p in panels for v in p["stock"] + [hi for _, hi in p["whisk"]]]
+    ymax = 5 * math.ceil((max(every) + 3.0) / 5)
+    # Below the baseline: a band for the mean labels, one under each labelled bar,
+    # where no dot falls (the lowest dot is a fraction of a percent below zero).
+    label_y = -2.9
+    ymin = min(-5.0, min(every) - 3.5)
+    assert min(every) > label_y + 1.5, "a dot would fall on the mean labels"
     for ax, (memory, note, p) in zip(axes, panels):
         ax.set_xlim(-0.55, positions[-1] + 0.55)
-        ax.set_ylim(0, ymax)
-        ax.yaxis.set_major_locator(MultipleLocator(5))
+        ax.set_ylim(ymin, ymax)
+        ax.set_yticks(range(0, ymax + 1, 5))
         ax.yaxis.set_major_formatter(pct_axis())
         style_axes(ax)
+        ax.spines["bottom"].set_visible(False)   # the zero line is the baseline
+        ax.axhline(0, color=AXIS, linewidth=0.8, zorder=2)
         for (_, d, color), off in zip(FIG1_SERIES, offsets):
             columns(ax, [q + off for q in positions], p["vals"][d], width, color)
+            for q, ds in zip(positions, p["dots"][d]):
+                ax.plot([q + off + j for j in jitter], ds, marker="o", markersize=4.4,
+                        markerfacecolor=TEXT, markeredgecolor=SURFACE, markeredgewidth=0.9,
+                        linestyle="", zorder=4.5)
         for q, (lo, hi) in zip(positions, p["whisk"]):
             ax.plot([q + offsets[0]] * 2, [lo, hi], color=TEXT, linewidth=1.1, zorder=4,
                     solid_capstyle="butt")
-        for q, v, (_, hi) in zip(positions, p["vals"]["d3"], p["whisk"]):
-            ax.text(q + offsets[0], max(v, hi) + lab, signed(v) + "%", ha="center",
-                    va="bottom", fontsize=8.6, color=TEXT)
+        for q, v in zip(positions, p["vals"]["d3"]):
+            ax.text(q + offsets[0], label_y, signed(v) + "%", ha="center", va="center",
+                    fontsize=8.4, color=TEXT)
         for q, v in zip(positions, p["vals"]["d2"]):
-            ax.text(q + offsets[2], v + lab, signed(v) + "%", ha="center", va="bottom",
-                    fontsize=8.6, color=TEXT2)
+            ax.text(q + offsets[2], label_y, signed(v) + "%", ha="center", va="center",
+                    fontsize=8.4, color=TEXT2)
         for q, v in zip(positions, p["stock"]):
             ax.plot(q + offsets[0], v, marker="o", markersize=8, markerfacecolor=SURFACE,
                     markeredgecolor=BLUE, markeredgewidth=2, linestyle="", zorder=5)
-            # up and to the right of the ring, clear of the stealing bar's label below it
-            ax.annotate(signed(v) + "%", (q + offsets[0], v), xytext=(4, 5),
-                        textcoords="offset points", ha="left", va="bottom", fontsize=8.6,
-                        color=TEXT2)
+            ax.annotate(signed(v) + "%", (q + offsets[0], v), xytext=(-7, 0),
+                        textcoords="offset points", ha="right", va="center", fontsize=8.4,
+                        color=TEXT2, zorder=6,
+                        bbox=dict(boxstyle="round,pad=0.15", facecolor=SURFACE,
+                                  edgecolor="none", alpha=0.9))
         ax.set_xticks(positions)
         ax.set_xticklabels(ticks, fontsize=9, color=TEXT)
         ax.set_ylabel("Slower than the monolithic GPU")
         panel_title(ax, memory)
-        panel_note(ax, f"{note}\nLink off: every build and dispatch within "
+        panel_note(ax, f"{note}\nLink off (sgemm_chain): every build and dispatch within "
                        f"{signed(min(p['off']))}% to {signed(max(p['off']))}% of monolithic.")
     for cx, cores in centres:
         axes[-1].text(cx, -0.16, f"{cores} cores in all, against a monolithic 1 × {cores}",
                       transform=axes[-1].get_xaxis_transform(), ha="center", va="top",
                       fontsize=8.8, color=TEXT2)
     bar = lambda s: Line2D([], [], marker="s", linestyle="", markersize=8.5,  # noqa: E731
-                           color=s[2], label=s[0])
+                           color=s[2], label=s[0] + " (mean)")
     ring = Line2D([], [], marker="o", linestyle="", markersize=8, markerfacecolor=SURFACE,
-                  markeredgecolor=BLUE, markeredgewidth=2, label="Coordinator, stock round robin")
-    # two columns: the coordinators on the left, the per-chiplet splits on the right
-    fig.legend(handles=[bar(FIG1_SERIES[0]), ring, bar(FIG1_SERIES[1]), bar(FIG1_SERIES[2])],
-               loc="upper left", bbox_to_anchor=(0.09, 1 - 1.45 / height), ncol=2, frameon=False,
-               fontsize=8.8, handletextpad=0.35, columnspacing=2.0, labelcolor=TEXT)
+                  markeredgecolor=BLUE, markeredgewidth=2,
+                  label="Coordinator, stock round robin (mean)")
+    dot = Line2D([], [], marker="o", linestyle="", markersize=4.4, markerfacecolor=TEXT,
+                 markeredgecolor=SURFACE, markeredgewidth=0.9, label="One workload")
+    blank = Line2D([], [], linestyle="", label="")
+    # columns: the coordinators, the per-chiplet splits, the workloads
+    fig.legend(handles=[bar(FIG1_SERIES[0]), ring, bar(FIG1_SERIES[1]), bar(FIG1_SERIES[2]),
+                        dot, blank],
+               loc="upper left", bbox_to_anchor=(0.09, 1 - 1.86 / height), ncol=3,
+               frameon=False, fontsize=8.6, handletextpad=0.35, columnspacing=1.5,
+               labelcolor=TEXT)
     rng = lambda p: (math.floor(min(p["vals"]["d3"] + p["vals"]["d2"])),  # noqa: E731
                      math.ceil(max(p["vals"]["d3"] + p["vals"]["d2"])))
     (h_lo, h_hi), (c_lo, c_hi) = (rng(p) for _, _, p in panels)
+    names = [n for n, _ in FIG1_WORKLOADS]
     header(fig,
            f"Going chiplet costs {h_lo}–{h_hi}% with hub memory and {c_lo}–{c_hi}% with "
-           "per-chiplet\nmemory when CTAs are interleaved, with or without a coordinator",
-           "Same total cores; data link on (21 cycles, 64 B/cycle per chiplet). sgemm_chain 64×64, "
-           "a chain of 3, total L2 1 MB.\n"
-           "With chiplets all alike, stealing moves no work: the coordinator deals the interleaved "
-           "split.\n"
+           f"per-chiplet\nmemory when CTAs are interleaved: the geometric mean of {n_wl} workloads",
+           "Same total cores; data link on (21 cycles, 64 B/cycle per chiplet); total L2 1 MB.\n"
+           f"Bars, rings and numbers: the geometric mean over {n_wl} workloads whose CTAs do "
+           "equal work; dots: each workload.\n"
+           f"Workloads: {', '.join(names[:-1])} and {names[-1]}; sgemm_layers' four presets "
+           "count once.\n"
            "Black lines: stealing at data-link latency 20–22. Pages placed by first touch make "
            "the chiplets unequal: figure 3.",
            top=1 - 0.16 / height, gap=0.31 / height, lines_title=2)
@@ -596,13 +676,11 @@ def main():
     r1 = figure_1()
     rows_a, real, full, rows_c = figure_2()
     r3 = figure_3()
-    print("figure 1: memory, build, stealing / contiguous / interleaved / stock % slower than "
-          "monolithic")
+    print("figure 1: memory, build, workload: stealing / contiguous / interleaved / stock % "
+          "slower than monolithic (stealing at latency 20-22)")
     for r in r1:
-        print(f"  {r[0]}, {r[2]} (monolithic {r[3]}, same memory {r[4]}): "
-              f"{r[5]:+.2f} / {r[6]:+.2f} / {r[7]:+.2f} / {r[8]:+.2f}  "
-              f"(latency 20-22: stealing {r[9]:+.2f}..{r[10]:+.2f}, stock {r[11]:+.2f}..{r[12]:+.2f}; "
-              f"link off {r[13]:+.2f} / {r[14]:+.2f} / {r[15]:+.2f} / {r[16]:+.2f})")
+        print(f"  {r[0]}, {r[2]}, {r[3]}: {r[5]:+.2f} / {r[6]:+.2f} / {r[7]:+.2f} / {r[8]:+.2f}"
+              f"  ({r[9]:+.2f}..{r[10]:+.2f})")
     print("figure 2a:", ", ".join(f"{b} L{L}: {y:+.2f}%" for b, L, y in rows_a))
     print("figure 2b real:", ", ".join(f"{v:.2f}%" for v in real),
           "| full:", ", ".join(f"{v:.2f}%" for v in full))

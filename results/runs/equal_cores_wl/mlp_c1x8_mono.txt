@@ -1,0 +1,18 @@
+### run_spec mlp_c1x8_mono: cd /work/.claude/worktrees/rerun-vortex/build-wl-1 &&  CONFIGS='-DVX_CFG_L2_SIZE=1048576' ./ci/blackbox.sh --driver=simx --app=sgemm_layers --clusters=1 --cores=8 --l2cache --l3cache --args='-p mlp'
+CONFIGS=-DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-p mlp" CONFIGS="-DVX_CFG_L2_SIZE=1048576 -DVX_CFG_NUM_CLUSTERS=1 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-wl-1/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p mlp
+sgemm_layers vortex2: M=32, dims 64,256,64,256,64, layers=4
+layer 0: 32x64 x 64x256, grid 64x8 (512 CTAs)
+layer 1: 32x256 x 256x64, grid 16x8 (128 CTAs)
+layer 2: 32x64 x 64x256, grid 64x8 (512 CTAs)
+layer 3: 32x256 x 256x64, grid 16x8 (128 CTAs)
+block 4x4
+LAUNCH: wall_cycles=203512, core_idle_cycles=6765, cores=8
+LAUNCH: wall_cycles=180584, core_idle_cycles=7231, cores=8
+LAUNCH: wall_cycles=203389, core_idle_cycles=4496, cores=8
+LAUNCH: wall_cycles=180344, core_idle_cycles=768, cores=8
+Elapsed: 13761 ms
+PERF: instrs=2534912, cycles=766951, IPC=3.305
+PASSED!
