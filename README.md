@@ -2,6 +2,8 @@
 
 Arjun Ganesan, Ernest Wang. The project plan is in [docs/CS254A Project Proposal v2.md](docs/CS254A%20Project%20Proposal%20v2.md).
 
+**Results at a glance:** the three [headline figures](headline_figures/README.md) tell the story. The detailed figures are in [results/figures](results/figures/README.md).
+
 ## Repositories
 
 | Repo | What it holds |
