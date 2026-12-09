@@ -1,0 +1,338 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1050" viewBox="0 0 1600 1050" font-family="DejaVu Sans, Verdana, Arial, Helvetica, sans-serif">
+<title>Cutting a monolithic Vortex into chiplets</title>
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#666666"/></marker>
+  <marker id="arr-ctrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#257de0"/></marker>
+</defs>
+<rect width="1600" height="1050" fill="#ffffff"/>
+<text x="64.0" y="40.0" font-size="21" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Where a monolithic Vortex is cut into chiplets</text>
+<text x="64.0" y="64.0" font-size="13" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">SimX&#x27;s hierarchy, Processor → Cluster → Socket → Core. The cut runs along every cluster boundary: processor-level units become the hub die, each cluster becomes a</text>
+<text x="64.0" y="82.0" font-size="13" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">compute chiplet, and the wires it severs become the control link (KMU ↔ every core) and the data link (every L2 ↔ the L3).</text>
+<text x="38.0" y="219.0" font-size="12" fill="#666666" font-weight="bold" font-style="normal" text-anchor="middle" letter-spacing="2" transform="rotate(-90 38.0 219.0)">HUB DIE</text>
+<text x="38.0" y="589.0" font-size="12" fill="#666666" font-weight="bold" font-style="normal" text-anchor="middle" letter-spacing="2" transform="rotate(-90 38.0 589.0)">COMPUTE CHIPLETS</text>
+<rect x="64.0" y="102.0" width="1516.0" height="234.0" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.2"/>
+<text x="78.0" y="122.0" font-size="12.5" fill="#666666" font-weight="bold" font-style="normal" text-anchor="start">Processor (ProcessorImpl): one monolithic die before the cut</text>
+<rect x="76.0" y="136.0" width="450.0" height="128.0" rx="9" fill="none" stroke="#257de0" stroke-width="1.1" stroke-dasharray="4 3"/>
+<text x="88.0" y="152.0" font-size="10.5" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="start" letter-spacing="1.2">COORDINATOR</text>
+<rect x="90.0" y="164.0" width="178.0" height="88.0" rx="6" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="179.0" y="190.1" font-size="13" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">Command processor</text>
+<text x="179.0" y="206.4" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">host command queue</text>
+<text x="179.0" y="220.9" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">DCR writes, kernel start</text>
+<text x="179.0" y="235.5" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">DMA into the L3</text>
+<rect x="316.0" y="164.0" width="196.0" height="88.0" rx="6" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="414.0" y="190.1" font-size="13" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">KMU</text>
+<text x="414.0" y="206.4" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">one CTA per cycle,</text>
+<text x="414.0" y="220.9" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">round-robin to the next</text>
+<text x="414.0" y="235.5" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">core with a free credit</text>
+<line x1="268.0" y1="208.0" x2="314.0" y2="208.0" stroke="#257de0" stroke-width="1.6" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<text x="291.0" y="201.0" font-size="10" fill="#257de0" font-weight="normal" font-style="normal" text-anchor="middle">start</text>
+<rect x="610.0" y="164.0" width="260.0" height="88.0" rx="6" fill="#f4f4f4" stroke="#b5b5b5" stroke-width="1.2" stroke-dasharray="5 3"/>
+<text x="740.0" y="190.0" font-size="12.5" fill="#666666" font-weight="bold" font-style="normal" text-anchor="middle">Global barrier (GbarUnit)</text>
+<text x="740.0" y="206.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">arrive / resume with every cluster;</text>
+<text x="740.0" y="220.6" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">crosses the cut too, but SimX</text>
+<text x="740.0" y="235.1" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">wires it with no link delay</text>
+<rect x="1066.0" y="136.0" width="500.0" height="128.0" rx="9" fill="none" stroke="#6a4ce2" stroke-width="1.1" stroke-dasharray="4 3"/>
+<text x="1078.0" y="152.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start" letter-spacing="1.2">HUB MEMORY (main configuration)</text>
+<rect x="1080.0" y="164.0" width="214.0" height="88.0" rx="6" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.5"/>
+<text x="1187.0" y="197.4" font-size="13" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L3 cache</text>
+<text x="1187.0" y="213.7" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">shared by every cluster</text>
+<text x="1187.0" y="228.2" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">2 MB</text>
+<rect x="1340.0" y="164.0" width="212.0" height="88.0" rx="6" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.5"/>
+<text x="1446.0" y="204.6" font-size="13" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">DRAM</text>
+<text x="1446.0" y="220.9" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">DramSim model</text>
+<line x1="1294.0" y1="208.0" x2="1340.0" y2="208.0" stroke="#6a4ce2" stroke-width="1.6" stroke-linecap="butt"/>
+<rect x="80.0" y="364.0" width="610.0" height="462.0" rx="8" fill="#fbfbfb" stroke="#8f8f8f" stroke-width="1.4"/>
+<text x="124.0" y="386.0" font-size="13.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Cluster 0</text>
+<text x="202.0" y="386.0" font-size="12.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">→ compute chiplet 0</text>
+<rect x="124.0" y="400.0" width="552.0" height="46.0" rx="6" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.5"/>
+<text x="138.0" y="420.0" font-size="13" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start">L2 cache</text>
+<text x="138.0" y="437.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">private to the cluster, write-through, 2 memory ports</text>
+<rect x="124.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="132.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 0</text>
+<line x1="158.2" y1="472.0" x2="158.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="132.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="158.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="218.8" y1="472.0" x2="218.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="192.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="218.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="131.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="139.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 0</text>
+<rect x="137.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="188.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="188.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="188.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="188.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="137.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="188.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="137.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="188.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="188.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="188.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="265.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="273.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 1</text>
+<line x1="299.2" y1="472.0" x2="299.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="273.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="299.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="359.8" y1="472.0" x2="359.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="333.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="359.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="272.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="280.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 1</text>
+<rect x="278.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="329.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="329.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="329.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="329.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="278.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="329.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="278.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="329.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="329.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="329.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="406.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="414.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 2</text>
+<line x1="440.2" y1="472.0" x2="440.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="414.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="440.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="500.8" y1="472.0" x2="500.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="474.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="500.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="413.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="421.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 2</text>
+<rect x="419.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="470.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="470.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="470.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="470.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="419.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="470.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="419.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="470.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="470.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="470.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="547.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="555.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 3</text>
+<line x1="581.2" y1="472.0" x2="581.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="555.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="581.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="641.8" y1="472.0" x2="641.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="615.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="641.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="554.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="562.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 3</text>
+<rect x="560.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="611.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="611.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="611.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="611.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="560.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="611.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="560.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="611.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="611.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="611.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<line x1="96.0" y1="308.0" x2="96.0" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="96.0" y1="804.0" x2="639.9" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="216.9" y1="804.0" x2="216.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="357.9" y1="804.0" x2="357.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="498.9" y1="804.0" x2="498.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="639.9" y1="804.0" x2="639.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<text x="113.0" y="632.0" font-size="10.5" fill="#257de0" font-weight="normal" font-style="normal" text-anchor="middle" transform="rotate(-90 113.0 632.0)">KMU lanes, one per core: CTAs ↓, credits + completions ↑</text>
+<line x1="537.5" y1="284.0" x2="537.5" y2="400.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<text x="528.5" y="389.0" font-size="10.5" fill="#6a4ce2" font-weight="normal" font-style="normal" text-anchor="end">misses, write-throughs ↑   fills ↓</text>
+<rect x="714.0" y="364.0" width="610.0" height="462.0" rx="8" fill="#fbfbfb" stroke="#8f8f8f" stroke-width="1.4"/>
+<text x="758.0" y="386.0" font-size="13.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Cluster 1</text>
+<text x="836.0" y="386.0" font-size="12.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">→ compute chiplet 1</text>
+<rect x="758.0" y="400.0" width="552.0" height="46.0" rx="6" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.5"/>
+<text x="772.0" y="420.0" font-size="13" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start">L2 cache</text>
+<text x="772.0" y="437.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">private to the cluster, write-through, 2 memory ports</text>
+<rect x="758.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="766.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 0</text>
+<line x1="792.2" y1="472.0" x2="792.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="766.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="792.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="852.8" y1="472.0" x2="852.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="826.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="852.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="765.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="773.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 0</text>
+<rect x="771.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="822.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="822.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="822.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="822.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="771.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="822.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="771.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="822.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="822.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="822.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="899.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="907.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 1</text>
+<line x1="933.2" y1="472.0" x2="933.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="907.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="933.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="993.8" y1="472.0" x2="993.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="967.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="993.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="906.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="914.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 1</text>
+<rect x="912.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="963.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="963.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="963.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="963.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="912.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="963.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="912.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="963.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="963.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="963.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="1040.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="1048.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 2</text>
+<line x1="1074.2" y1="472.0" x2="1074.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="1048.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="1074.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="1134.8" y1="472.0" x2="1134.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="1108.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="1134.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="1047.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="1055.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 2</text>
+<rect x="1053.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="1104.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="1104.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="1104.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="1104.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="1053.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="1104.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="1053.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="1104.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="1104.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="1104.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<rect x="1181.0" y="464.0" width="129.0" height="312.0" rx="6" fill="#ffffff" stroke="#c2c2c2" stroke-width="1.2"/>
+<text x="1189.0" y="768.0" font-size="10.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Socket 3</text>
+<line x1="1215.2" y1="472.0" x2="1215.2" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="1189.0" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="1215.2" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 I$</text>
+<line x1="1275.8" y1="472.0" x2="1275.8" y2="446.0" stroke="#6a4ce2" stroke-width="1.3" stroke-linecap="butt"/>
+<rect x="1249.5" y="472.0" width="52.5" height="32.0" rx="4" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.2"/>
+<text x="1275.8" y="493.0" font-size="10.5" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="middle">L1 D$</text>
+<rect x="1188.0" y="516.0" width="115.0" height="236.0" rx="5" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.2"/>
+<text x="1196.0" y="533.0" font-size="11.5" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Core 3</text>
+<rect x="1194.0" y="542.0" width="103.0" height="92.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="1245.5" y="562.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">SIMT pipeline</text>
+<text x="1245.5" y="577.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4 warps</text>
+<text x="1245.5" y="593.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">× 4 threads</text>
+<text x="1245.5" y="608.5" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">fetch → commit</text>
+<rect x="1194.0" y="642.0" width="103.0" height="30.0" rx="4" fill="#ffffff" stroke="#c2c2c2" stroke-width="1"/>
+<text x="1245.5" y="661.0" font-size="10.2" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">local memory</text>
+<rect x="1194.0" y="680.0" width="103.0" height="66.0" rx="4" fill="#eef5fe" stroke="#257de0" stroke-width="1.5"/>
+<text x="1245.5" y="698.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">CTA</text>
+<text x="1245.5" y="712.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="middle">dispatcher</text>
+<text x="1245.5" y="728.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">buffer: 2 CTAs</text>
+<line x1="730.0" y1="308.0" x2="730.0" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="730.0" y1="804.0" x2="1273.9" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="850.9" y1="804.0" x2="850.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="991.9" y1="804.0" x2="991.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1132.9" y1="804.0" x2="1132.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1273.9" y1="804.0" x2="1273.9" y2="748.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<text x="747.0" y="632.0" font-size="10.5" fill="#257de0" font-weight="normal" font-style="normal" text-anchor="middle" transform="rotate(-90 747.0 632.0)">KMU lanes, one per core: CTAs ↓, credits + completions ↑</text>
+<line x1="1171.5" y1="284.0" x2="1171.5" y2="400.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<text x="1162.5" y="389.0" font-size="10.5" fill="#6a4ce2" font-weight="normal" font-style="normal" text-anchor="end">misses, write-throughs ↑   fills ↓</text>
+<rect x="1358.0" y="372.0" width="214.0" height="462.0" rx="8" fill="#ffffff" stroke="#c4c4c4" stroke-width="1.1"/>
+<rect x="1354.0" y="368.0" width="214.0" height="462.0" rx="8" fill="#ffffff" stroke="#c4c4c4" stroke-width="1.1"/>
+<rect x="1350.0" y="364.0" width="214.0" height="462.0" rx="8" fill="#fbfbfb" stroke="#8f8f8f" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="1394.0" y="386.0" font-size="13" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Clusters 2…C−1</text>
+<rect x="1394.0" y="400.0" width="156.0" height="46.0" rx="6" fill="#f2effd" stroke="#6a4ce2" stroke-width="1.5"/>
+<text x="1404.0" y="420.0" font-size="13" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start">L2 cache</text>
+<text x="1472.0" y="500.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">→ compute chiplets</text>
+<text x="1472.0" y="517.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">2 … C−1</text>
+<text x="1472.0" y="534.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle"></text>
+<text x="1472.0" y="551.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">same contents as</text>
+<text x="1472.0" y="568.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">cluster 0</text>
+<text x="1472.0" y="585.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle"></text>
+<text x="1472.0" y="602.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">only in the</text>
+<text x="1472.0" y="619.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">4-chiplet builds</text>
+<rect x="1394.0" y="684.0" width="33.0" height="64.0" rx="4" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.1"/>
+<text x="1410.5" y="708.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">core</text>
+<rect x="1398.0" y="718.0" width="25.0" height="22.0" rx="3" fill="#eef5fe" stroke="#257de0" stroke-width="1.2"/>
+<rect x="1435.0" y="684.0" width="33.0" height="64.0" rx="4" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.1"/>
+<text x="1451.5" y="708.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">core</text>
+<rect x="1439.0" y="718.0" width="25.0" height="22.0" rx="3" fill="#eef5fe" stroke="#257de0" stroke-width="1.2"/>
+<rect x="1476.0" y="684.0" width="33.0" height="64.0" rx="4" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.1"/>
+<text x="1492.5" y="708.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">core</text>
+<rect x="1480.0" y="718.0" width="25.0" height="22.0" rx="3" fill="#eef5fe" stroke="#257de0" stroke-width="1.2"/>
+<rect x="1517.0" y="684.0" width="33.0" height="64.0" rx="4" fill="#f6f6f6" stroke="#9a9a9a" stroke-width="1.1"/>
+<text x="1533.5" y="708.0" font-size="10" fill="#666666" font-weight="normal" font-style="normal" text-anchor="middle">core</text>
+<rect x="1521.0" y="718.0" width="25.0" height="22.0" rx="3" fill="#eef5fe" stroke="#257de0" stroke-width="1.2"/>
+<line x1="1366.0" y1="308.0" x2="1366.0" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="1366.0" y1="804.0" x2="1533.5" y2="804.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="1410.5" y1="804.0" x2="1410.5" y2="742.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1451.5" y1="804.0" x2="1451.5" y2="742.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1492.5" y1="804.0" x2="1492.5" y2="742.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1533.5" y1="804.0" x2="1533.5" y2="742.0" stroke="#257de0" stroke-width="2" stroke-linecap="butt" marker-end="url(#arr-ctrl)"/>
+<line x1="1538.0" y1="284.0" x2="1538.0" y2="400.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<line x1="414.0" y1="252.0" x2="414.0" y2="308.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="96.0" y1="308.0" x2="1366.0" y2="308.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="round"/>
+<line x1="1187.0" y1="252.0" x2="1187.0" y2="284.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<line x1="537.5" y1="284.0" x2="1538.0" y2="284.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="round"/>
+<rect x="530.5" y="304.0" width="14.0" height="8.0" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.2"/>
+<line x1="537.5" y1="284.0" x2="537.5" y2="336.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<rect x="1164.5" y="304.0" width="14.0" height="8.0" rx="0" fill="#f5f7fb" stroke="none" stroke-width="1.2"/>
+<line x1="1171.5" y1="284.0" x2="1171.5" y2="336.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<rect x="64.0" y="102.0" width="1516.0" height="740.0" rx="10" fill="none" stroke="#555555" stroke-width="2"/>
+<line x1="14.0" y1="336.0" x2="1590.0" y2="336.0" stroke="#ffffff" stroke-width="7" stroke-linecap="butt"/>
+<line x1="96.0" y1="331.0" x2="96.0" y2="341.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="730.0" y1="331.0" x2="730.0" y2="341.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="1366.0" y1="331.0" x2="1366.0" y2="341.0" stroke="#257de0" stroke-width="3.2" stroke-linecap="butt"/>
+<line x1="537.5" y1="331.0" x2="537.5" y2="341.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<line x1="1171.5" y1="331.0" x2="1171.5" y2="341.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<line x1="1538.0" y1="331.0" x2="1538.0" y2="341.0" stroke="#6a4ce2" stroke-width="3.6" stroke-linecap="butt"/>
+<line x1="14.0" y1="336.0" x2="1590.0" y2="336.0" stroke="#d62f3c" stroke-width="3.2" stroke-linecap="butt" stroke-dasharray="12 6"/>
+<line x1="702.0" y1="336.0" x2="702.0" y2="850.0" stroke="#d62f3c" stroke-width="3.2" stroke-linecap="butt" stroke-dasharray="12 6"/>
+<line x1="1337.0" y1="336.0" x2="1337.0" y2="850.0" stroke="#d62f3c" stroke-width="3.2" stroke-linecap="butt" stroke-dasharray="12 6"/>
+<text x="16.0" y="344.0" font-size="24" fill="#d62f3c" font-weight="normal" font-style="normal" text-anchor="start">✂</text>
+<text x="950.8" y="355.0" font-size="11.5" fill="#d62f3c" font-weight="bold" font-style="italic" text-anchor="middle">the cut: every cluster boundary becomes a die edge</text>
+<circle cx="96.0" cy="336.0" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2.6"/>
+<circle cx="96.0" cy="336.0" r="2.2" fill="#257de0"/>
+<text x="106.0" y="328.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">control link</text>
+<circle cx="730.0" cy="336.0" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2.6"/>
+<circle cx="730.0" cy="336.0" r="2.2" fill="#257de0"/>
+<text x="740.0" y="328.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">control link</text>
+<circle cx="1366.0" cy="336.0" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2.6"/>
+<circle cx="1366.0" cy="336.0" r="2.2" fill="#257de0"/>
+<text x="1376.0" y="328.0" font-size="11" fill="#257de0" font-weight="bold" font-style="normal" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">control link</text>
+<circle cx="537.5" cy="336.0" r="6" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
+<circle cx="537.5" cy="336.0" r="2.2" fill="#6a4ce2"/>
+<text x="547.5" y="328.0" font-size="11" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">data link</text>
+<circle cx="1171.5" cy="336.0" r="6" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
+<circle cx="1171.5" cy="336.0" r="2.2" fill="#6a4ce2"/>
+<text x="1181.5" y="328.0" font-size="11" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="start" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">data link</text>
+<circle cx="1538.0" cy="336.0" r="6" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
+<circle cx="1538.0" cy="336.0" r="2.2" fill="#6a4ce2"/>
+<text x="1528.0" y="328.0" font-size="11" fill="#6a4ce2" font-weight="bold" font-style="normal" text-anchor="end" paint-order="stroke" stroke="#ffffff" stroke-width="4" stroke-linejoin="round">data link</text>
+<line x1="64.0" y1="872.0" x2="98.0" y2="872.0" stroke="#d62f3c" stroke-width="3" stroke-linecap="butt" stroke-dasharray="9 5"/>
+<text x="108.0" y="876.0" font-size="13" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">The cut</text>
+<text x="108.0" y="895.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Processor-level units stay on the hub die.</text>
+<text x="108.0" y="911.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Each cluster, with everything inside it (L2,</text>
+<text x="108.0" y="927.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">sockets, L1s, cores), becomes one compute chiplet.</text>
+<line x1="584.0" y1="872.0" x2="618.0" y2="872.0" stroke="#257de0" stroke-width="3.4" stroke-linecap="butt"/>
+<circle cx="601.0" cy="872.0" r="6" fill="#ffffff" stroke="#257de0" stroke-width="2.6"/>
+<circle cx="601.0" cy="872.0" r="2.2" fill="#257de0"/>
+<text x="628.0" y="876.0" font-size="13" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Control link: one lane per core</text>
+<text x="628.0" y="895.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Out: CTA messages (kmu_req_t) from the KMU.</text>
+<text x="628.0" y="911.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Back: launch credits, and CTA completions</text>
+<text x="628.0" y="927.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">when VX_CFG_KERNEL_BOUNDARY = 1.</text>
+<text x="628.0" y="943.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">VX_CFG_KMU_LINK_LATENCY cycles each way.</text>
+<line x1="1094.0" y1="872.0" x2="1128.0" y2="872.0" stroke="#6a4ce2" stroke-width="3.4" stroke-linecap="butt"/>
+<circle cx="1111.0" cy="872.0" r="6" fill="#ffffff" stroke="#6a4ce2" stroke-width="2.6"/>
+<circle cx="1111.0" cy="872.0" r="2.2" fill="#6a4ce2"/>
+<text x="1138.0" y="876.0" font-size="13" fill="#191919" font-weight="bold" font-style="normal" text-anchor="start">Data link: one per L2 memory port</text>
+<text x="1138.0" y="895.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Out: L2 misses and write-throughs to the L3.</text>
+<text x="1138.0" y="911.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Back: fills. VX_CFG_DATA_LINK_LATENCY cycles per</text>
+<text x="1138.0" y="927.0" font-size="11.5" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">crossing, VX_CFG_DATA_LINK_BW B/cycle per chiplet.</text>
+<text x="64.0" y="976.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Stays on one die: command processor → KMU, its DMA into the L3, and L3 → DRAM on the hub; core ↔ L1 ↔ L2 inside each chiplet.</text>
+<text x="64.0" y="992.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">Same cut, other builds: the local-view baseline adds a KMU to every chiplet below the line, so only a per-kernel descriptor and the kernel-done barrier cross; per-chiplet memory</text>
+<text x="64.0" y="1008.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">(D9) moves an L3 slice and a DRAM into every chiplet and leaves only the coordinator on the hub. The monolithic reference is this tree with the links at stock settings</text>
+<text x="64.0" y="1024.0" font-size="11" fill="#666666" font-weight="normal" font-style="normal" text-anchor="start">(KMU link 1 cycle, data link off). Drawn at 4 cores per cluster, SOCKET_SIZE = 1. Source: sim/simx/processor.cpp, cluster.cpp, socket.cpp (Vortex cs254a/chiplet-r2).</text>
+</svg>
