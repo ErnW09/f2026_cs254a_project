@@ -190,15 +190,18 @@ def main():
           f"all_runs link_wr_real_bytes = 12 B x writes ({n['link_wr_real_bytes']})")
     check("BOUNDARY" not in n["notes"], f"no mode mismatch noted ({n['notes']})")
     c2r = ar["c2_s5"]
-    check(c2r["link_meaning"] == "new" and c2r["link_added_cycles"] == "20"
+    # (the source runs may be in either meaning; in the new one the latency
+    # setting is the cycles added and the bandwidth is per chiplet)
+    check(c2r["link_meaning"] == "new" and c2r["link_added_cycles"] == c2r["link_latency"]
           and c2r["ctrl_cta"] == "48",
-          "c2_s5: wr_real_bytes present -> meaning new (setting 20 read as 20 cycles)")
+          f"c2_s5: wr_real_bytes present -> meaning new (setting {c2r['link_latency']} "
+          f"read as {c2r['link_added_cycles']} cycles)")
     f = ar["c4x4_n64_hub_d1"]
     check(f["slow_chiplet"] == "-1" and f["slow_chiplet_link_bw"] == "",
           "no slow chiplet: slow_chiplet -1, its link columns empty")
     check(n["link_amo_real_bytes"] == "0", f"all_runs link_amo_real_bytes 0 ({n['link_amo_real_bytes']})")
-    check(f["link_meaning"] == "new" and f["link_chiplet_bw"] == "32",
-          "LINK_MEANING file overrides detection (32 read as per-chiplet bw)")
+    check(f["link_meaning"] == "new" and f["link_chiplet_bw"] == f["link_bw"],
+          f"LINK_MEANING file overrides detection ({f['link_bw']} read as per-chiplet bw)")
     lr = [r for r in read_rows(os.path.join(tout, "launches.csv")) if r["label"] == "allnew"]
     check(len(lr) == 3, f"launches.csv: 3 rows for allnew ({len(lr)})")
     r2 = lr[1]
