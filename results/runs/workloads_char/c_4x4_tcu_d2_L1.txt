@@ -1,0 +1,40 @@
+### run_spec c_4x4_tcu_d2_L1: cd /work/.claude/worktrees/rerun-vortex/build-wl-8 &&  CONFIGS='-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2' ./ci/blackbox.sh --driver=simx --app=sgemm_tcu --clusters=4 --cores=4 --l2cache --l3cache
+CONFIGS=-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_tcu" runtime-simx > /dev/null
+Running: CONFIGS="-DVX_CFG_DATA_LINK_LATENCY=21 -DVX_CFG_DATA_LINK_BW=64 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_CHIPLET_DISPATCH=2 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_tcu" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-wl-8/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_tcu 
+open device connection
+input data type: fp16 (id=2)
+output data type: fp32 (id=0)
+WMMA Core Dimension: M=2, N=2, K=2
+WMMA Tile Dimension: M=8, N=4, K=8
+matrix A: 64x64
+matrix B: 64x64
+matrix C: 64x64
+allocate device memory
+A_addr=0x30000
+B_addr=0x32000
+C_addr=0x34000
+upload matrix A buffer
+upload matrix B buffer
+load kernel module
+[iter 0] launch kernel
+[iter 0] download destination buffer
+[iter 0] wait for completion
+LAUNCH: wall_cycles=8765, core_idle_cycles=27286, cores=16
+LAUNCH: dispatch=interleaved, ctas_per_chiplet=32,32,32,32
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=293 rsp_bw_stall=4 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=302 rsp_bw_stall=2 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=291 rsp_bw_stall=4 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=296 rsp_bw_stall=0 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=293 rsp_bw_stall=8 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=284 rsp_bw_stall=3 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=257 rsp_bw_stall=4 wr_real_bytes=4096 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=84/672 req_wr=256/18432 req_amo=0/0 req_other=0/0 rsp_rd=84/6048 req_bw_stall=275 rsp_bw_stall=8 wr_real_bytes=4096 amo_real_bytes=0
+[iter 0] Elapsed time: 306 ms
+[iter 0] verify result
+[iter 0] match (0 errors)
+cleanup
+PERF: instrs=47104, cycles=8761, IPC=5.377
+PASSED!

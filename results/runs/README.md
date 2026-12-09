@@ -714,3 +714,53 @@ with it at control latency 16 and the hub barrier (`*_kb1_L16hub`), and with
 the host round trip (`*_kb1_L16host`; the barrier setting applies to local
 view only, so under dispatch 0 and 3 it repeats the hub point).
 Labels: `c4x4_ch<chain>_d<mode>_<variant>`.
+
+**Shipped-workload sets (2026-12-09).** Four sets characterizing six tests
+that ship with Vortex (`regression/pathfinder`, `opencl/nw`, `opencl/lud`,
+`opencl/guassian`, `regression/sgemm2`, `regression/sgemm_tcu`), the first
+OpenCL apps run in this project. All on Vortex `0ae5a8b`
+(`cs254a/chiplet-r2`, the `rerun-vortex` worktree, build dirs `build-wl-1`
+to `build-wl-8`; `sgemm_tcu` in `build-wl-8` only), 4 clusters, L2 and L3
+on, hub memory unless stated, total L2 1 MB, new link meaning ("link on" =
+21 cycles per crossing, 64 B/cycle per chiplet per direction; `LINK_MEANING`
+`new`), mode 3 with the interleaved base and a 25% pool. Flag sets as in
+`layers_char`. Specs: `scripts/specs/workloads_{char,trace,pcft,noise}_spec.txt`,
+written by `workloads_char/tools/gen_specs.py` and run with
+`scripts/run_spec.sh` (`tools/split_spec.py` and `run_pieces.sh` split them
+over build dirs, one `run_spec.sh` per dir; `run_phase3.sh` ran the last
+three); `tools/stage.sh` stripped the logs and wrote `notes/`. Each set's
+`notes/run_times.txt` holds every run's wall time and `notes/tables.md`
+(`tools/analyze.py`) every table of `docs/workloads_char_discussion.md`. Raw
+logs: `logs/workloads/{char,trace,pcft,noise}/` in the worktree that ran them
+(git-ignored). All 161 runs pass.
+
+### workloads_char (107 runs)
+
+`pathfinder -n64`, `nw -n 256 -p 10`, `lud -s 64` and `guassian -q -s 32`
+at 4x4 and 4x8 under dispatch 0-3, each at control latency 1 with the kernel
+boundary off (`*_L1`), at latency 16 with it off (`*_L16`, run for modes 1
+and 2 too, where it repeats `*_L1` exactly) and at latency 16 with the
+boundary on and the hub barrier (`*_L16hub`); `sgemm2 -n 64 -t 4` at both
+points under dispatch 0-3 (`*_L1`); `sgemm_tcu` (default 64x64x64) at 4x4
+under dispatch 0-2 (`*_L1`). Labels: `c_<point>_<workload>_d<mode>_<variant>`
+with workload `pathfinder`, `nw`, `lud`, `gauss`, `sgemm2` or `tcu`.
+
+### workloads_trace (6 runs)
+
+`pathfinder` and `nw` at 4x4, dispatch 0-2, `*_L1` flags, with
+`VORTEX_CTA_TRACE=1`: one `CTATRACE: core= ctx= block=` line per admitted
+CTA, to see which chiplet runs each CTA of each launch. Cycles equal the
+matching `workloads_char` runs. Labels: `t_4x4_<workload>_d<mode>_L1`.
+
+### workloads_pcft (10 runs)
+
+Per-chiplet memory with first-touch pages (`-DVX_CFG_CHIPLET_MEMORY=1
+-DVX_CFG_MEM_PLACEMENT=1`, as in `chiplet_memory`), 4x4, `*_L1` flags: `nw`
+and `lud` under dispatch 0-3, `sgemm2` under dispatch 1 and 2. Labels:
+`f_pcft_<workload>_d<mode>`.
+
+### workloads_noise (38 runs)
+
+The 4x4 `*_L1` runs of `pathfinder`, `nw`, `lud` and `guassian` (dispatch
+0-3) and of `sgemm_tcu` (dispatch 0-2) at data-link latency 20 and 22 in
+place of 21. Labels: `n_4x4_<workload>_d<mode>_lat<L>`.
