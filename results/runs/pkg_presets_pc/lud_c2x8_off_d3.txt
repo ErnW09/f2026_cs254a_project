@@ -1,0 +1,239 @@
+### run_spec lud_c2x8_off_d3: cd /work/.claude/worktrees/rerun-vortex/build-rerun-3 &&  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288' ./ci/blackbox.sh --driver=simx --app=lud --clusters=2 --cores=8 --l2cache --l3cache --args='-s 64'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/lud" runtime-simx > /dev/null
+Running: OPTS="-s 64" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/lud" run-simx
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/opt/vortex-tools/pocl/lib:/work/.claude/worktrees/rerun-vortex/build-rerun-3/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib POCL_VORTEX_XLEN=32 LLVM_PREFIX=/opt/vortex-tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/opt/vortex-tools/llvm-vortex/bin/llvm-objcopy /work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv32imaf -mabi=ilp32f --target=riscv32-unknown-elf -O3 -mcmodel=medany --sysroot=/opt/vortex-tools/riscv32-gnu-toolchain/riscv32-unknown-elf --gcc-toolchain=/opt/vortex-tools/riscv32-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/work/.claude/worktrees/rerun-vortex/build-rerun-3/sw -I/work/.claude/worktrees/rerun-vortex/build-rerun-3/hw -I/work/.claude/worktrees/rerun-vortex/sw/kernel/include -DVX_CFG_XLEN=32 -DVX_CFG_XLEN_32 -DNDEBUG -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=8 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	 -Wall -Wextra -Wfatal-errors -Werror" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/link32.ld,--defsym=STARTUP_ADDR=0x80000000 /work/.claude/worktrees/rerun-vortex/build-rerun-3/sw/kernel/libvortex2.a -L/opt/vortex-tools/libc32/lib -lm -lc /opt/vortex-tools/libcrt32/lib/baremetal/libclang_rt.builtins-riscv32.a" OCL_ICD_VENDORS=/opt/vortex-tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=simx ./lud -s 64
+LUD: matrix_dim=64 block_size=4
+LAUNCH: wall_cycles=6976, core_idle_cycles=104642, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=4 local_rd=33 local_wr=64 remote_rd=1 remote_wr=8
+MEMHOME: chiplet=1 pages=1 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=5024, core_idle_cycles=5208, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,7, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=32 local_rd=97 local_wr=560 remote_rd=18 remote_wr=160
+MEMHOME: chiplet=1 pages=6 local_rd=55 local_wr=204 remote_rd=52 remote_wr=426
+LAUNCH: wall_cycles=23630, core_idle_cycles=13583, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=112,113, stolen_per_chiplet=0,1
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=61 local_rd=217 local_wr=4584 remote_rd=129 remote_wr=4056
+MEMHOME: chiplet=1 pages=12 local_rd=169 local_wr=5144 remote_rd=177 remote_wr=3568
+LAUNCH: wall_cycles=6753, core_idle_cycles=101297, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=61 local_rd=32 local_wr=64 remote_rd=2 remote_wr=8
+MEMHOME: chiplet=1 pages=13 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=5002, core_idle_cycles=10186, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=7,7, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=62 local_rd=90 local_wr=486 remote_rd=17 remote_wr=144
+MEMHOME: chiplet=1 pages=13 local_rd=54 local_wr=204 remote_rd=53 remote_wr=426
+LAUNCH: wall_cycles=20789, core_idle_cycles=13830, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=96,100, stolen_per_chiplet=0,2
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=62 local_rd=200 local_wr=3984 remote_rd=126 remote_wr=3504
+MEMHOME: chiplet=1 pages=14 local_rd=170 local_wr=4576 remote_rd=160 remote_wr=3200
+LAUNCH: wall_cycles=6741, core_idle_cycles=101117, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=63 local_rd=33 local_wr=64 remote_rd=1 remote_wr=8
+MEMHOME: chiplet=1 pages=14 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=5012, core_idle_cycles=15234, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=7,6, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=63 local_rd=89 local_wr=486 remote_rd=18 remote_wr=144
+MEMHOME: chiplet=1 pages=15 local_rd=51 local_wr=128 remote_rd=48 remote_wr=412
+LAUNCH: wall_cycles=18308, core_idle_cycles=9638, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=81,88, stolen_per_chiplet=0,4
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=64 local_rd=185 local_wr=3432 remote_rd=121 remote_wr=2976
+MEMHOME: chiplet=1 pages=15 local_rd=169 local_wr=4112 remote_rd=145 remote_wr=2800
+LAUNCH: wall_cycles=6741, core_idle_cycles=101117, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=64 local_rd=32 local_wr=64 remote_rd=2 remote_wr=8
+MEMHOME: chiplet=1 pages=16 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4983, core_idle_cycles=20058, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=6,6, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=65 local_rd=82 local_wr=412 remote_rd=17 remote_wr=128
+MEMHOME: chiplet=1 pages=16 local_rd=50 local_wr=128 remote_rd=49 remote_wr=412
+LAUNCH: wall_cycles=15874, core_idle_cycles=4105, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=72,72, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=65 local_rd=164 local_wr=3072 remote_rd=130 remote_wr=2688
+MEMHOME: chiplet=1 pages=17 local_rd=170 local_wr=3408 remote_rd=124 remote_wr=2352
+LAUNCH: wall_cycles=6735, core_idle_cycles=101027, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=66 local_rd=29 local_wr=58 remote_rd=5 remote_wr=14
+MEMHOME: chiplet=1 pages=17 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4944, core_idle_cycles=24957, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=6,5, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=66 local_rd=65 local_wr=376 remote_rd=30 remote_wr=164
+MEMHOME: chiplet=1 pages=18 local_rd=59 local_wr=134 remote_rd=28 remote_wr=316
+LAUNCH: wall_cycles=14222, core_idle_cycles=9423, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=57,64, stolen_per_chiplet=0,4
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=67 local_rd=137 local_wr=2576 remote_rd=89 remote_wr=2104
+MEMHOME: chiplet=1 pages=18 local_rd=137 local_wr=3040 remote_rd=97 remote_wr=2144
+LAUNCH: wall_cycles=6735, core_idle_cycles=101027, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=67 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=19 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4927, core_idle_cycles=29662, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=5,5, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=68 local_rd=62 local_wr=316 remote_rd=25 remote_wr=134
+MEMHOME: chiplet=1 pages=19 local_rd=58 local_wr=134 remote_rd=29 remote_wr=316
+LAUNCH: wall_cycles=12666, core_idle_cycles=14267, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=49,51, stolen_per_chiplet=0,1
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=68 local_rd=136 local_wr=2304 remote_rd=86 remote_wr=1800
+MEMHOME: chiplet=1 pages=20 local_rd=126 local_wr=2408 remote_rd=96 remote_wr=1840
+LAUNCH: wall_cycles=6741, core_idle_cycles=101117, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=69 local_rd=29 local_wr=58 remote_rd=5 remote_wr=14
+MEMHOME: chiplet=1 pages=20 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4957, core_idle_cycles=35034, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=5,4, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=69 local_rd=61 local_wr=316 remote_rd=26 remote_wr=134
+MEMHOME: chiplet=1 pages=21 local_rd=55 local_wr=104 remote_rd=24 remote_wr=256
+LAUNCH: wall_cycles=11279, core_idle_cycles=17113, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=40,41, stolen_per_chiplet=0,1
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=70 local_rd=137 local_wr=2000 remote_rd=73 remote_wr=1456
+MEMHOME: chiplet=1 pages=21 local_rd=113 local_wr=1960 remote_rd=97 remote_wr=1568
+LAUNCH: wall_cycles=6735, core_idle_cycles=101027, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=70 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=22 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4962, core_idle_cycles=39756, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=71 local_rd=58 local_wr=256 remote_rd=21 remote_wr=104
+MEMHOME: chiplet=1 pages=22 local_rd=54 local_wr=104 remote_rd=25 remote_wr=256
+LAUNCH: wall_cycles=8900, core_idle_cycles=3081, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=32,32, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=71 local_rd=136 local_wr=1728 remote_rd=58 remote_wr=1152
+MEMHOME: chiplet=1 pages=23 local_rd=98 local_wr=1552 remote_rd=96 remote_wr=1328
+LAUNCH: wall_cycles=6753, core_idle_cycles=101297, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=72 local_rd=33 local_wr=64 remote_rd=1 remote_wr=8
+MEMHOME: chiplet=1 pages=23 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4913, core_idle_cycles=44300, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,3, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=72 local_rd=65 local_wr=280 remote_rd=10 remote_wr=80
+MEMHOME: chiplet=1 pages=24 local_rd=43 local_wr=64 remote_rd=24 remote_wr=206
+LAUNCH: wall_cycles=8651, core_idle_cycles=20384, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=25,24, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=73 local_rd=121 local_wr=1464 remote_rd=33 remote_wr=912
+MEMHOME: chiplet=1 pages=24 local_rd=73 local_wr=1216 remote_rd=81 remote_wr=1088
+LAUNCH: wall_cycles=6741, core_idle_cycles=101117, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=73 local_rd=32 local_wr=64 remote_rd=2 remote_wr=8
+MEMHOME: chiplet=1 pages=25 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4927, core_idle_cycles=49306, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=74 local_rd=58 local_wr=206 remote_rd=9 remote_wr=64
+MEMHOME: chiplet=1 pages=25 local_rd=42 local_wr=64 remote_rd=25 remote_wr=206
+LAUNCH: wall_cycles=7220, core_idle_cycles=17741, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=18,18, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=74 local_rd=112 local_wr=1200 remote_rd=34 remote_wr=672
+MEMHOME: chiplet=1 pages=26 local_rd=74 local_wr=944 remote_rd=72 remote_wr=928
+LAUNCH: wall_cycles=6741, core_idle_cycles=101117, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=33 local_wr=64 remote_rd=1 remote_wr=8
+MEMHOME: chiplet=1 pages=26 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4909, core_idle_cycles=54056, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,2, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=57 local_wr=206 remote_rd=10 remote_wr=64
+MEMHOME: chiplet=1 pages=27 local_rd=43 local_wr=48 remote_rd=16 remote_wr=132
+LAUNCH: wall_cycles=5628, core_idle_cycles=11426, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=13,12, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=104 local_wr=1016 remote_rd=34 remote_wr=496
+MEMHOME: chiplet=1 pages=27 local_rd=74 local_wr=672 remote_rd=64 remote_wr=768
+LAUNCH: wall_cycles=6718, core_idle_cycles=100772, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=32 local_wr=64 remote_rd=2 remote_wr=8
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4881, core_idle_cycles=58590, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=49 local_wr=132 remote_rd=10 remote_wr=48
+MEMHOME: chiplet=1 pages=27 local_rd=43 local_wr=48 remote_rd=16 remote_wr=132
+LAUNCH: wall_cycles=4197, core_idle_cycles=1496, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=92 local_wr=832 remote_rd=34 remote_wr=320
+MEMHOME: chiplet=1 pages=27 local_rd=74 local_wr=528 remote_rd=52 remote_wr=624
+LAUNCH: wall_cycles=6712, core_idle_cycles=100682, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4840, core_idle_cycles=62933, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,1, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=41 local_wr=120 remote_rd=14 remote_wr=60
+MEMHOME: chiplet=1 pages=27 local_rd=43 local_wr=30 remote_rd=4 remote_wr=60
+LAUNCH: wall_cycles=3862, core_idle_cycles=27148, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=5,4, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=64 local_wr=520 remote_rd=18 remote_wr=200
+MEMHOME: chiplet=1 pages=27 local_rd=42 local_wr=160 remote_rd=32 remote_wr=416
+LAUNCH: wall_cycles=6712, core_idle_cycles=100682, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4837, core_idle_cycles=67724, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=37 local_wr=60 remote_rd=10 remote_wr=30
+MEMHOME: chiplet=1 pages=27 local_rd=43 local_wr=30 remote_rd=4 remote_wr=60
+LAUNCH: wall_cycles=3789, core_idle_cycles=45496, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=40 local_wr=208 remote_rd=14 remote_wr=80
+MEMHOME: chiplet=1 pages=27 local_rd=38 local_wr=80 remote_rd=16 remote_wr=208
+LAUNCH: wall_cycles=6712, core_idle_cycles=100682, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=4836, core_idle_cycles=72542, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=37 local_wr=60 remote_rd=10 remote_wr=30
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=3772, core_idle_cycles=56582, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=32 local_wr=104 remote_rd=10 remote_wr=40
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+LAUNCH: wall_cycles=6712, core_idle_cycles=100682, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0, stolen_per_chiplet=0,0
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=75 local_rd=28 local_wr=58 remote_rd=6 remote_wr=14
+MEMHOME: chiplet=1 pages=27 local_rd=0 local_wr=0 remote_rd=0 remote_wr=0
+Elapsed time: 6261 ms
+PERF: instrs=817080, cycles=339775, IPC=2.405
+PASSED!

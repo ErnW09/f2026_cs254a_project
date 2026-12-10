@@ -1,0 +1,701 @@
+### run_spec gauss_c4x4_org_ctl1_d3: cd /work/.claude/worktrees/rerun-vortex/build-rerun-8 &&  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_DATA_LINK_LATENCY=12 -DVX_CFG_DATA_LINK_BW=48 -DVX_CFG_L2_SIZE=262144' ./ci/blackbox.sh --driver=simx --app=guassian --clusters=4 --cores=4 --l2cache --l3cache --args='-q -s 32'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_DATA_LINK_LATENCY=12 -DVX_CFG_DATA_LINK_BW=48 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_DATA_LINK_LATENCY=12 -DVX_CFG_DATA_LINK_BW=48 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/guassian" runtime-simx > /dev/null
+Running: OPTS="-q -s 32" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_DATA_LINK_LATENCY=12 -DVX_CFG_DATA_LINK_BW=48 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/guassian" run-simx
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/opt/vortex-tools/pocl/lib:/work/.claude/worktrees/rerun-vortex/build-rerun-8/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib POCL_VORTEX_XLEN=32 LLVM_PREFIX=/opt/vortex-tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/opt/vortex-tools/llvm-vortex/bin/llvm-objcopy /work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv32imaf -mabi=ilp32f --target=riscv32-unknown-elf -O3 -mcmodel=medany --sysroot=/opt/vortex-tools/riscv32-gnu-toolchain/riscv32-unknown-elf --gcc-toolchain=/opt/vortex-tools/riscv32-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/work/.claude/worktrees/rerun-vortex/build-rerun-8/sw -I/work/.claude/worktrees/rerun-vortex/build-rerun-8/hw -I/work/.claude/worktrees/rerun-vortex/sw/kernel/include -DVX_CFG_XLEN=32 -DVX_CFG_XLEN_32 -DNDEBUG -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_DATA_LINK_LATENCY=12 -DVX_CFG_DATA_LINK_BW=48 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	 -Wall -Wextra -Wfatal-errors -Werror" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/link32.ld,--defsym=STARTUP_ADDR=0x80000000 /work/.claude/worktrees/rerun-vortex/build-rerun-8/sw/kernel/libvortex2.a -L/opt/vortex-tools/libc32/lib -lm -lc /opt/vortex-tools/libcrt32/lib/baremetal/libclang_rt.builtins-riscv32.a" OCL_ICD_VENDORS=/opt/vortex-tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=simx ./guassian -q -s 32
+enter demo main
+Using device: Vortex OpenGPU
+LAUNCH: wall_cycles=3608, core_idle_cycles=407, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=70 rsp_bw_stall=4 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=30/240 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=154 rsp_bw_stall=17 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=68 rsp_bw_stall=1 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=30/240 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=153 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=68 rsp_bw_stall=4 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=30/240 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=155 rsp_bw_stall=12 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=29/232 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=150 rsp_bw_stall=8 wr_real_bytes=1008 amo_real_bytes=0
+LAUNCH: wall_cycles=19353, core_idle_cycles=11012, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=257,255,250,262, stolen_per_chiplet=1,1,0,6
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=26/208 req_wr=1156/83232 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=2063 rsp_bw_stall=14 wr_real_bytes=13872 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=59/472 req_wr=538/38736 req_amo=0/0 req_other=0/0 rsp_rd=59/4248 req_bw_stall=698 rsp_bw_stall=38 wr_real_bytes=6456 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=26/208 req_wr=1146/82512 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=2007 rsp_bw_stall=10 wr_real_bytes=13752 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=59/472 req_wr=536/38592 req_amo=0/0 req_other=0/0 rsp_rd=59/4248 req_bw_stall=732 rsp_bw_stall=24 wr_real_bytes=6432 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=25/200 req_wr=1126/81072 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=2013 rsp_bw_stall=6 wr_real_bytes=13512 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=58/464 req_wr=526/37872 req_amo=0/0 req_other=0/0 rsp_rd=58/4176 req_bw_stall=759 rsp_bw_stall=41 wr_real_bytes=6312 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=30/240 req_wr=1180/84960 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=1766 rsp_bw_stall=7 wr_real_bytes=14160 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=62/496 req_wr=511/36792 req_amo=0/0 req_other=0/0 rsp_rd=62/4464 req_bw_stall=568 rsp_bw_stall=42 wr_real_bytes=6132 amo_real_bytes=0
+LAUNCH: wall_cycles=3398, core_idle_cycles=636, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=70 rsp_bw_stall=8 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=156 rsp_bw_stall=22 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=17/136 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=70 rsp_bw_stall=8 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=156 rsp_bw_stall=22 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=27/216 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+LAUNCH: wall_cycles=18947, core_idle_cycles=9586, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=28/224 req_wr=1148/82656 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=2051 rsp_bw_stall=11 wr_real_bytes=13776 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=55/440 req_wr=532/38304 req_amo=0/0 req_other=0/0 rsp_rd=55/3960 req_bw_stall=714 rsp_bw_stall=71 wr_real_bytes=6384 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=28/224 req_wr=1148/82656 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=2050 rsp_bw_stall=11 wr_real_bytes=13776 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=55/440 req_wr=532/38304 req_amo=0/0 req_other=0/0 rsp_rd=55/3960 req_bw_stall=715 rsp_bw_stall=71 wr_real_bytes=6384 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=27/216 req_wr=1148/82656 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=1901 rsp_bw_stall=7 wr_real_bytes=13776 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=53/424 req_wr=500/36000 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=616 rsp_bw_stall=67 wr_real_bytes=6000 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=26/208 req_wr=1117/80424 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1847 rsp_bw_stall=7 wr_real_bytes=13404 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=531/38232 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=670 rsp_bw_stall=67 wr_real_bytes=6372 amo_real_bytes=0
+LAUNCH: wall_cycles=3398, core_idle_cycles=866, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=70 rsp_bw_stall=6 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=30/240 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=156 rsp_bw_stall=24 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=29/232 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=30/240 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=29/232 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+LAUNCH: wall_cycles=18697, core_idle_cycles=6950, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=248,259,259,258, stolen_per_chiplet=0,3,3,2
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=25/200 req_wr=1112/80064 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=1977 rsp_bw_stall=12 wr_real_bytes=13344 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=58/464 req_wr=520/37440 req_amo=0/0 req_other=0/0 rsp_rd=58/4176 req_bw_stall=665 rsp_bw_stall=71 wr_real_bytes=6240 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=24/192 req_wr=1156/83232 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=2074 rsp_bw_stall=12 wr_real_bytes=13872 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=56/448 req_wr=500/36000 req_amo=0/0 req_other=0/0 rsp_rd=56/4032 req_bw_stall=744 rsp_bw_stall=68 wr_real_bytes=6000 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=23/184 req_wr=1126/81072 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=2022 rsp_bw_stall=8 wr_real_bytes=13512 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=57/456 req_wr=530/38160 req_amo=0/0 req_other=0/0 rsp_rd=57/4104 req_bw_stall=803 rsp_bw_stall=72 wr_real_bytes=6360 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=24/192 req_wr=1152/82944 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=2072 rsp_bw_stall=12 wr_real_bytes=13824 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=56/448 req_wr=499/35928 req_amo=0/0 req_other=0/0 rsp_rd=56/4032 req_bw_stall=744 rsp_bw_stall=68 wr_real_bytes=5988 amo_real_bytes=0
+LAUNCH: wall_cycles=3346, core_idle_cycles=272, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=27/216 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+LAUNCH: wall_cycles=18633, core_idle_cycles=6180, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=27/216 req_wr=1140/82080 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=1684 rsp_bw_stall=7 wr_real_bytes=13680 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=494/35568 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=499 rsp_bw_stall=67 wr_real_bytes=5928 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=26/208 req_wr=1111/79992 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1660 rsp_bw_stall=7 wr_real_bytes=13332 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=54/432 req_wr=523/37656 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=521 rsp_bw_stall=67 wr_real_bytes=6276 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=27/216 req_wr=1140/82080 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=1684 rsp_bw_stall=7 wr_real_bytes=13680 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=53/424 req_wr=494/35568 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=499 rsp_bw_stall=67 wr_real_bytes=5928 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=26/208 req_wr=1111/79992 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1660 rsp_bw_stall=7 wr_real_bytes=13332 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=523/37656 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=521 rsp_bw_stall=67 wr_real_bytes=6276 amo_real_bytes=0
+LAUNCH: wall_cycles=3345, core_idle_cycles=263, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=30/240 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=29/232 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=30/240 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=153 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+LAUNCH: wall_cycles=18458, core_idle_cycles=7743, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=254,254,254,262, stolen_per_chiplet=0,0,0,6
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=1100/79200 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1683 rsp_bw_stall=7 wr_real_bytes=13200 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=57/456 req_wr=517/37224 req_amo=0/0 req_other=0/0 rsp_rd=57/4104 req_bw_stall=628 rsp_bw_stall=67 wr_real_bytes=6204 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=24/192 req_wr=1128/81216 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1781 rsp_bw_stall=7 wr_real_bytes=13536 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=56/448 req_wr=489/35208 req_amo=0/0 req_other=0/0 rsp_rd=56/4032 req_bw_stall=591 rsp_bw_stall=67 wr_real_bytes=5868 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=23/184 req_wr=1100/79200 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1683 rsp_bw_stall=7 wr_real_bytes=13200 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=57/456 req_wr=517/37224 req_amo=0/0 req_other=0/0 rsp_rd=57/4104 req_bw_stall=628 rsp_bw_stall=67 wr_real_bytes=6204 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=23/184 req_wr=1160/83520 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=2000 rsp_bw_stall=7 wr_real_bytes=13920 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=468/33696 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=643 rsp_bw_stall=68 wr_real_bytes=5616 amo_real_bytes=0
+LAUNCH: wall_cycles=3345, core_idle_cycles=271, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=64 rsp_bw_stall=6 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=153 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=67 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=18360, core_idle_cycles=6913, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=254,255,258,257, stolen_per_chiplet=0,0,2,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=27/216 req_wr=1124/80928 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=1746 rsp_bw_stall=10 wr_real_bytes=13488 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=486/34992 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=510 rsp_bw_stall=67 wr_real_bytes=5832 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=26/208 req_wr=1101/79272 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1646 rsp_bw_stall=7 wr_real_bytes=13212 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=54/432 req_wr=514/37008 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=528 rsp_bw_stall=70 wr_real_bytes=6168 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=26/208 req_wr=1140/82080 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1903 rsp_bw_stall=11 wr_real_bytes=13680 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=51/408 req_wr=462/33264 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=561 rsp_bw_stall=68 wr_real_bytes=5544 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=24/192 req_wr=1082/77904 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1852 rsp_bw_stall=8 wr_real_bytes=12984 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=53/424 req_wr=515/37080 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=605 rsp_bw_stall=71 wr_real_bytes=6180 amo_real_bytes=0
+LAUNCH: wall_cycles=3345, core_idle_cycles=280, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=30/240 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=150 rsp_bw_stall=22 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=153 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=67 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=30/240 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=153 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+LAUNCH: wall_cycles=17654, core_idle_cycles=1835, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=253,257,257,257, stolen_per_chiplet=0,1,1,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=1090/78480 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1927 rsp_bw_stall=9 wr_real_bytes=13080 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=57/456 req_wr=508/36576 req_amo=0/0 req_other=0/0 rsp_rd=57/4104 req_bw_stall=733 rsp_bw_stall=73 wr_real_bytes=6096 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=23/184 req_wr=1132/81504 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1963 rsp_bw_stall=7 wr_real_bytes=13584 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=54/432 req_wr=459/33048 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=629 rsp_bw_stall=69 wr_real_bytes=5508 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=21/168 req_wr=1080/77760 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1886 rsp_bw_stall=9 wr_real_bytes=12960 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=56/448 req_wr=511/36792 req_amo=0/0 req_other=0/0 rsp_rd=56/4032 req_bw_stall=691 rsp_bw_stall=67 wr_real_bytes=6132 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=23/184 req_wr=1132/81504 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1963 rsp_bw_stall=7 wr_real_bytes=13584 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=459/33048 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=629 rsp_bw_stall=69 wr_real_bytes=5508 amo_real_bytes=0
+LAUNCH: wall_cycles=3345, core_idle_cycles=296, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=18005, core_idle_cycles=6804, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=26/208 req_wr=1124/80928 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1800 rsp_bw_stall=7 wr_real_bytes=13488 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=51/408 req_wr=456/32832 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=550 rsp_bw_stall=70 wr_real_bytes=5472 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=24/192 req_wr=1074/77328 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1769 rsp_bw_stall=10 wr_real_bytes=12888 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=53/424 req_wr=506/36432 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=568 rsp_bw_stall=67 wr_real_bytes=6072 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=26/208 req_wr=1124/80928 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1800 rsp_bw_stall=7 wr_real_bytes=13488 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=51/408 req_wr=456/32832 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=550 rsp_bw_stall=70 wr_real_bytes=5472 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=24/192 req_wr=1074/77328 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1769 rsp_bw_stall=10 wr_real_bytes=12888 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=53/424 req_wr=506/36432 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=568 rsp_bw_stall=67 wr_real_bytes=6072 amo_real_bytes=0
+LAUNCH: wall_cycles=3344, core_idle_cycles=294, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=17/136 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=26/208 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+LAUNCH: wall_cycles=17903, core_idle_cycles=8772, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=24/192 req_wr=1072/77184 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1825 rsp_bw_stall=10 wr_real_bytes=12864 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=502/36144 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=630 rsp_bw_stall=67 wr_real_bytes=6024 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=26/208 req_wr=1120/80640 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=1918 rsp_bw_stall=7 wr_real_bytes=13440 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=51/408 req_wr=454/32688 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=608 rsp_bw_stall=70 wr_real_bytes=5448 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=24/192 req_wr=1072/77184 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1825 rsp_bw_stall=10 wr_real_bytes=12864 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=53/424 req_wr=502/36144 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=630 rsp_bw_stall=67 wr_real_bytes=6024 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=24/192 req_wr=1096/78912 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1821 rsp_bw_stall=3 wr_real_bytes=13152 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=50/400 req_wr=453/32616 req_amo=0/0 req_other=0/0 rsp_rd=50/3600 req_bw_stall=581 rsp_bw_stall=64 wr_real_bytes=5436 amo_real_bytes=0
+LAUNCH: wall_cycles=3343, core_idle_cycles=292, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=6 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=84/6048 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=1008 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=30/240 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=30/2160 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=29/232 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=17764, core_idle_cycles=6446, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=253,252,260,259, stolen_per_chiplet=0,0,4,3
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=1104/79488 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1736 rsp_bw_stall=7 wr_real_bytes=13248 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=54/432 req_wr=449/32328 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=555 rsp_bw_stall=70 wr_real_bytes=5388 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=21/168 req_wr=1054/75888 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1783 rsp_bw_stall=10 wr_real_bytes=12648 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=56/448 req_wr=494/35568 req_amo=0/0 req_other=0/0 rsp_rd=56/4032 req_bw_stall=634 rsp_bw_stall=67 wr_real_bytes=5928 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=21/168 req_wr=1109/79848 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1645 rsp_bw_stall=3 wr_real_bytes=13308 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=53/424 req_wr=455/32760 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=525 rsp_bw_stall=64 wr_real_bytes=5460 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=20/160 req_wr=1082/77904 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=1641 rsp_bw_stall=4 wr_real_bytes=12984 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=477/34344 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=523 rsp_bw_stall=63 wr_real_bytes=5724 amo_real_bytes=0
+LAUNCH: wall_cycles=3342, core_idle_cycles=290, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=36/2592 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=22 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=26/208 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+LAUNCH: wall_cycles=17678, core_idle_cycles=8724, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=261,255,254,254, stolen_per_chiplet=5,1,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=24/192 req_wr=1088/78336 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1924 rsp_bw_stall=8 wr_real_bytes=13056 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=499/35928 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=637 rsp_bw_stall=72 wr_real_bytes=5988 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=24/192 req_wr=1086/78192 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1864 rsp_bw_stall=3 wr_real_bytes=13032 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=50/400 req_wr=448/32256 req_amo=0/0 req_other=0/0 rsp_rd=50/3600 req_bw_stall=605 rsp_bw_stall=65 wr_real_bytes=5376 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=23/184 req_wr=1060/76320 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1836 rsp_bw_stall=5 wr_real_bytes=12720 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=51/408 req_wr=469/33768 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=615 rsp_bw_stall=63 wr_real_bytes=5628 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=24/192 req_wr=1082/77904 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1856 rsp_bw_stall=3 wr_real_bytes=12984 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=50/400 req_wr=447/32184 req_amo=0/0 req_other=0/0 rsp_rd=50/3600 req_bw_stall=603 rsp_bw_stall=65 wr_real_bytes=5364 amo_real_bytes=0
+LAUNCH: wall_cycles=3339, core_idle_cycles=272, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=29/232 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=29/232 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=17484, core_idle_cycles=6648, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=21/168 req_wr=1087/78264 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1934 rsp_bw_stall=3 wr_real_bytes=13044 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=447/32184 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=553 rsp_bw_stall=64 wr_real_bytes=5364 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=20/160 req_wr=1066/76752 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=1913 rsp_bw_stall=4 wr_real_bytes=12792 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=54/432 req_wr=468/33696 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=567 rsp_bw_stall=63 wr_real_bytes=5616 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=21/168 req_wr=1087/78264 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1934 rsp_bw_stall=3 wr_real_bytes=13044 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=53/424 req_wr=447/32184 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=553 rsp_bw_stall=64 wr_real_bytes=5364 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=20/160 req_wr=1066/76752 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=1913 rsp_bw_stall=4 wr_real_bytes=12792 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=54/432 req_wr=468/33696 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=567 rsp_bw_stall=63 wr_real_bytes=5616 amo_real_bytes=0
+LAUNCH: wall_cycles=3338, core_idle_cycles=262, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=26/208 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=17409, core_idle_cycles=7008, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=255,254,254,261, stolen_per_chiplet=1,0,0,5
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=1060/76320 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1922 rsp_bw_stall=5 wr_real_bytes=12720 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=51/408 req_wr=464/33408 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=592 rsp_bw_stall=64 wr_real_bytes=5568 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=24/192 req_wr=1076/77472 req_amo=0/0 req_other=0/0 rsp_rd=24/1728 req_bw_stall=1927 rsp_bw_stall=4 wr_real_bytes=12912 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=50/400 req_wr=443/31896 req_amo=0/0 req_other=0/0 rsp_rd=50/3600 req_bw_stall=584 rsp_bw_stall=65 wr_real_bytes=5316 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=23/184 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=1914 rsp_bw_stall=5 wr_real_bytes=12672 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=51/408 req_wr=463/33336 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=590 rsp_bw_stall=64 wr_real_bytes=5556 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=22/176 req_wr=1084/78048 req_amo=0/0 req_other=0/0 rsp_rd=22/1584 req_bw_stall=1943 rsp_bw_stall=4 wr_real_bytes=13008 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=49/392 req_wr=449/32328 req_amo=0/0 req_other=0/0 rsp_rd=49/3528 req_bw_stall=708 rsp_bw_stall=65 wr_real_bytes=5388 amo_real_bytes=0
+LAUNCH: wall_cycles=3337, core_idle_cycles=252, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=1 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=83/5976 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=996 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=29/232 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=29/2088 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=17210, core_idle_cycles=7010, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=255,255,257,257, stolen_per_chiplet=0,0,1,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=21/168 req_wr=1077/77544 req_amo=0/0 req_other=0/0 rsp_rd=21/1512 req_bw_stall=1637 rsp_bw_stall=5 wr_real_bytes=12924 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=53/424 req_wr=442/31824 req_amo=0/0 req_other=0/0 rsp_rd=53/3816 req_bw_stall=552 rsp_bw_stall=65 wr_real_bytes=5304 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=20/160 req_wr=1058/76176 req_amo=0/0 req_other=0/0 rsp_rd=20/1440 req_bw_stall=1613 rsp_bw_stall=5 wr_real_bytes=12696 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=54/432 req_wr=461/33192 req_amo=0/0 req_other=0/0 rsp_rd=54/3888 req_bw_stall=569 rsp_bw_stall=65 wr_real_bytes=5532 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=19/152 req_wr=1066/76752 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=1806 rsp_bw_stall=6 wr_real_bytes=12792 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=52/416 req_wr=443/31896 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=573 rsp_bw_stall=65 wr_real_bytes=5316 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=19/152 req_wr=1066/76752 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=1800 rsp_bw_stall=5 wr_real_bytes=12792 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=52/416 req_wr=443/31896 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=571 rsp_bw_stall=66 wr_real_bytes=5316 amo_real_bytes=0
+LAUNCH: wall_cycles=3336, core_idle_cycles=242, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=35/2520 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=420 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=17 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=17127, core_idle_cycles=9168, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=258,256,255,255, stolen_per_chiplet=2,1,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=23/184 req_wr=1068/76896 req_amo=0/0 req_other=0/0 rsp_rd=23/1656 req_bw_stall=2018 rsp_bw_stall=5 wr_real_bytes=12816 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=51/408 req_wr=461/33192 req_amo=0/0 req_other=0/0 rsp_rd=51/3672 req_bw_stall=718 rsp_bw_stall=67 wr_real_bytes=5532 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=22/176 req_wr=1060/76320 req_amo=0/0 req_other=0/0 rsp_rd=22/1584 req_bw_stall=2012 rsp_bw_stall=4 wr_real_bytes=12720 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=49/392 req_wr=440/31680 req_amo=0/0 req_other=0/0 rsp_rd=49/3528 req_bw_stall=765 rsp_bw_stall=65 wr_real_bytes=5280 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=22/176 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=22/1584 req_bw_stall=2002 rsp_bw_stall=5 wr_real_bytes=12672 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=49/392 req_wr=439/31608 req_amo=0/0 req_other=0/0 rsp_rd=49/3528 req_bw_stall=765 rsp_bw_stall=64 wr_real_bytes=5268 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=22/176 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=22/1584 req_bw_stall=2004 rsp_bw_stall=4 wr_real_bytes=12672 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=49/392 req_wr=439/31608 req_amo=0/0 req_other=0/0 rsp_rd=49/3528 req_bw_stall=763 rsp_bw_stall=65 wr_real_bytes=5268 amo_real_bytes=0
+LAUNCH: wall_cycles=3332, core_idle_cycles=200, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=16436, core_idle_cycles=244, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=19/152 req_wr=1058/76176 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=2010 rsp_bw_stall=8 wr_real_bytes=12696 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=52/416 req_wr=438/31536 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=773 rsp_bw_stall=68 wr_real_bytes=5256 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=19/152 req_wr=1058/76176 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=2021 rsp_bw_stall=8 wr_real_bytes=12696 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=52/416 req_wr=438/31536 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=762 rsp_bw_stall=68 wr_real_bytes=5256 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=19/152 req_wr=1058/76176 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=2010 rsp_bw_stall=8 wr_real_bytes=12696 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=52/416 req_wr=438/31536 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=773 rsp_bw_stall=68 wr_real_bytes=5256 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=19/152 req_wr=1058/76176 req_amo=0/0 req_other=0/0 rsp_rd=19/1368 req_bw_stall=2021 rsp_bw_stall=8 wr_real_bytes=12696 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=52/416 req_wr=438/31536 req_amo=0/0 req_other=0/0 rsp_rd=52/3744 req_bw_stall=762 rsp_bw_stall=68 wr_real_bytes=5256 amo_real_bytes=0
+LAUNCH: wall_cycles=3284, core_idle_cycles=342, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=16355, core_idle_cycles=4019, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=251,250,250,273, stolen_per_chiplet=1,0,0,17
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=1036/74592 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1852 rsp_bw_stall=4 wr_real_bytes=12432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=48/384 req_wr=431/31032 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=579 rsp_bw_stall=64 wr_real_bytes=5172 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=17/136 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1841 rsp_bw_stall=4 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=48/384 req_wr=430/30960 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=578 rsp_bw_stall=64 wr_real_bytes=5160 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1850 rsp_bw_stall=4 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=48/384 req_wr=430/30960 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=579 rsp_bw_stall=64 wr_real_bytes=5160 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=1124/80928 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1227 rsp_bw_stall=2 wr_real_bytes=13488 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=47/376 req_wr=436/31392 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=407 rsp_bw_stall=61 wr_real_bytes=5232 amo_real_bytes=0
+LAUNCH: wall_cycles=3284, core_idle_cycles=500, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=14/112 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+LAUNCH: wall_cycles=16111, core_idle_cycles=2145, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=248,248,261,267, stolen_per_chiplet=0,0,5,11
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=18/144 req_wr=1022/73584 req_amo=0/0 req_other=0/0 rsp_rd=18/1296 req_bw_stall=1949 rsp_bw_stall=4 wr_real_bytes=12264 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=47/376 req_wr=426/30672 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=749 rsp_bw_stall=64 wr_real_bytes=5112 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=18/144 req_wr=1022/73584 req_amo=0/0 req_other=0/0 rsp_rd=18/1296 req_bw_stall=1949 rsp_bw_stall=4 wr_real_bytes=12264 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=47/376 req_wr=426/30672 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=749 rsp_bw_stall=64 wr_real_bytes=5112 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=1074/77328 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1495 rsp_bw_stall=2 wr_real_bytes=12888 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=46/368 req_wr=423/30456 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=444 rsp_bw_stall=62 wr_real_bytes=5076 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=17/136 req_wr=1083/77976 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1307 rsp_bw_stall=2 wr_real_bytes=12996 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=46/368 req_wr=444/31968 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=468 rsp_bw_stall=62 wr_real_bytes=5328 amo_real_bytes=0
+LAUNCH: wall_cycles=3284, core_idle_cycles=658, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=2 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=152 rsp_bw_stall=18 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=15907, core_idle_cycles=5101, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=252,260,256,256, stolen_per_chiplet=0,4,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=1036/74592 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1480 rsp_bw_stall=4 wr_real_bytes=12432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=48/384 req_wr=428/30816 req_amo=0/0 req_other=0/0 rsp_rd=48/3456 req_bw_stall=531 rsp_bw_stall=64 wr_real_bytes=5136 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=1068/76896 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1286 rsp_bw_stall=2 wr_real_bytes=12816 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=47/376 req_wr=421/30312 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=411 rsp_bw_stall=62 wr_real_bytes=5052 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=16/128 req_wr=1038/74736 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1545 rsp_bw_stall=2 wr_real_bytes=12456 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=47/376 req_wr=431/31032 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=433 rsp_bw_stall=62 wr_real_bytes=5172 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=1052/75744 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1334 rsp_bw_stall=2 wr_real_bytes=12624 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=47/376 req_wr=417/30024 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=445 rsp_bw_stall=62 wr_real_bytes=5004 amo_real_bytes=0
+LAUNCH: wall_cycles=3284, core_idle_cycles=816, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+LAUNCH: wall_cycles=15751, core_idle_cycles=7386, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=255,257,255,257, stolen_per_chiplet=0,1,0,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=1046/75312 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1284 rsp_bw_stall=2 wr_real_bytes=12552 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=46/368 req_wr=415/29880 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=433 rsp_bw_stall=62 wr_real_bytes=4980 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=17/136 req_wr=1041/74952 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1618 rsp_bw_stall=2 wr_real_bytes=12492 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=46/368 req_wr=430/30960 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=423 rsp_bw_stall=62 wr_real_bytes=5160 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=17/136 req_wr=1046/75312 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1413 rsp_bw_stall=2 wr_real_bytes=12552 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=46/368 req_wr=415/29880 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=456 rsp_bw_stall=62 wr_real_bytes=4980 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=17/136 req_wr=1041/74952 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1618 rsp_bw_stall=2 wr_real_bytes=12492 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=46/368 req_wr=430/30960 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=423 rsp_bw_stall=62 wr_real_bytes=5160 amo_real_bytes=0
+LAUNCH: wall_cycles=3283, core_idle_cycles=958, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=15563, core_idle_cycles=5498, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,254,256,258, stolen_per_chiplet=0,0,0,2
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=16/128 req_wr=1036/74592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1555 rsp_bw_stall=2 wr_real_bytes=12432 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=47/376 req_wr=427/30744 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=433 rsp_bw_stall=62 wr_real_bytes=5124 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=1040/74880 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1687 rsp_bw_stall=2 wr_real_bytes=12480 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=47/376 req_wr=413/29736 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=468 rsp_bw_stall=62 wr_real_bytes=4956 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=16/128 req_wr=1036/74592 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1555 rsp_bw_stall=2 wr_real_bytes=12432 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=47/376 req_wr=427/30744 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=433 rsp_bw_stall=62 wr_real_bytes=5124 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1641 rsp_bw_stall=0 wr_real_bytes=12672 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=46/368 req_wr=404/29088 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=459 rsp_bw_stall=62 wr_real_bytes=4848 amo_real_bytes=0
+LAUNCH: wall_cycles=3283, core_idle_cycles=1116, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=25/200 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=15560, core_idle_cycles=4755, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=17/136 req_wr=1046/75312 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1567 rsp_bw_stall=2 wr_real_bytes=12552 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=46/368 req_wr=414/29808 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=443 rsp_bw_stall=62 wr_real_bytes=4968 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=17/136 req_wr=1035/74520 req_amo=0/0 req_other=0/0 rsp_rd=17/1224 req_bw_stall=1568 rsp_bw_stall=2 wr_real_bytes=12420 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=46/368 req_wr=425/30600 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=450 rsp_bw_stall=62 wr_real_bytes=5100 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=16/128 req_wr=1046/75312 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1903 rsp_bw_stall=0 wr_real_bytes=12552 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=45/360 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=592 rsp_bw_stall=62 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1846 rsp_bw_stall=2 wr_real_bytes=12288 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=45/360 req_wr=424/30528 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=580 rsp_bw_stall=62 wr_real_bytes=5088 amo_real_bytes=0
+LAUNCH: wall_cycles=3283, core_idle_cycles=1274, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=28/224 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=11/88 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=28/224 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+LAUNCH: wall_cycles=15583, core_idle_cycles=7666, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=259,255,255,255, stolen_per_chiplet=3,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=16/128 req_wr=1046/75312 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1460 rsp_bw_stall=2 wr_real_bytes=12552 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=47/376 req_wr=426/30672 req_amo=0/0 req_other=0/0 rsp_rd=47/3384 req_bw_stall=447 rsp_bw_stall=62 wr_real_bytes=5112 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=1040/74880 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1900 rsp_bw_stall=0 wr_real_bytes=12480 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=46/368 req_wr=401/28872 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=652 rsp_bw_stall=62 wr_real_bytes=4812 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=1020/73440 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1912 rsp_bw_stall=2 wr_real_bytes=12240 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=46/368 req_wr=421/30312 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=690 rsp_bw_stall=62 wr_real_bytes=5052 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=1040/74880 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1905 rsp_bw_stall=0 wr_real_bytes=12480 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=46/368 req_wr=401/28872 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=657 rsp_bw_stall=62 wr_real_bytes=4812 amo_real_bytes=0
+LAUNCH: wall_cycles=3283, core_idle_cycles=1432, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=25/200 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=25/200 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=15527, core_idle_cycles=8008, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=16/128 req_wr=1042/75024 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1956 rsp_bw_stall=0 wr_real_bytes=12504 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=45/360 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=641 rsp_bw_stall=62 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1892 rsp_bw_stall=2 wr_real_bytes=12288 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=45/360 req_wr=420/30240 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=625 rsp_bw_stall=62 wr_real_bytes=5040 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=16/128 req_wr=1042/75024 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1910 rsp_bw_stall=0 wr_real_bytes=12504 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=45/360 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=604 rsp_bw_stall=62 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=16/128 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1922 rsp_bw_stall=2 wr_real_bytes=12288 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=45/360 req_wr=420/30240 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=631 rsp_bw_stall=62 wr_real_bytes=5040 amo_real_bytes=0
+LAUNCH: wall_cycles=3282, core_idle_cycles=1574, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=14/112 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=25/200 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=25/200 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+LAUNCH: wall_cycles=14888, core_idle_cycles=1779, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=253,253,253,265, stolen_per_chiplet=0,0,0,9
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=16/128 req_wr=1012/72864 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1894 rsp_bw_stall=2 wr_real_bytes=12144 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=45/360 req_wr=415/29880 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=673 rsp_bw_stall=62 wr_real_bytes=4980 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=16/128 req_wr=1028/74016 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1838 rsp_bw_stall=0 wr_real_bytes=12336 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=45/360 req_wr=399/28728 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=587 rsp_bw_stall=62 wr_real_bytes=4788 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=16/128 req_wr=1012/72864 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1894 rsp_bw_stall=2 wr_real_bytes=12144 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=45/360 req_wr=415/29880 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=673 rsp_bw_stall=62 wr_real_bytes=4980 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=1068/76896 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1460 rsp_bw_stall=0 wr_real_bytes=12816 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=44/352 req_wr=410/29520 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=446 rsp_bw_stall=60 wr_real_bytes=4920 amo_real_bytes=0
+LAUNCH: wall_cycles=3282, core_idle_cycles=1732, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=2 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=82/5904 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=152 rsp_bw_stall=16 wr_real_bytes=984 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=11/88 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=28/224 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=28/2016 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=11/88 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=15015, core_idle_cycles=5996, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=252,252,260,260, stolen_per_chiplet=0,0,4,4
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=1022/73584 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1969 rsp_bw_stall=0 wr_real_bytes=12264 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=46/368 req_wr=398/28656 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=658 rsp_bw_stall=62 wr_real_bytes=4776 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=1008/72576 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1952 rsp_bw_stall=2 wr_real_bytes=12096 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=46/368 req_wr=412/29664 req_amo=0/0 req_other=0/0 rsp_rd=46/3312 req_bw_stall=669 rsp_bw_stall=62 wr_real_bytes=4944 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=1047/75384 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1299 rsp_bw_stall=0 wr_real_bytes=12564 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=45/360 req_wr=405/29160 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=382 rsp_bw_stall=60 wr_real_bytes=4860 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=14/112 req_wr=1040/74880 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1289 rsp_bw_stall=0 wr_real_bytes=12480 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=45/360 req_wr=412/29664 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=384 rsp_bw_stall=60 wr_real_bytes=4944 amo_real_bytes=0
+LAUNCH: wall_cycles=3282, core_idle_cycles=1890, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=34/2448 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=66 rsp_bw_stall=0 wr_real_bytes=408 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=18 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=25/200 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=25/200 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+LAUNCH: wall_cycles=14823, core_idle_cycles=5403, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=252,258,257,257, stolen_per_chiplet=0,2,1,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=16/128 req_wr=1008/72576 req_amo=0/0 req_other=0/0 rsp_rd=16/1152 req_bw_stall=1676 rsp_bw_stall=2 wr_real_bytes=12096 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=45/360 req_wr=410/29520 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=609 rsp_bw_stall=62 wr_real_bytes=4920 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=1038/74736 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1697 rsp_bw_stall=0 wr_real_bytes=12456 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=44/352 req_wr=403/29016 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=407 rsp_bw_stall=60 wr_real_bytes=4836 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=1028/74016 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1687 rsp_bw_stall=0 wr_real_bytes=12336 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=44/352 req_wr=408/29376 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=409 rsp_bw_stall=60 wr_real_bytes=4896 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=15/120 req_wr=1034/74448 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1697 rsp_bw_stall=0 wr_real_bytes=12408 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=44/352 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=407 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+LAUNCH: wall_cycles=3282, core_idle_cycles=2048, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=11/88 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=11/88 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=14645, core_idle_cycles=3739, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=256,256,256,256, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=1029/74088 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1748 rsp_bw_stall=0 wr_real_bytes=12348 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=45/360 req_wr=401/28872 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=425 rsp_bw_stall=60 wr_real_bytes=4812 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=14/112 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1740 rsp_bw_stall=0 wr_real_bytes=12288 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=45/360 req_wr=406/29232 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=426 rsp_bw_stall=60 wr_real_bytes=4872 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=14/112 req_wr=1029/74088 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1748 rsp_bw_stall=0 wr_real_bytes=12348 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=45/360 req_wr=401/28872 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=425 rsp_bw_stall=60 wr_real_bytes=4812 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=14/112 req_wr=1024/73728 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1740 rsp_bw_stall=0 wr_real_bytes=12288 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=45/360 req_wr=406/29232 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=426 rsp_bw_stall=60 wr_real_bytes=4872 amo_real_bytes=0
+LAUNCH: wall_cycles=3281, core_idle_cycles=2190, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=25/200 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=12/96 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=26/208 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=14526, core_idle_cycles=3529, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=254,253,253,264, stolen_per_chiplet=1,0,0,8
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=1016/73152 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1658 rsp_bw_stall=0 wr_real_bytes=12192 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=44/352 req_wr=403/29016 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=476 rsp_bw_stall=60 wr_real_bytes=4836 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=15/120 req_wr=1016/73152 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1660 rsp_bw_stall=0 wr_real_bytes=12192 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=44/352 req_wr=398/28656 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=474 rsp_bw_stall=60 wr_real_bytes=4776 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=15/120 req_wr=1012/72864 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1657 rsp_bw_stall=0 wr_real_bytes=12144 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=44/352 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=475 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=1056/76032 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=2041 rsp_bw_stall=0 wr_real_bytes=12672 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=41/328 req_wr=408/29376 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=708 rsp_bw_stall=60 wr_real_bytes=4896 amo_real_bytes=0
+LAUNCH: wall_cycles=3280, core_idle_cycles=2332, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=81/5832 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=972 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=11/88 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=27/216 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=27/1944 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=14492, core_idle_cycles=3969, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=254,254,258,258, stolen_per_chiplet=0,0,2,2
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=14/112 req_wr=1019/73368 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1950 rsp_bw_stall=0 wr_real_bytes=12228 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=45/360 req_wr=399/28728 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=610 rsp_bw_stall=60 wr_real_bytes=4788 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=14/112 req_wr=1016/73152 req_amo=0/0 req_other=0/0 rsp_rd=14/1008 req_bw_stall=1946 rsp_bw_stall=0 wr_real_bytes=12192 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=45/360 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=45/3240 req_bw_stall=611 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=1995 rsp_bw_stall=0 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=41/328 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=734 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=1995 rsp_bw_stall=0 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=41/328 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=734 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+LAUNCH: wall_cycles=3279, core_idle_cycles=2474, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=8,8,8,8, stolen_per_chiplet=0,0,0,0
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=12/96 req_wr=33/2376 req_amo=0/0 req_other=0/0 rsp_rd=12/864 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=396 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=26/208 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=26/1872 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=11/88 req_wr=32/2304 req_amo=0/0 req_other=0/0 rsp_rd=11/792 req_bw_stall=64 rsp_bw_stall=0 wr_real_bytes=384 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=25/200 req_wr=80/5760 req_amo=0/0 req_other=0/0 rsp_rd=25/1800 req_bw_stall=150 rsp_bw_stall=16 wr_real_bytes=960 amo_real_bytes=0
+LAUNCH: wall_cycles=14476, core_idle_cycles=6897, cores=16
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=251,258,258,257, stolen_per_chiplet=0,2,2,1
+DATALINK: clusters=4, ports_per_cluster=2, links=8
+DATALINK: link=0 cluster=0 port=0 req_rd=15/120 req_wr=1004/72288 req_amo=0/0 req_other=0/0 rsp_rd=15/1080 req_bw_stall=1828 rsp_bw_stall=0 wr_real_bytes=12048 amo_real_bytes=0
+DATALINK: link=1 cluster=0 port=1 req_rd=44/352 req_wr=398/28656 req_amo=0/0 req_other=0/0 rsp_rd=44/3168 req_bw_stall=622 rsp_bw_stall=60 wr_real_bytes=4776 amo_real_bytes=0
+DATALINK: link=2 cluster=1 port=0 req_rd=13/104 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=1974 rsp_bw_stall=0 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=3 cluster=1 port=1 req_rd=41/328 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=711 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=4 cluster=2 port=0 req_rd=13/104 req_wr=1032/74304 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=1974 rsp_bw_stall=0 wr_real_bytes=12384 amo_real_bytes=0
+DATALINK: link=5 cluster=2 port=1 req_rd=41/328 req_wr=402/28944 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=711 rsp_bw_stall=60 wr_real_bytes=4824 amo_real_bytes=0
+DATALINK: link=6 cluster=3 port=0 req_rd=13/104 req_wr=1028/74016 req_amo=0/0 req_other=0/0 rsp_rd=13/936 req_bw_stall=1974 rsp_bw_stall=0 wr_real_bytes=12336 amo_real_bytes=0
+DATALINK: link=7 cluster=3 port=1 req_rd=41/328 req_wr=401/28872 req_amo=0/0 req_other=0/0 rsp_rd=41/2952 req_bw_stall=711 rsp_bw_stall=60 wr_real_bytes=4812 amo_real_bytes=0
+clReleaseMemObject()
+clReleaseMemObject()
+clReleaseMemObject()
+clReleaseKernel()
+clReleaseKernel()
+clReleaseProgram()
+max residual = 2.38419e-07
+clReleaseCommandQueue()
+PERF: instrs=2706176, cycles=609966, IPC=4.437
+clReleaseContext()
+clReleaseDevice()
+PASSED!

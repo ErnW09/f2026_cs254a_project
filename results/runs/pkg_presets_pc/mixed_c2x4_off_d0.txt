@@ -1,0 +1,35 @@
+### run_spec mixed_c2x4_off_d0: cd /work/.claude/worktrees/rerun-vortex/build-rerun-3 &&  CONFIGS='-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288' ./ci/blackbox.sh --driver=simx --app=sgemm_layers --clusters=2 --cores=4 --l2cache --l3cache --args='-p mixed'
+CONFIGS=-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" runtime-simx > /dev/null
+Running: OPTS="-p mixed" CONFIGS="-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0 -DVX_CFG_L2_SIZE=524288 -DVX_CFG_NUM_CLUSTERS=2 -DVX_CFG_NUM_CORES=4 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/regression/sgemm_layers" run-simx
+LD_LIBRARY_PATH=/work/.claude/worktrees/rerun-vortex/build-rerun-3/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib VORTEX_DRIVER=simx ./sgemm_layers -p mixed
+sgemm_layers vortex2: M=32, dims 64,128,16,256,8,64, layers=5
+layer 0: 32x64 x 64x128, grid 32x8 (256 CTAs)
+layer 1: 32x128 x 128x16, grid 4x8 (32 CTAs)
+layer 2: 32x16 x 16x256, grid 64x8 (512 CTAs)
+layer 3: 32x256 x 256x8, grid 2x8 (16 CTAs)
+layer 4: 32x8 x 8x64, grid 16x8 (128 CTAs)
+block 4x4
+LAUNCH: wall_cycles=102673, core_idle_cycles=444, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=9 local_rd=328 local_wr=512 remote_rd=320 remote_wr=512
+MEMHOME: chiplet=1 pages=7 local_rd=327 local_wr=512 remote_rd=321 remote_wr=512
+LAUNCH: wall_cycles=24027, core_idle_cycles=160, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=10 local_rd=135 local_wr=128 remote_rd=129 remote_wr=0
+MEMHOME: chiplet=1 pages=9 local_rd=136 local_wr=0 remote_rd=128 remote_wr=128
+LAUNCH: wall_cycles=74050, core_idle_cycles=544, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=15 local_rd=136 local_wr=1024 remote_rd=96 remote_wr=1024
+MEMHOME: chiplet=1 pages=13 local_rd=103 local_wr=1024 remote_rd=129 remote_wr=1024
+LAUNCH: wall_cycles=22400, core_idle_cycles=112, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=16 local_rd=199 local_wr=64 remote_rd=193 remote_wr=0
+MEMHOME: chiplet=1 pages=15 local_rd=200 local_wr=0 remote_rd=192 remote_wr=64
+LAUNCH: wall_cycles=13363, core_idle_cycles=104, cores=8
+MEMHOME: mode=per-chiplet, placement=interleaved, page_size=4096, remote_hops=2, partitions=2, tie_seed=0, code_local=1
+MEMHOME: chiplet=0 pages=18 local_rd=40 local_wr=256 remote_rd=0 remote_wr=256
+MEMHOME: chiplet=1 pages=15 local_rd=7 local_wr=256 remote_rd=33 remote_wr=256
+Elapsed: 5371 ms
+PERF: instrs=769472, cycles=236433, IPC=3.255
+PASSED!
