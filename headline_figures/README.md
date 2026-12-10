@@ -60,23 +60,51 @@ The coordinator's own overheads are small:
 - **Control traffic is a small share of die-to-die bytes** (claim 2), once the kernel descriptor is sent once and each CTA carries only its index: 4.3% (2.7% if writes are charged a full block).
 - **Learning that a kernel has finished costs under 0.1%** through the coordinator or an on-package barrier. Only a host round trip (a 5 µs placeholder) costs real time: 3.8–7.2%.
 
-## 3. The global view pays only when chiplets differ, and for a known slow link a compiled split does as well
+## 3. The global view pays only when chiplets differ, and for a known slow link a compiled split gets most of the gain
 
 ![Figure 3](3_where_the_global_view_pays.svg)
 
-The rows are grouped by memory model. With hub memory, one L3 and DRAM sit on the hub, equally far from every chiplet. With per-chiplet memory, each chiplet owns an L3 and DRAM, and a page homed on another chiplet is two link hops away; its pages are either interleaved (page p on chiplet p mod 4) or placed by first touch.
+The rows come in three groups, one per memory model, and every group has the same four link cases: every link alike, then chiplet 3's own link at 2× latency (42 cycles), 4× latency (84 cycles) or 4 B/cycle.
+- **Hub memory:** one L3 and DRAM sit on the hub, equally far from every chiplet.
+- **Per-chiplet memory:** each chiplet owns an L3 and DRAM, and a page homed on another chiplet is two link hops away. Its pages are either interleaved (page p on chiplet p mod 4) or placed by first touch.
 
-Measured against the best fixed split:
-- **With chiplets all alike,** nothing beats the fixed split by more than 0.2%, under either memory model. The stock coordinator is 9.1% slower with hub memory and 13.9% slower with per-chiplet memory and pages interleaved. With per-chiplet memory, stealing moves no work, and the profile gives the four chiplets times per CTA within 0.14% of each other, so the compiled split is the interleaved split itself. Every policy but the stock coordinator takes exactly the interleaved split's cycles at data-link latency 21 and 22, and is within 0.1% of them at 20 (set `map_pcil`).
-- **With one slow chiplet link,** a coordinator that lets idle chiplets steal queued work gains 2–17%. But a split computed ahead of time from a profile, and run by the per-chiplet dispatchers with no coordinator, gains as much or more: 2.9%, 19.2% and 4.2% for the three slow-link cases.
-- **Where pages are placed by first touch,** the imbalance depends on where the work runs, so a profile from one split misfits another (−2.9%). There, a coordinator stealing on top of a compiled split is best: +2.6%, and +14.7% with a slow link as well. Per-chiplet memory alone does not cause this: with the same memory and pages interleaved there is nothing to gain.
+| Faster than the best fixed split, at data-link latency 21 | Stock coordinator | Compiled split | Stealing | Stealing from a compiled split |
+|---|---|---|---|---|
+| Hub, all links alike | −9.1% | 0.0% | +0.2% | +0.2% |
+| Hub, 2× latency | −4.2% | +2.8% | +2.0% | +3.0% |
+| Hub, 4× latency | +3.3% | **+19.2%** | +16.9% | +17.4% |
+| Hub, 4 B/cycle | −9.6% | **+4.2%** | +3.4% | +4.2% |
+| Per-chiplet, interleaved, all links alike | −13.9% | 0.0% | 0.0% | 0.0% |
+| Per-chiplet, interleaved, 2× latency | −2.4% | +8.5% | +7.6% | **+10.0%** |
+| Per-chiplet, interleaved, 4× latency | +0.8% | +21.6% | +15.8% | **+23.4%** |
+| Per-chiplet, interleaved, 4 B/cycle | −12.3% | 0.0% | −0.9% | −0.9% |
+| Per-chiplet, first touch, all links alike | −9.4% | −2.9% | −0.4% | **+2.6%** |
+| Per-chiplet, first touch, 2× latency | −3.7% | +8.4% | +11.5% | **+14.7%** |
+| Per-chiplet, first touch, 4× latency | +10.7% | **+29.0%** | +20.9% | +27.9% |
+| Per-chiplet, first touch, 4 B/cycle | −9.3% | +4.0% | +5.8% | **+8.0%** |
 
-So the coordinator's case rests on imbalance that only shows up at run time, not on a fixed hardware difference.
+The sets are `equal_cores` and `map_study` (hub), `map_pcil` and `map_pc_slow` (pages interleaved), and `map_study` and `map_pc_slow` (first touch); `data/3_where_the_global_view_pays.csv` has the cycles.
+
+- **With every link alike and pages interleaved,** nothing beats the fixed split by more than 0.2%, under either memory model.
+  - The stock coordinator is 9.1% slower with hub memory and 13.9% slower with per-chiplet memory.
+  - With per-chiplet memory, stealing moves no work, and the profile gives the four chiplets times per CTA within 0.14% of each other, so the compiled split is the interleaved split itself. Every policy but the stock coordinator takes exactly the interleaved split's cycles at data-link latency 21 and 22, and is within 0.1% of them at 20 (set `map_pcil`).
+- **With one slow link, a split computed ahead of time from a profile, and run by the per-chiplet dispatchers with no coordinator, gets most of the gain.**
+  - It beats a coordinator that lets idle chiplets steal queued work in every slow-link row with hub memory or interleaved pages.
+  - With hub memory it does as well as stealing on top of it: 2.8%, 19.2% and 4.2%, against 3.0%, 17.4% and 4.2%.
+  - With per-chiplet memory and pages interleaved, stealing on top of it adds 1.5 points at 2× latency (10.0% against 8.5%) and 1.8 at 4× (23.4% against 21.6%). The lead held at latency 20 and 22 (1.5–2.9 points over the three). Why stealing helps here and not with hub memory is not traced.
+  - A 4 B/cycle link barely matters with pages interleaved. The profile gives chiplet 3 1.1% more time per CTA (3,678.6 cycles against 3,637–3,640), inside the mapper's 1% tolerance, so the compiled split is the interleaved split again. Stealing loses 0.9% at latency 21 and gains 1.1% at 20. With hub memory the same link costs chiplet 3 8.5% (`map_study`), and the compiled split gains 4.2%.
+- **Where pages are placed by first touch,** the imbalance depends on where the work runs, so a profile from one split misfits another (−2.9% with every link alike).
+  - There, a coordinator stealing on top of a compiled split is best in three of the four rows: +2.6%, +14.7% at 2× latency and +8.0% at 4 B/cycle.
+  - At 4× latency the compiled split alone is best (29.0% against 27.9%), at latency 20 and 22 as well.
+  - Per-chiplet memory alone does not cause this: with the same memory and pages interleaved there is nothing to gain.
+- **The stock coordinator gains only at 4× latency:** by 3.3% with hub memory, 0.8% with pages interleaved and 10.7% with first touch. It is the most sensitive to timing: with pages interleaved and a 4× link it is 0.8% ahead at latency 21 but 7.7% and 8.0% ahead at 20 and 22.
+
+So the coordinator's case rests on imbalance that only shows up at run time. For a fixed hardware difference, a compiled split gets most of the gain; with per-chiplet memory, stealing on top of it adds 1.5–2.9 points.
 
 ## Caveats
 
 - **The scale is small:** SimX chiplets of 2–8 small cores, and small workloads (`sgemm_chain` with 64×64 matrices; figure 1 adds six more of similar size). The data link is one placeholder design point: 21 cycles, 64 B/cycle per chiplet. Per-chiplet memory is one design point too: a remote page is reached through the hub (two hops each way); direct die-to-die links would make it cheaper.
-- **Central dispatch and stealing are sensitive to timing.** Their numbers move by up to about 2% when the link latency changes by one cycle. The orderings shown held at latencies 20 and 22 where they were checked; figure 1 draws that range for the coordinator with stealing (on the mean), and `data/1_chiplet_cost.csv` holds it per workload, and for the stock coordinator on `sgemm_chain`.
+- **Central dispatch and stealing are sensitive to timing.** Their numbers move by up to about 2% when the link latency changes by one cycle; the stock coordinator moves by up to 7 points with per-chiplet memory and a 4× slow link (figure 3). The orderings shown held at latencies 20 and 22 where they were checked, except two pairs within 2 points of each other in figure 3. With pages interleaved, stealing and the compiled split are level at 2× latency and latency 20 (9.05% against 9.02%); at 4 B/cycle, stealing is 1.1% ahead of the fixed split at latency 20 and 0.9% behind at 21; figure 1 draws that range for the coordinator with stealing (on the mean), and `data/1_chiplet_cost.csv` holds it per workload, and for the stock coordinator on `sgemm_chain`.
 - **The compiled split uses counts from a profile of a contiguous run;** a better profile could do better.
 
 ## Regenerating
@@ -88,4 +116,4 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 
 `hardware_params.py` replays the figures to find the runs they read, and compiles `hardware_probe.cpp` with each run's `CONFIGS` against the Vortex headers (default `vortex/` and `vortex/build`; give `--vortex` and `--build` for the tree the runs used, `0ae5a8b`).
 
-It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `equal_cores_wl`, `equal_cores_wl_pc`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.
+It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `equal_cores_wl`, `equal_cores_wl_pc`, `d1_study`, `map_study`, `map_pcil`, `map_pc_slow`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.

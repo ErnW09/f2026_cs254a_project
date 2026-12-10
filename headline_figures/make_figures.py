@@ -581,17 +581,25 @@ def figure_2():
 # --------------------------------------------------------------------------
 # figure 3: where the global view pays
 
-HUB, PER_CHIPLET = "Hub memory", "Per-chiplet memory"
+HUB = "Hub memory"
+PC_IL = "Per-chiplet memory,\npages interleaved"
+PC_FT = "Per-chiplet memory,\npages by first touch"
+# The same four link cases under each memory model: every link alike, then
+# chiplet 3's own link at 2x latency (42 cycles), 4x latency (84) or 4 B/cycle.
+LINK_CASES = [("", "All links alike"), ("_s42", "One slow link, 2× latency"),
+              ("_s84", "One slow link, 4× latency"), ("_sbw4", "One link at 4 B/cycle")]
+# point prefix -> run set, per link case
+SETS = {
+    "c4x4_hub": {"": None, "_s42": "map_study", "_s84": "map_study", "_sbw4": "map_study"},
+    "c4x4_pcil": {"": "map_pcil", "_s42": "map_pc_slow", "_s84": "map_pc_slow",
+                  "_sbw4": "map_pc_slow"},
+    "c4x4_pcft": {"": "map_study", "_s42": "map_study", "_s84": "map_pc_slow",
+                  "_sbw4": "map_pc_slow"},
+}
 # (memory model, row label, run set, label prefix); set None: the equal_cores runs
-SCENARIOS = [
-    (HUB, "Chiplets all alike", None, None),
-    (HUB, "One slow link, 2× latency", "map_study", "c4x4_hub_s42"),
-    (HUB, "One slow link, 4× latency", "map_study", "c4x4_hub_s84"),
-    (HUB, "One link at 4 B/cycle", "map_study", "c4x4_hub_sbw4"),
-    (PER_CHIPLET, "Pages interleaved", "map_pcil", "c4x4_pcil"),  # chiplets all alike
-    (PER_CHIPLET, "Pages placed by first touch", "map_study", "c4x4_pcft"),
-    (PER_CHIPLET, "First touch and a slow link", "map_study", "c4x4_pcft_s42"),
-]
+SCENARIOS = [(group, name, SETS[point][sfx], point + sfx)
+             for group, point in ((HUB, "c4x4_hub"), (PC_IL, "c4x4_pcil"), (PC_FT, "c4x4_pcft"))
+             for sfx, name in LINK_CASES]
 
 
 def scenario_values(set_name, prefix):
@@ -621,7 +629,7 @@ def figure_3():
         v = scenario_values(set_name, prefix)
         gains = {k: pct_faster(v[k], v["best_fixed"]) for k, *_ in policies}
         data.append((group, name, gains))
-        rows.append([name, group.lower(), v["best_fixed"], v["contiguous"], v["interleaved"]]
+        rows.append([name, group.replace("\n", " ").lower(), v["best_fixed"], v["contiguous"], v["interleaved"]]
                     + [v[k] for k, *_ in policies] + [gains[k] for k, *_ in policies])
     write_csv("3_where_the_global_view_pays",
               ["scenario", "memory", "best_fixed_split_cycles", "contiguous_cycles",
@@ -631,10 +639,10 @@ def figure_3():
 
     # Rows top-down in data units (one per row), with a heading band above
     # each memory model's group.
-    head_gap = 0.6
     ys, heads, cur, prev = [], [], 0.0, None
     for group, _, _ in data:
         if group != prev:
+            head_gap = 0.6 + 0.4 * group.count("\n")   # a two-line heading gets a taller band
             heads.append((group, cur - head_gap / 2, cur))
             cur -= head_gap
             prev = group
@@ -643,12 +651,14 @@ def figure_3():
     bottom_y = cur
 
     # Keep the header, legend and bottom margins at fixed inches as rows are added.
-    unit_in, top_in, bottom_in = 0.5, 2.38, 0.6
+    unit_in, top_in, bottom_in = 0.5, 2.6, 0.6
     height = top_in + bottom_in + unit_in * -bottom_y
     fig, ax = plt.subplots(figsize=(8.8, height))
     fig.subplots_adjust(left=0.27, right=0.965, top=1 - top_in / height, bottom=bottom_in / height)
     offs = [0.27, 0.09, -0.09, -0.27]
-    ax.set_xlim(-17, 23)
+    # Room past the extreme points for their value labels.
+    every = [g for _, _, gains in data for g in gains.values()]
+    ax.set_xlim(min(-17, min(every) - 4.5), max(23, max(every) + 4.5))
     ax.set_ylim(bottom_y, 0)
     ax.xaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_formatter(pct_axis())
@@ -701,16 +711,18 @@ def figure_3():
               columnspacing=1.4)
     header(fig,
            "The global view pays only when chiplets differ, and for a known\n"
-           "slow link a compiled split does as well without a coordinator",
-           "Where pages follow the work (first touch), stealing on top of a compiled split is best.\n"
+           "slow link a compiled split gets most of the gain without a coordinator",
+           "Stealing on top of the compiled split adds up to 2 points with pages interleaved, "
+           "and up to 6 with first touch.\n"
            "4 chiplets × 4 cores, sgemm_chain 64×64, data link 21 cycles and 64 B/cycle; a slow link "
            "is chiplet 3's own.\n"
            "Hub memory: one L3 and DRAM shared by every chiplet. Per-chiplet memory: each chiplet "
            "owns one, 2 link hops away.\n"
            "Compiled split: per-chiplet counts from a profile, dealt out by the per-chiplet "
            "dispatchers. A one-cycle timing\n"
-           "change moves these by up to about 2%; the orderings held at data-link latency 20 "
-           "and 22 where checked.",
+           "change moves these by up to about 2%, the stock coordinator by up to 7 points; the "
+           "orderings held at data-link\n"
+           "latency 20 and 22 where checked, except between policies within 2 points of each other.",
            top=1 - 0.18 / height, gap=0.36 / height, lines_title=2)
     save(fig, "3_where_the_global_view_pays")
     return data
@@ -731,7 +743,7 @@ def main():
     print("figure 2c:", ", ".join(f"{n} {b}: {v:+.3f}%" for n, b, v in rows_c))
     print("figure 3: % faster than the best fixed split")
     for group, name, gains in r3:
-        print(f"  {group}, {name}: " + ", ".join(f"{k} {v:+.2f}" for k, v in gains.items()))
+        print(f"  {group.replace(chr(10), ' ')}, {name}: " + ", ".join(f"{k} {v:+.2f}" for k, v in gains.items()))
 
 
 if __name__ == "__main__":
