@@ -17,6 +17,17 @@ Results of the packaging-technology study, 2026-12-09. The plan, with every sour
 - **The plan's latency-only estimate was close for hub memory and too high for per-chiplet memory.** Measured minus estimated, per build: with hub memory −0.28 to −0.01 points on 2.5D and 3D and −0.38 to +0.81 on organic; with per-chiplet memory −1.10 to −0.37 on organic, −1.15 to −0.71 on 2.5D and −0.47 to −0.23 on 3D. Per-chiplet cost grows more slowly below 30 ns than above it, which a straight line misses (§7).
 - **All 2,300 runs pass,** and every integrity check holds: the stage-0 repeats match earlier runs launch for launch, 248 B/cycle behaves as no limit, and the 2.5D preset equals the 10 ns sweep point in all 40 pairs (§1).
 
+## In two figures
+
+![Figure S1](../results/figures/packaging_summary_latency.svg)
+
+- **S1: the technologies are points on one latency curve.** Interleaved split, mean of the four builds: with hub memory 3D −0.3%, 2.5D +1.2%, organic +5.9% and the current link +10.3%; with per-chiplet memory −1.1%, −0.3%, +3.5% and +8.2%. Where both were run (4 × 4 and 2 × 8), each preset is within 0.5 points of the sweep with no bandwidth limit at its latency (§6 c, g). A dot can still sit off its line by the build mix: the line averages 4 × 4 and 2 × 8, the dot all four builds, so the current link's hub-memory dot is 0.7 points below the line.
+
+![Figure S2](../results/figures/packaging_summary_effects.svg)
+
+- **S2: the unit latency is carried in moves the cost further than the technology; bandwidth and dispatch move it least.** In points, mean over builds: 3D to organic adds 6.20 (hub) and 4.58 (per-chiplet); carrying organic's latency in cycles instead of ns adds 11.95 and 12.01 (§6 b); one crossing per remote access takes 2.85 off organic with per-chiplet memory (§6 d). Halving organic's bandwidth adds 1.65 and 1.28 and removing its limit takes off 0.22 and 0.18 (§6 a, c). The stock coordinator costs 1.48 and 0.82 more than the interleaved split on organic, the stealing coordinator within 0.15 at every technology (§3).
+- Both are drawn by `scripts/plot_packaging.py` (`--only packaging_summary_latency,packaging_summary_effects`); their data are `results/figures/data/packaging_summary_{latency,effects}.csv`, and `results/figures/README.md` (figures 27 and 28) gives their runs and caveats.
+
 ## 1. What was run
 
 ### 1.1 The presets
@@ -299,4 +310,4 @@ The figures and tables, in the project container (matplotlib 3.5.1, Python 3.10)
 ./container.sh exec "cd /work && python3 scripts/plot_packaging.py"
 ```
 
-It writes `results/figures/packaging_{cost,latency_sweep,bandwidth_sweep}.{svg,png}` and `results/figures/data/packaging_{cost,latency_sweep,bandwidth_sweep,cost_by_workload,energy,checks,vs_plan}.csv`. It prints as markdown the two sweeps (with every step against the expected direction), tables P4 (with each policy minus the interleaved split, per build) and P5, the sensitivity checks and the plan comparison, then the integrity checks of §1.3. A missing, duplicated or failed run, or a failed energy check, stops it. `--only NAME` draws one output; `--out DIR` writes elsewhere; `--allow-missing` skips what is absent and lists it; `--selftest` fabricates missing runs in memory to test the layout and refuses to write under `results/`. The preset settings and pJ/bit values are one table, `TECHS`, at the top of the script.
+It writes `results/figures/packaging_{cost,latency_sweep,bandwidth_sweep,summary_latency,summary_effects}.{svg,png}` and `results/figures/data/packaging_{cost,latency_sweep,bandwidth_sweep,summary_latency,summary_effects,cost_by_workload,energy,checks,vs_plan}.csv`. It prints as markdown the two sweeps (with every step against the expected direction), figure S2's rows, tables P4 (with each policy minus the interleaved split, per build) and P5, the sensitivity checks and the plan comparison, then the integrity checks of §1.3. A missing, duplicated or failed run, or a failed energy check, stops it. `--only NAME` draws one output; `--out DIR` writes elsewhere; `--allow-missing` skips what is absent and lists it; `--selftest` fabricates missing runs in memory to test the layout and refuses to write under `results/`. The preset settings and pJ/bit values are one table, `TECHS`, at the top of the script.
