@@ -1,6 +1,6 @@
 # Balancing CTAs around a slow chiplet
 
-`dispatch_balance.svg` / `.png` / `.pdf`: a 1920×1080 slide figure with two stacked panels. It shows the two ways the study balances CTAs when one chiplet is slow. Each panel is a timeline, one row per chiplet and one box per CTA.
+`dispatch_balance.svg` / `.png` / `.pdf`: a portrait figure (900×1110, the PNG at 2×) with two stacked panels. It is sized for half of a 16:9 slide beside bullet points, and has no title of its own because the slide's title names the topic. It shows the two ways the study balances CTAs when one chiplet is slow. Each panel is a timeline, one row per chiplet and one box per CTA.
 
 - **(a) Coordinator work stealing** (`VX_CFG_CHIPLET_DISPATCH=3`, decided at run time). One central KMU deals each chiplet its share. A chiplet that runs out takes CTAs from the back of the busiest chiplet's pool (the last `VX_CFG_REBALANCE_POOL`% of its share, 25% by default). Code: `Kmu::take_group` in `vortex/sim/simx/kmu/kmu.cpp`.
 - **(b) Compiled split** (`VX_CFG_CHIPLET_DISPATCH=4`, decided before launch). A profile of each chiplet's time per CTA sizes the shares in a dispatch table (`scripts/map/mapper.py profile`). Each chiplet's own KMU follows the table, with no coordinator.
