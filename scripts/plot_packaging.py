@@ -12,6 +12,8 @@ Usage:
                    DIR/data/<name>.csv and prints a markdown version.
   --only NAMES     comma-separated subset of: packaging_cost (figure P1),
                    packaging_latency_sweep (P2), packaging_bandwidth_sweep (P3),
+                   packaging_summary_latency and packaging_summary_effects
+                   (S1 and S2, the study in two figures),
                    packaging_cost_by_workload (table P4), packaging_energy (table
                    P5), packaging_checks (sensitivity table), packaging_vs_plan
                    (plan §3.5's estimate against the measurement), integrity.
@@ -83,6 +85,8 @@ TECHS = OrderedDict([
 ])
 SI_HALF_BW_CORE = 31                  # A4, `_bwh`
 SWEEP_LAT = [2, 4, 8, 12, 21, 32]     # B1, cycles
+ORG_IN_CYCLES = 32                    # MCM-GPU's organic link carried over in cycles, not ns (check b)
+assert ORG_IN_CYCLES in SWEEP_LAT
 SWEEP_BW = [("1p5", 1.5), ("3", 3), ("6", 6), ("24", 24), ("48", 48)]   # B2, B/cycle per core
 UNLIMITED_BPC_CHIPLET = 144           # §1: at or above this per chiplet the link never binds
 
@@ -906,6 +910,243 @@ def packaging_bandwidth_sweep(S, out):
 
 
 # --------------------------------------------------------------------------
+# S1 and S2: the study in two figures. S1 places each technology on the
+# latency curve; S2 sets how far the technology moves the cost beside how far
+# the other choices (hop count, latency unit, bandwidth, dispatch) move it.
+
+S1_TECHS = ["3d", "si", "org", "ref"]
+
+
+def mem_style(mf):
+    """S1 and S2 tell the memory models apart by ink, fill and dash, not hue:
+    blue and orange already mean the stock and stealing coordinators."""
+    return {"hub": dict(color=mf.TEXT, face=mf.TEXT, ls="-"),
+            "pc": dict(color=mf.GRAY_DARK, face=mf.SURFACE, ls=(0, (4, 2)))}
+
+
+def mem_handle(mf, mem):
+    from matplotlib.lines import Line2D
+    s = mem_style(mf)[mem]
+    return Line2D([], [], color=s["color"], marker="o", markersize=7, markerfacecolor=s["face"],
+                  markeredgewidth=1.6, linewidth=2.2, label=MEM_SHORT[mem])
+
+
+def range_dot(ax, mf, mem, at, mean, lo, hi, vertical):
+    """A dot at the mean on a line from lo to hi, in mem's style."""
+    s = mem_style(mf)[mem]
+    line = ([at, at], [lo, hi]) if vertical else ([lo, hi], [at, at])
+    ax.plot(*line, color=s["color"], linewidth=1.4 if vertical else 2.2, zorder=3,
+            solid_capstyle="round")
+    xy = (at, mean) if vertical else (mean, at)
+    ax.plot(*xy, marker="o", markersize=7, linestyle="", color=s["color"],
+            markerfacecolor=s["face"], markeredgewidth=1.6, zorder=4)
+
+
+def packaging_summary_latency(S, out):
+    mf = viz()
+    import matplotlib.pyplot as plt
+    pts = latency_points()
+    sweep = {mem: [(x, {b: opt(S.mean_pct, v, b, mem) for b in SWEEP_BUILDS}) for x, v in pts]
+             for mem, _ in MEMS}
+    presets = {mem: {t: {b: opt(S.mean_pct, v_tech(t, "d2"), b, mem) for b, *_ in BUILDS}
+                     for t in S1_TECHS} for mem, _ in MEMS}
+    rows = []
+    for mem, mem_name in MEMS:
+        for x, pb in sweep[mem]:
+            rows.append(["latency sweep, no bandwidth limit", mem_name.lower(), x, ""]
+                        + [pb.get(b) for b, *_ in BUILDS] + list(p1_summary(pb)))
+        for t in S1_TECHS:
+            pb = presets[mem][t]
+            rows.append(["technology preset", mem_name.lower(), TECHS[t]["lat"] * CYCLE_NS,
+                         TECHS[t]["name"]] + [pb[b] for b, *_ in BUILDS] + list(p1_summary(pb)))
+    out.csv("packaging_summary_latency",
+            ["series", "memory", "latency_ns", "technology"]
+            + [f"{b}_pct_slower" for b, *_ in BUILDS]
+            + ["plotted_pct", "min_pct", "max_pct"], rows)
+    ys = [y for r in rows for y in r[4:] if y is not None]
+    if not ys:
+        print("packaging_summary_latency: no data, figure skipped")
+        return
+
+    st = mem_style(mf)
+    top_in, plot_in, bottom_in = 1.7, 3.8, 0.62
+    height = top_in + plot_in + bottom_in
+    fig = plt.figure(figsize=(8.8, height))
+    ax = fig.add_axes([0.085, bottom_in / height, 0.705, plot_in / height])
+    xmax = ORG_IN_CYCLES * CYCLE_NS
+    ymin, ymax = math.floor(min(ys)) - 1, 5 * math.ceil(max(ys) / 5)
+    ax.set_xlim(-2, xmax + 4)
+    ax.set_ylim(ymin, ymax)
+    ax.set_xticks(range(0, int(xmax) + 1, 10))
+    ax.set_yticks([y for y in range(5 * math.ceil(ymin / 5), ymax + 1, 5)])
+    ax.yaxis.set_major_formatter(mf.pct_axis())
+    mf.style_axes(ax)
+    ax.axhline(0, color=mf.TEXT2, linewidth=0.9, zorder=1)
+    guides = [(TECHS[t]["lat"] * CYCLE_NS, "\n".join(TECHS[t]["name"].split(" ", 1)), "-")
+              for t in S1_TECHS]
+    guides.append((xmax, "Organic, latency\ncarried in cycles", ":"))
+    for x, lab, ls in guides:
+        ax.axvline(x, color=mf.AXIS, linewidth=0.8, linestyle=ls, zorder=0)
+        ax.annotate(lab, (x, ymax), xytext=(0, 7), textcoords="offset points", ha="center",
+                    va="bottom", fontsize=8.4, color=mf.TEXT, linespacing=1.2,
+                    annotation_clip=False)
+    ends = []
+    for mem, _ in MEMS:
+        s = st[mem]
+        line = [(x,) + p1_summary(pb) for x, pb in sweep[mem]]
+        line = [p for p in line if p[1] is not None]
+        if len(line) >= 2:
+            xs = [p[0] for p in line]
+            ax.fill_between(xs, [p[2] for p in line], [p[3] for p in line], color=s["color"],
+                            alpha=0.10, linewidth=0, zorder=1)
+            ax.plot(xs, [p[1] for p in line], color=s["color"], linestyle=s["ls"], linewidth=2,
+                    zorder=2, solid_capstyle="round")
+            ends.append((line[-1][0], line[-1][1], MEM_SHORT[mem]))
+        dodge = -0.9 if mem == "hub" else 0.9     # ns, so the two dots do not overlap
+        for t in S1_TECHS:
+            mean, lo, hi = p1_summary(presets[mem][t])
+            if mean is not None:
+                range_dot(ax, mf, mem, TECHS[t]["lat"] * CYCLE_NS + dodge, mean, lo, hi, True)
+    if ends:
+        fig.canvas.draw()
+        at = spread_labels([y for _, y, _ in ends], 12 * data_per_point(ax, 1))
+        for (x, y0, lab), y in zip(ends, at):
+            ax.annotate(lab, (x, y), xytext=(8, 0), textcoords="offset points", va="center",
+                        fontsize=9, color=mf.TEXT, annotation_clip=False)
+    ax.set_xlabel(f"Link latency per crossing, ns (0 = link off; one cycle = {CYCLE_NS:g} ns)")
+    ax.set_ylabel("Slower than the monolithic GPU")
+    builds = " and ".join(build_text(b) for b in SWEEP_BUILDS)
+    mf.header(fig, "Slowdown against a monolithic GPU, by link latency per crossing",
+              f"Geometric mean of {len(WORKLOADS)} workloads, interleaved split. Lines: the "
+              "latency sweep with no bandwidth limit,\n"
+              f"mean of the {builds} builds (band: the two builds). Dots: each technology's "
+              "preset, with its\n"
+              "bandwidth limit, mean of all four builds (whisker: their range), set slightly "
+              "apart to stay legible.",
+              top=1 - 0.16 / height, gap=0.36 / height)
+    out.save(fig, "packaging_summary_latency", mf)
+
+
+def summary_effect_specs():
+    """S2's rows: (group, change, memory models, builds, [(technology, new, base)]).
+    A row's values are new minus base, in points of figure 1's quantity, for
+    every build and technology listed."""
+    org = TECHS["org"]
+    name = org["name"]
+    gbs = lambda bpc: f"{bpc * GBS_PER_BPC:g}"  # noqa: E731
+    both = [m for m, _ in MEMS]
+    allb = [b for b, *_ in BUILDS]
+    return [
+        ("Packaging", f"Technology: {TECHS['3d']['name']} → {name.lower()}", both, allb,
+         [(name, v_preset("org", "d2"), v_preset("3d", "d2"))]),
+        ("Packaging", "Direct chiplet links: 1 crossing per remote\naccess, not 2 (organic)",
+         ["pc"], allb, [(name, v_h1("org", "d2"), v_preset("org", "d2"))]),
+        ("Modelling choices", "Organic latency carried over in cycles,\n"
+         f"not ns ({org['lat'] * CYCLE_NS:g} → {ORG_IN_CYCLES * CYCLE_NS:g} ns)", both,
+         SWEEP_BUILDS, [(name, v_sweep(ORG_IN_CYCLES), v_sweep(org["lat"]))]),
+        ("Modelling choices", "Organic bandwidth halved\n"
+         f"({gbs(org['bw_core'])} → {gbs(org['bw_core'] / 2)} GB/s per core)", both,
+         SWEEP_BUILDS, [(name, v_sweep(org["lat"], "6", 6), v_preset("org", "d2"))]),
+        ("Modelling choices", "Organic bandwidth limit removed\n"
+         "(also bounds full-block write charging)", both, SWEEP_BUILDS,
+         [(name, v_sweep(org["lat"]), v_preset("org", "d2"))]),
+        ("Dispatch", "Stock coordinator instead of the\ninterleaved split (organic)", both, allb,
+         [(name, v_tech("org", "d0"), v_tech("org", "d2"))]),
+        ("Dispatch", "Stealing coordinator instead of the\ninterleaved split (every technology)",
+         both, allb, [(TECHS[t]["name"], v_tech(t, "d3"), v_tech(t, "d2")) for t in P1_TECHS]),
+    ]
+
+
+def packaging_summary_effects(S, out):
+    mf = viz()
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter
+    items = []      # (group, change, mem, (mean, lo, hi) or Nones)
+    rows, md = [], []
+    for group, change, mems, builds, comps in summary_effect_specs():
+        for mem in mems:
+            per = []
+            for tech, new, base in comps:
+                pb = {}
+                for b in builds:
+                    a, z = opt(S.mean_pct, new, b, mem), opt(S.mean_pct, base, b, mem)
+                    pb[b] = None if a is None or z is None else a - z
+                per.append((tech, new, base, pb))
+            xs = [x for *_, pb in per for x in pb.values()]
+            summ = ((sum(xs) / len(xs), min(xs), max(xs)) if None not in xs
+                    else (None, None, None))
+            items.append((group, change, mem, summ))
+            flat = change.replace("\n", " ")
+            for tech, new, base, pb in per:
+                rows.append([group, flat, dict(MEMS)[mem].lower(), tech, new.desc, base.desc]
+                            + [pb.get(b) for b, *_ in BUILDS] + list(summ) + [len(xs)])
+            md.append([flat, MEM_SHORT[mem], ", ".join(build_text(b) for b in builds)
+                       + (f"; {len(comps)} technologies" if len(comps) > 1 else ""),
+                       "—" if summ[0] is None else f"{summ[0]:+.2f}".replace("-", "−"),
+                       fmt_range(summ[1], summ[2], 2).replace("%", "")])
+    out.csv("packaging_summary_effects",
+            ["group", "change", "memory", "technology", "new", "base"]
+            + [f"{b}_points" for b, *_ in BUILDS]
+            + ["plotted_mean_points", "plotted_min_points", "plotted_max_points",
+               "values_in_plotted_summary"], rows)
+    print("\n### The study in two figures, S2: how far each change moves the cost "
+          "(points of the geometric mean % slower than monolithic)\n")
+    print("The plotted dot is the mean over every build (and technology) listed; the line "
+          "their range.\n")
+    print(markdown(["Change", "Memory", "Builds", "Mean, points", "Range, points"], md))
+    print()
+    xs = [x for *_, summ in items if summ[0] is not None for x in summ[1:]]
+    if not xs:
+        print("packaging_summary_effects: no data, figure skipped")
+        return
+
+    st_groups = OrderedDict()
+    for group, change, mem, summ in items:
+        st_groups.setdefault(group, OrderedDict()).setdefault(change, []).append((mem, summ))
+    top_in, row_in, group_in, bottom_in = 1.55, 0.62, 0.42, 0.62
+    n_rows = sum(len(c) for c in st_groups.values())
+    plot_in = n_rows * row_in + len(st_groups) * group_in
+    height = top_in + plot_in + bottom_in
+    fig = plt.figure(figsize=(8.8, height))
+    ax = fig.add_axes([0.40, bottom_in / height, 0.57, plot_in / height])
+    y, yt, ylab = 0.0, [], []
+    for group, changes in st_groups.items():
+        ax.annotate(group, (0.012, y - 0.2), xycoords=("figure fraction", "data"), ha="left",
+                    va="center", fontsize=9.5, fontweight="bold", color=mf.TEXT,
+                    annotation_clip=False)
+        y -= group_in / row_in + 0.1
+        for change, mems in changes.items():
+            for mem, (mean, lo, hi) in mems:
+                if mean is not None:
+                    at = y + (0 if len(mems) == 1 else 0.17 if mem == "hub" else -0.17)
+                    range_dot(ax, mf, mem, at, mean, lo, hi, False)
+            yt.append(y)
+            ylab.append(change)
+            y -= 1
+    ax.set_ylim(y + 0.5, 0.3)
+    ax.set_yticks(yt)
+    ax.set_yticklabels(ylab, fontsize=8.6, color=mf.TEXT, linespacing=1.15)
+    lo, hi = min(min(xs), 0), max(max(xs), 0)
+    ax.set_xlim(2 * math.floor((lo - 0.5) / 2), 2 * math.ceil((hi + 0.5) / 2))
+    ax.xaxis.set_major_locator(mf.MultipleLocator(2))
+    ax.xaxis.set_major_formatter(FuncFormatter(
+        lambda v, _: "0" if abs(v) < 1e-9 else mf.signed(v, 0)))
+    mf.style_axes(ax, grid_axis="x")
+    ax.axvline(0, color=mf.TEXT2, linewidth=0.9, zorder=1)
+    ax.set_xlabel("Percentage points (← faster · slower →)")
+    fig.legend(handles=[mem_handle(mf, m) for m, _ in MEMS], loc="upper left",
+               bbox_to_anchor=(0.40, 1 - 1.08 / height), ncol=2, frameon=False, fontsize=9,
+               handletextpad=0.4, columnspacing=1.8, labelcolor=mf.TEXT)
+    mf.header(fig, "How far each change moves the slowdown against a monolithic GPU",
+              f"Points of the geometric mean over {len(WORKLOADS)} workloads, interleaved split "
+              "unless named. Dot: mean over the builds measured\n"
+              f"(all four, or {' and '.join(build_text(b) for b in SWEEP_BUILDS)} for the sweeps; "
+              "the stealing row also over the five technologies); line: their range.",
+              top=1 - 0.16 / height, gap=0.36 / height)
+    out.save(fig, "packaging_summary_effects", mf)
+
+
+# --------------------------------------------------------------------------
 # P4: per workload and technology
 
 def packaging_cost_by_workload(S, out):
@@ -1069,7 +1310,9 @@ def check_specs():
          [(f"si, {g(si['bw_core'])}", v_preset("si", "d2")),
           (f"si, {g(SI_HALF_BW_CORE)}", v_preset("si", "d2", bwh=True))]),
         ("b", "latency carried over in cycles (MCM-GPU's 32) instead of ns", both, SWEEP_BUILDS,
-         [("30 ns, no limit", v_sweep(12)), ("80 ns (32 cycles), no limit", v_sweep(32))]),
+         [("30 ns, no limit", v_sweep(12)),
+          (f"{ORG_IN_CYCLES * CYCLE_NS:g} ns ({ORG_IN_CYCLES} cycles), no limit",
+           v_sweep(ORG_IN_CYCLES))]),
         ("c", "write-charging bound: organic vs its latency alone", both, SWEEP_BUILDS,
          [(f"org, {g(org['bw_core'])}", v_preset("org", "d2")), ("30 ns, no limit", v_sweep(12))]),
     ]
@@ -1282,6 +1525,8 @@ OUTPUTS = OrderedDict([
     ("packaging_cost", packaging_cost),
     ("packaging_latency_sweep", packaging_latency_sweep),
     ("packaging_bandwidth_sweep", packaging_bandwidth_sweep),
+    ("packaging_summary_latency", packaging_summary_latency),
+    ("packaging_summary_effects", packaging_summary_effects),
     ("packaging_cost_by_workload", packaging_cost_by_workload),
     ("packaging_energy", packaging_energy),
     ("packaging_checks", packaging_checks),

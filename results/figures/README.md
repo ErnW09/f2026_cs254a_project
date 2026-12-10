@@ -1,11 +1,11 @@
 # Figures
 
-Twenty-six figures, each answering one question from the dispatch, link,
+Twenty-eight figures, each answering one question from the dispatch, link,
 memory, kernel-boundary, mapping, workload and packaging studies. Figures
 1–23 are drawn by one script from the tables in `results/` (figures 13–23 by
-`scripts/plot_session.py`, which `plot_results.py` calls); figures 24–26, the
-packaging-technology study, by `scripts/plot_packaging.py` (see their
-entries):
+`scripts/plot_session.py`, which `plot_results.py` calls); figures 24–28, the
+packaging-technology study (27 and 28 summarise it in two figures), by
+`scripts/plot_packaging.py` (see their entries):
 
 ```bash
 # from the worktree root, on the host (matplotlib is in the project container)
@@ -681,14 +681,76 @@ link cannot bind (19.2 GB/s at 4 × 4; 9.6 and 19.2 at 2 × 8), so they equal
 no limit. The 2.5D marker is that preset's bandwidth only; its latency is
 10 ns, not this sweep's 30. Small chiplets (4 × 2, 2 × 4) were not swept.
 
-**Drawing figures 24–26.** In the project container:
+## 27. The packaging study in two figures: each technology on the latency curve
+
+**Question.** Where does each packaging technology land on the curve of
+cost against latency per crossing, and does its bandwidth limit take it off
+that curve?
+
+**Takeaway.** The technologies differ by latency. Interleaved split, mean of
+the four builds: with hub memory, 3D −0.3%, 2.5D +1.2%, organic +5.9% and
+the current link +10.3%; with per-chiplet memory −1.1%, −0.3%, +3.5% and
++8.2%. Where both were run (4 × 4 and 2 × 8), each preset is within 0.5
+points of the sweep with no bandwidth limit at its latency (sensitivity
+checks c and g). Carried over in cycles instead of ns, organic's latency is
+80 ns, where the cost is +17.8% (hub) and +15.1% (per-chiplet).
+
+![packaging_summary_latency](packaging_summary_latency.png)
+
+**Runs.** The latency sweep of figure 25 (`pkg_sweep{,_pc}`
+`<w>_<b>_L<L>_binf_d2`, the `3d` preset at 2.5 ns, the link off at 0 ns)
+and the interleaved split of figure 24 (`pkg_presets{,_pc}` and figure 1's
+`equal_cores{,_pc}`, `equal_cores_wl{,_pc}`). Data:
+`data/packaging_summary_latency.csv` (every build's value behind each line
+point and dot). Discussed in `docs/packaging_exploration_discussion.md`,
+"In two figures".
+
+**Caveats.** A line point is the mean of 4 × 4 and 2 × 8 only; a dot is the
+mean of all four builds, so a dot can sit off the line by the build mix
+alone: the current link's hub-memory dot is 0.7 points below the line
+because 2 × 4 and 4 × 2 cost less. The two memory models' dots are drawn
+0.9 ns either side of their latency. 80 ns is a sweep point, not a preset.
+
+## 28. The packaging study in two figures: what moves the cost
+
+**Question.** How far does the choice of packaging technology move figure
+1's cost, against the other things the study varied: the hop count, the unit
+a real latency is carried over in, bandwidth and dispatch?
+
+**Takeaway.** In points of the geometric mean, mean over builds: 3D to
+organic adds 6.20 (hub) and 4.58 (per-chiplet). Carrying organic's latency
+over in cycles instead of ns (30 to 80 ns) adds 11.95 and 12.01, 1.9 and
+2.6 times as much; one crossing per remote access instead of two takes 2.85
+off organic with per-chiplet memory. Halving organic's bandwidth adds 1.65 and
+1.28, and removing its limit takes off 0.22 and 0.18. The stock coordinator
+costs 1.48 and 0.82 more than the interleaved split on organic (up to 2.44);
+the stealing coordinator is within 0.15 of it at every technology and build.
+
+![packaging_summary_effects](packaging_summary_effects.png)
+
+**Runs.** The same runs as figures 24–26, with `pkg_checks`
+(`<w>_<b>_org_h1_d2`) for one crossing per remote access. Data:
+`data/packaging_summary_effects.csv` (one row per change, memory model and
+technology, with every build's value and the plotted mean and range); the
+script also prints the rows as markdown. Discussed in
+`docs/packaging_exploration_discussion.md`, "In two figures", §3 and §6.
+
+**Caveats.** Rows from the sweeps (cycles against ns, bandwidth) cover 4 × 4
+and 2 × 8 only; the others cover all four builds, and the stealing row also
+pools the five technologies. One crossing exists only for per-chiplet
+memory. The dispatch rows sit inside the stock coordinator's timing noise of
+about ±2% (figure 1) except its 2.44-point deficit at 4 × 4 with hub memory.
+"Bandwidth limit removed" also bounds the full-block write charging
+(sensitivity check c).
+
+**Drawing figures 24–28.** In the project container:
 
 ```bash
 ./container.sh exec "cd /work && python3 scripts/plot_packaging.py"
 ```
 
-It writes the three figures as SVG and a 3,840 px PNG in the headline
-figures' style, `data/packaging_*.csv` (the three figures, tables P4 and P5,
+It writes the five figures as SVG and a 3,840 px PNG in the headline
+figures' style, `data/packaging_*.csv` (the five figures, tables P4 and P5,
 the sensitivity checks and the plan comparison), prints the tables as
 markdown, and runs the
 integrity checks (it reproduces headline figure 1's data to three decimals).
