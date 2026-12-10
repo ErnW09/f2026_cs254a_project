@@ -1,0 +1,71 @@
+### run_spec nw_c4x2_off_d3: cd /work/.claude/worktrees/rerun-vortex/build-wl-6 &&  CONFIGS='-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_L2_SIZE=262144' ./ci/blackbox.sh --driver=simx --app=nw --clusters=4 --cores=2 --l2cache --l3cache --args='-n 256 -p 10'
+CONFIGS=-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/nw" runtime-simx > /dev/null
+Running: OPTS="-n 256 -p 10" CONFIGS="-DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/nw" run-simx
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/opt/vortex-tools/pocl/lib:/work/.claude/worktrees/rerun-vortex/build-wl-6/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib POCL_VORTEX_XLEN=32 LLVM_PREFIX=/opt/vortex-tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/opt/vortex-tools/llvm-vortex/bin/llvm-objcopy /work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv32imaf -mabi=ilp32f --target=riscv32-unknown-elf -O3 -mcmodel=medany --sysroot=/opt/vortex-tools/riscv32-gnu-toolchain/riscv32-unknown-elf --gcc-toolchain=/opt/vortex-tools/riscv32-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/work/.claude/worktrees/rerun-vortex/build-wl-6/sw -I/work/.claude/worktrees/rerun-vortex/build-wl-6/hw -I/work/.claude/worktrees/rerun-vortex/sw/kernel/include -DVX_CFG_XLEN=32 -DVX_CFG_XLEN_32 -DNDEBUG -DVX_CFG_CHIPLET_DISPATCH=3 -DVX_CFG_REBALANCE_BASE=1 -DVX_CFG_REBALANCE_POOL=25 -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	 -Wall -Wextra -Wfatal-errors -Werror" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/link32.ld,--defsym=STARTUP_ADDR=0x80000000 /work/.claude/worktrees/rerun-vortex/build-wl-6/sw/kernel/libvortex2.a -L/opt/vortex-tools/libc32/lib -lm -lc /opt/vortex-tools/libcrt32/lib/baremetal/libclang_rt.builtins-riscv32.a" OCL_ICD_VENDORS=/opt/vortex-tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=simx ./nw -n 256 -p 10
+Needleman-Wunsch: dimension=256 penalty=10 block_size=16
+LAUNCH: wall_cycles=21351, core_idle_cycles=149459, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0,0,0, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21080, core_idle_cycles=126574, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,0,0, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21150, core_idle_cycles=105889, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,1,0, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21211, core_idle_cycles=85035, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21458, core_idle_cycles=64966, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,1,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21427, core_idle_cycles=43535, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21850, core_idle_cycles=23258, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,2,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21770, core_idle_cycles=1173, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40346, core_idle_cycles=128413, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,2,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40240, core_idle_cycles=111642, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40636, core_idle_cycles=94246, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,3,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40274, core_idle_cycles=75082, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40667, core_idle_cycles=57398, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,3,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40255, core_idle_cycles=38510, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=41071, core_idle_cycles=20733, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4,4,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40563, core_idle_cycles=2079, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4,4,4, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40684, core_idle_cycles=20425, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4,4,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=39600, core_idle_cycles=37369, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,4,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=40347, core_idle_cycles=56932, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=4,3,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=39388, core_idle_cycles=72827, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,3,3, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=39711, core_idle_cycles=90274, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,3,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=39312, core_idle_cycles=108066, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,3,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=39477, core_idle_cycles=124530, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=3,2,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21452, core_idle_cycles=1184, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,2,2, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21482, core_idle_cycles=22497, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,2,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21043, core_idle_cycles=42629, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,2,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=21084, core_idle_cycles=63952, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=2,1,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=20799, core_idle_cycles=83282, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,1,1, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=20750, core_idle_cycles=103818, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,1,0, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=20656, core_idle_cycles=123950, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,1,0,0, stolen_per_chiplet=0,0,0,0
+LAUNCH: wall_cycles=20610, core_idle_cycles=144272, cores=8
+LAUNCH: dispatch=rebalance, base=interleaved, pool_pct=25, ctas_per_chiplet=1,0,0,0, stolen_per_chiplet=0,0,0,0
+Elapsed time: 14487 ms
+PERF: instrs=1503568, cycles=937474, IPC=1.604
+PASSED!

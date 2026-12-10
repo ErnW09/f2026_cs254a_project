@@ -1,0 +1,40 @@
+### run_spec nw_c4x2_off_d0: cd /work/.claude/worktrees/rerun-vortex/build-wl-4 &&  CONFIGS='-DVX_CFG_L2_SIZE=262144' ./ci/blackbox.sh --driver=simx --app=nw --clusters=4 --cores=2 --l2cache --l3cache --args='-n 256 -p 10'
+CONFIGS=-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE
+Running: CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/nw" runtime-simx > /dev/null
+Running: OPTS="-n 256 -p 10" CONFIGS="-DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE" make -C "./ci/../tests/opencl/nw" run-simx
+LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu:/opt/vortex-tools/pocl/lib:/work/.claude/worktrees/rerun-vortex/build-wl-4/sw/runtime:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/llvm-vortex/lib:/opt/vortex-tools/mesa-vortex/lib POCL_VORTEX_XLEN=32 LLVM_PREFIX=/opt/vortex-tools/llvm-vortex POCL_VORTEX_BINTOOL="OBJCOPY=/opt/vortex-tools/llvm-vortex/bin/llvm-objcopy /work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/vxbin.py" POCL_VORTEX_CFLAGS="-march=rv32imaf -mabi=ilp32f --target=riscv32-unknown-elf -O3 -mcmodel=medany --sysroot=/opt/vortex-tools/riscv32-gnu-toolchain/riscv32-unknown-elf --gcc-toolchain=/opt/vortex-tools/riscv32-gnu-toolchain -fno-rtti -fno-exceptions -nostartfiles -nostdlib -fdata-sections -ffunction-sections -I/work/.claude/worktrees/rerun-vortex/build-wl-4/sw -I/work/.claude/worktrees/rerun-vortex/build-wl-4/hw -I/work/.claude/worktrees/rerun-vortex/sw/kernel/include -DVX_CFG_XLEN=32 -DVX_CFG_XLEN_32 -DNDEBUG -DVX_CFG_L2_SIZE=262144 -DVX_CFG_NUM_CLUSTERS=4 -DVX_CFG_NUM_CORES=2 -DVX_CFG_L2_ENABLE -DVX_CFG_L3_ENABLE -D__VORTEX__ -Xclang -target-feature -Xclang +xvortex -Xclang -target-feature -Xclang +zicond -mllvm -disable-loop-idiom-all	 -Wall -Wextra -Wfatal-errors -Werror" POCL_VORTEX_LDFLAGS="-fuse-ld=lld -Wl,-z,norelro -Wl,-Bstatic,--gc-sections,-T/work/.claude/worktrees/rerun-vortex/sw/kernel/scripts/link32.ld,--defsym=STARTUP_ADDR=0x80000000 /work/.claude/worktrees/rerun-vortex/build-wl-4/sw/kernel/libvortex2.a -L/opt/vortex-tools/libc32/lib -lm -lc /opt/vortex-tools/libcrt32/lib/baremetal/libclang_rt.builtins-riscv32.a" OCL_ICD_VENDORS=/opt/vortex-tools/pocl/etc/OpenCL/vendors VORTEX_DRIVER=simx ./nw -n 256 -p 10
+Needleman-Wunsch: dimension=256 penalty=10 block_size=16
+LAUNCH: wall_cycles=21351, core_idle_cycles=149459, cores=8
+LAUNCH: wall_cycles=21055, core_idle_cycles=126341, cores=8
+LAUNCH: wall_cycles=21140, core_idle_cycles=105790, cores=8
+LAUNCH: wall_cycles=21190, core_idle_cycles=84882, cores=8
+LAUNCH: wall_cycles=21402, core_idle_cycles=64477, cores=8
+LAUNCH: wall_cycles=21395, core_idle_cycles=43142, cores=8
+LAUNCH: wall_cycles=22012, core_idle_cycles=23862, cores=8
+LAUNCH: wall_cycles=21846, core_idle_cycles=799, cores=8
+LAUNCH: wall_cycles=40167, core_idle_cycles=127024, cores=8
+LAUNCH: wall_cycles=39846, core_idle_cycles=109347, cores=8
+LAUNCH: wall_cycles=40603, core_idle_cycles=92471, cores=8
+LAUNCH: wall_cycles=40274, core_idle_cycles=74852, cores=8
+LAUNCH: wall_cycles=40936, core_idle_cycles=58651, cores=8
+LAUNCH: wall_cycles=40297, core_idle_cycles=38001, cores=8
+LAUNCH: wall_cycles=41214, core_idle_cycles=21528, cores=8
+LAUNCH: wall_cycles=40706, core_idle_cycles=1895, cores=8
+LAUNCH: wall_cycles=40651, core_idle_cycles=20921, cores=8
+LAUNCH: wall_cycles=39600, core_idle_cycles=37314, cores=8
+LAUNCH: wall_cycles=40130, core_idle_cycles=56173, cores=8
+LAUNCH: wall_cycles=39496, core_idle_cycles=73290, cores=8
+LAUNCH: wall_cycles=39685, core_idle_cycles=90104, cores=8
+LAUNCH: wall_cycles=39425, core_idle_cycles=108802, cores=8
+LAUNCH: wall_cycles=39512, core_idle_cycles=124572, cores=8
+LAUNCH: wall_cycles=21465, core_idle_cycles=985, cores=8
+LAUNCH: wall_cycles=21492, core_idle_cycles=22479, cores=8
+LAUNCH: wall_cycles=21066, core_idle_cycles=42618, cores=8
+LAUNCH: wall_cycles=21028, core_idle_cycles=63467, cores=8
+LAUNCH: wall_cycles=20791, core_idle_cycles=83350, cores=8
+LAUNCH: wall_cycles=20735, core_idle_cycles=103790, cores=8
+LAUNCH: wall_cycles=20642, core_idle_cycles=123861, cores=8
+LAUNCH: wall_cycles=20610, core_idle_cycles=144272, cores=8
+Elapsed time: 14482 ms
+PERF: instrs=1503568, cycles=938392, IPC=1.602
+PASSED!
