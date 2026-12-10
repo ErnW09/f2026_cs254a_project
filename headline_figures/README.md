@@ -1,6 +1,6 @@
 # Headline figures
 
-The project asks one question: **does a central coordinator's global view of every chiplet pay for sending each CTA across a die-to-die link?** These three figures are the answer, in reading order. The 23 detailed figures behind them are in [`results/figures/`](../results/figures/README.md).
+The project asks one question: **does a central coordinator's global view of every chiplet pay for sending each CTA across a die-to-die link?** These three figures are the answer, in reading order. The 23 detailed figures behind them are in [`results/figures/`](../results/figures/README.md). Every hardware parameter of every run behind them (clock, cores, caches, DRAM, links, in ns and GB/s) is in [`hardware.md`](hardware.md).
 
 ## 1. Going chiplet costs 8–12% with hub memory and 6–10% with per-chiplet memory when CTAs are interleaved: the geometric mean of 7 workloads
 
@@ -83,6 +83,9 @@ So the coordinator's case rests on imbalance that only shows up at run time, not
 
 ```bash
 ./container.sh exec "cd /work && python3 headline_figures/make_figures.py"
+./container.sh exec "cd /work && python3 headline_figures/hardware_params.py"   # hardware.md
 ```
+
+`hardware_params.py` replays the figures to find the runs they read, and compiles `hardware_probe.cpp` with each run's `CONFIGS` against the Vortex headers (default `vortex/` and `vortex/build`; give `--vortex` and `--build` for the tree the runs used, `0ae5a8b`).
 
 It reads `results/all_runs.csv` (sets `equal_cores`, `equal_cores_pc`, `equal_cores_wl`, `equal_cores_wl_pc`, `d1_study`, `map_study`, `map_pcil`), and gets the control-byte shares from `scripts/claim2_control_share.py`. It writes each figure as SVG and as a PNG 3,840 px wide (4K), with its numbers in `data/` as the table view. Nothing is typed in by hand.
