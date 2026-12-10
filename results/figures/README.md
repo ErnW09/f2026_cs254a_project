@@ -617,9 +617,10 @@ workloads of cycles against the monolithic GPU) when the data link is a 3D,
 4.8 GB/s per core) 5.4–6.3% with hub memory and 2.9–4.1% with per-chiplet
 memory; 2.5D silicon (10 ns) 0.7–1.7% and −0.7 to +0.0%; 3D (2.5 ns)
 −0.8 to +0.1% and −1.7 to −0.6%; the current link (52.5 ns) 8.9–11.8% and
-6.9–9.5%. The stealing coordinator ties the interleaved split at every
-technology (within 0.12 points); the stock coordinator's deficit shrinks as
-the link gets faster.
+6.9–9.5%. The stealing coordinator is within 0.15 points of the interleaved
+split at every technology, build and memory model. No policy's standing
+moves by more than timing noise; the stock coordinator trails by more on
+organic and the current link than on 3D and 2.5D with hub memory.
 
 ![packaging_cost](packaging_cost.png)
 
@@ -641,7 +642,7 @@ simulated core, 0.4 times the real figure.
 with no bandwidth limit?
 
 **Takeaway.** With hub memory, close to linearly: 0.22–0.25 points per ns
-on the mean, from −1.2% (link off) to +17.4% at 80 ns at 4 × 4. With
+on the mean, from −1.2% (link off) to +17.5% at 80 ns at 4 × 4. With
 per-chiplet memory it bends upward: 5.1 points from 0 to 30 ns, 7.9 from
 52.5 to 80 ns. `pathfinder` and `sgemm_layers` rise fastest.
 
@@ -664,7 +665,8 @@ cost, and for which workloads?
 **Takeaway.** Below the organic preset's 4.8 GB/s per core. There the mean
 is 0.05–0.38 points above no limit; at 2.4 GB/s it is 1.1–2.2 points above
 `org`, and at 0.6 GB/s 22.8–47.7% slower than monolithic, with `nw` at up to
-+141.7%. `nw`, `lud` and `guassian` carry the climb.
++141.7%. `nw`, `lud` and `guassian` carry most of the climb, and
+`pathfinder` rises to +32.1% at 0.6 GB/s (4 × 4, hub memory).
 
 ![packaging_bandwidth_sweep](packaging_bandwidth_sweep.png)
 
@@ -676,7 +678,8 @@ point; 4 × 4 and 2 × 8, interleaved split. Data:
 
 **Caveats.** Shaded points are at 144 B/cycle per chiplet or more, where the
 link cannot bind (19.2 GB/s at 4 × 4; 9.6 and 19.2 at 2 × 8), so they equal
-no limit. Small chiplets (4 × 2) were not swept.
+no limit. The 2.5D marker is that preset's bandwidth only; its latency is
+10 ns, not this sweep's 30. Small chiplets (4 × 2, 2 × 4) were not swept.
 
 **Drawing figures 24–26.** In the project container:
 
@@ -685,8 +688,9 @@ no limit. Small chiplets (4 × 2) were not swept.
 ```
 
 It writes the three figures as SVG and a 3,840 px PNG in the headline
-figures' style, `data/packaging_*.csv` (the three figures and tables P4, P5
-and the sensitivity checks), prints the tables as markdown, and runs the
+figures' style, `data/packaging_*.csv` (the three figures, tables P4 and P5,
+the sensitivity checks and the plan comparison), prints the tables as
+markdown, and runs the
 integrity checks (it reproduces headline figure 1's data to three decimals).
 A missing, duplicated or failed run stops it; `--only NAME`, `--out DIR`
 and `--allow-missing` are as in its header.

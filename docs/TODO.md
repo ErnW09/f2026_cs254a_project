@@ -2,6 +2,8 @@
 
 Rewritten 2026-12-08, after D1, D2 and the simulator fixes were built (the first version of this file was written the same morning, after the per-chiplet memory work). Updated the same day after round 2: a table-driven dispatch mode and the `sgemm_layers` and `sgemm_irregular` workloads. Updated 2026-12-09 after round 3: six shipped Vortex tests run across the dispatch modes (`workloads_char_discussion.md`) and the `grouped_gemm` test (`grouped_gemm_discussion.md`). It lists what is waiting, in the order things depend on each other. It sets no schedule.
 
+Updated 2026-12-09 after the packaging-technology study: organic substrate, 2.5D silicon and 3D links as three presets, 2,300 runs (`packaging_exploration_plan.md`, `packaging_exploration_discussion.md`). Its items are marked "packaging" below. The work is on branch `packaging-exploration`, pushed, not merged.
+
 Paths are relative to the project folder. `VWT` is the Vortex working tree where this round's work was done and merged: `vortex/.claude/worktrees/d1-d2-quirks`. `SHARED` is its staging folder, `VWT/.claude/worktrees/shared`.
 
 ## 1. Land the work
@@ -91,6 +93,9 @@ D1 to D9 in [engineering_decisions.md](engineering_decisions.md) are all still m
 - [ ] **D2: accept mode 3 as the coordinator policy for claim 3,** with its base split and pool size. With one slow chiplet, mode 3 on the interleaved base with pool 25 beats every fixed-rule split and stock central dispatch at all three timing points (`rebalance_discussion.md` §4.6), but a weighted table run by the local view matches or beats it (D10). Under first touch, mode 3 with a weighted table as its base is the fastest configuration measured.
 - [ ] **D10: whether the local view gets a compiled split** (a weighted or profile-guided table, mode 4). It decides whether the slow-chiplet result counts for the coordinator. Recommendation: report both.
 - [ ] **How remote memory accesses are routed:** through the hub (2 crossings) or over direct chiplet-to-chiplet links (1). It decides whether per-chiplet memory beats hub memory. Worth asking the instructor.
+- [ ] **Packaging: is link latency carried over in nanoseconds or in clock cycles?** The presets convert nanoseconds (organic 30 ns is 12 cycles). Carried over in cycles, MCM-GPU's organic link is 32 cycles, and organic's cost with hub memory goes from about 6% to about 18%. It moves the organic result more than anything else measured. Worth asking the instructor (`packaging_exploration_plan.md` §4 question 2).
+- [ ] **Packaging: what to call the current link.** The sources put it in the organic class: MCM-GPU's organic bandwidth, and a latency (52.5 ns) above every organic figure found (20–32 ns). Figure 1 and the report either relabel it or move to a preset (plan §4 question 1).
+- [ ] **Packaging: the other open questions of the plan's §4:** one preset for bridge and interposer, the hop count per technology (worth 2–3 points on organic with per-chiplet memory), what to compare link energy with, and whether the cost-by-technology figure becomes a fourth headline figure.
 - [ ] **How writes are charged on the link:** full block or real bytes. Both are now measured; they change claim 2's control share by about 1.5× (§6). The timing charges the full block, and that is what makes `nw`, `lud` and `guassian` link-bound (8–22 writes per read, each carrying 4–8 B); it widens figure 1's per-chiplet lead.
 
 ## 4. Simulator changes not made
@@ -123,6 +128,10 @@ Done this round, and removed from this list: the link settings' meanings, real w
 
 Done: the coordinator with a control link that costs something at 4×4 and 4×8 (claim 1), the slow-chiplet case, a static split weighted for it (mode 4), workloads beyond uniform square chains (`sgemm_layers`, `sgemm_irregular`), the monolithic reference and chiplet count at equal total cores (A1, set `equal_cores`), launch-buffer depth 1–8 (A2, `launch_depth`) and chain length 1–12 (A3, `chain_length`). Round 3: six shipped tests across modes 0–3 (`workloads_*`) and a grouped GEMM with unequal CTAs (`grouped_*`), and figure 1's equal-cores comparison for those workloads (`equal_cores_wl*`).
 
+- [ ] **Packaging: the bandwidth sweeps ran at 4 × 4 and 2 × 8 only.** Not run: the bandwidth sweep at 4 × 2 and 2 × 4, where the organic link is narrowest (24 B/cycle per chiplet at 4 × 2), and the current link's latency with no bandwidth limit at those two builds.
+- [ ] **Packaging: two shapes nobody traced.** Why per-chiplet memory leads hub memory on `nw`, `lud` and `guassian` even with no bandwidth limit, and why per-chiplet cost bends upward with latency while hub cost is close to linear (`packaging_exploration_discussion.md` §4).
+- [ ] **Packaging: stage D of the plan,** figure 3's first-touch case under each preset, to test whether the coordinator's gain from unequal chiplets shrinks as the link gets faster.
+- [ ] **Packaging: two papers not read** (paywalled; the library's access would open them): Nassif et al., ISSCC 2022, for the latency of a Sapphire Rapids tile crossing, and Naffziger et al., ISCA 2021, for AMD's die-to-die link energy and latency. They would firm up the 2.5D latency, which rests on specification targets.
 - [ ] **Claim 2 as a table over a proper sweep.** `scripts/claim2_control_share.py` computes it from `CTRLLINK` and `DATALINK`. It has been run on the integration runs, and on the round-3 workloads at 4×4 (`workloads_char_discussion.md` §5). `guassian` is the worst case: under central dispatch control is 19.0% / 6.3% / 4.1% of link bytes for formats (a) / (b) / (c) with full-block writes, and 49.5% / 21.9% / 15.1% with real write bytes.
 - [ ] **A start/tail split of core-idle time** (the proposal's launch-overhead metric): an `IDLE` line per launch giving the idle cycles before each core's first CTA, between CTAs and after its last. Planned as A4 (two files in `sim/simx`, about 40 runs); not built.
 - [ ] **Stealing on completions instead of admissions.** A2 shows that a deeper launch buffer stops mode 3 from rebalancing a slow chiplet: stolen CTAs fall from 12 at depth 1 to 0 at depth 8, and the chain gets 2.7% slower.
@@ -174,6 +183,7 @@ Done: the coordinator with a control link that costs something at 4×4 and 4×8 
 
 ## 7. Loose ends in the docs
 
+- [ ] **Figure 1's README, and §3 and §4 above, say `nw`, `lud` and `guassian` are bound by the link's write bandwidth,** and use that to explain per-chiplet memory's lead on them. The packaging sweep does not support it at 4 × 4 and 2 × 8: with the current link's latency and no bandwidth limit they are only 0.2–1.5 points faster, and per-chiplet memory's lead is still there (`packaging_exploration_discussion.md` §4.2). The README's wording has not been changed; it belongs to the figure 1 work.
 - [ ] **Proposal v2 §5 still says caches must stay warm across kernels** (line 106). D1 now keeps the reset, as MCM-GPU does.
 - [ ] **The Chung et al. paper** in the proposal's references looks aimed at the matrix-B problem. Nobody has read it for this project.
 - [ ] **Questions for the instructor** collected in the decisions file: which static baseline is fair, whether D1 is core scope (and whether a host round trip is a fair local-view baseline), link figures per packaging technology, per-core bandwidth scaling, and how remote memory accesses should route.
@@ -188,6 +198,7 @@ Done: the coordinator with a control link that costs something at 4×4 and 4×8 
 | Round 3's notes | `docs/workload_candidates.md` (which shipped tests are worth running, audited), `docs/workloads_char_discussion.md` (six of them across the modes), `docs/grouped_gemm_discussion.md` (the grouped GEMM) |
 | The grouped GEMM | `vortex/tests/regression/grouped_gemm` (`-r` seed, `-g` group order; the rest in its note's §2); the gate `scripts/grouped_gemm_gate.py`; tables `scripts/map/grouped_table.py`; specs `scripts/specs/grouped_*` and `workloads_*` |
 | The memory study write-up | `docs/chiplet_memory_discussion.md` |
+| The packaging study | `docs/packaging_exploration_plan.md` (the presets, every source, the plan), `docs/packaging_exploration_discussion.md` (results); run sets `pkg_presets`, `pkg_presets_pc`, `pkg_sweep`, `pkg_sweep_pc`, `pkg_checks`; specs from `results/runs/pkg_presets/tools/gen_specs.py`; figures and tables from `scripts/plot_packaging.py` |
 | Every run so far, one row each | `results/all_runs.csv` (columns explained in `scripts/tabulate_runs.py`); per launch: `results/launches.csv` |
 | Each run's own output | `results/runs/<set>/<label>.txt`, indexed in `results/runs/README.md`; which link meaning a set used is in its `LINK_MEANING` file |
 | Per-core, per-chiplet and per-link tables | `results/per_core.csv`, `results/memhome.csv`, `results/datalink.csv` |

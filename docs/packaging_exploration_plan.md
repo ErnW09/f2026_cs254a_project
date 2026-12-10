@@ -1,6 +1,11 @@
 # Packaging-technology exploration: research and plan
 
-Written 2026-12-09 in answer to [packaging_exploration_brief.md](packaging_exploration_brief.md). **This is a plan. No simulation was run for it.** Every number from a simulation below comes from runs already in `results/all_runs.csv`. Sources are named by a key in brackets and listed at the end.
+Written 2026-12-09 in answer to [packaging_exploration_brief.md](packaging_exploration_brief.md). **This is the plan as it was approved. No simulation was run to write it:** every number from a simulation below comes from runs that were already in `results/all_runs.csv`. Sources are named by a key in brackets and listed at the end.
+
+**Status: approved and run the same day** (stages 0, A, B and C as written; stage D was not run). The results are in [packaging_exploration_discussion.md](packaging_exploration_discussion.md). Three things in this plan turned out differently:
+- Stage 0 is 4 configurations, not 3, so the study is 2,300 runs in 235 distinct configurations as planned, with one of them run twice.
+- §3.5's expectation that bandwidth would move the organic result did not hold at 4 × 4 and 2 × 8: the organic preset's bandwidth limit costs under 0.4 points there.
+- §3.5 repeats figure 1's README in saying `nw`, `lud` and `guassian` are bound by write bandwidth on the current link. The sweep shows the limit hardly binds for them at 4 × 4 and 2 × 8 (results note §4.2).
 
 How sure each real-world number is:
 - **A**: measured on a shipped product, read in the vendor's own paper or slides.

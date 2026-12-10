@@ -13,7 +13,8 @@ Usage:
   --only NAMES     comma-separated subset of: packaging_cost (figure P1),
                    packaging_latency_sweep (P2), packaging_bandwidth_sweep (P3),
                    packaging_cost_by_workload (table P4), packaging_energy (table
-                   P5), packaging_checks (sensitivity table), integrity.
+                   P5), packaging_checks (sensitivity table), packaging_vs_plan
+                   (plan §3.5's estimate against the measurement), integrity.
   --allow-missing  skip what is absent (or not PASSED) and list it at the end.
                    Without it, a missing, duplicated or failed run stops the
                    script with the set and label it wanted. A duplicated run
@@ -386,7 +387,8 @@ class Out:
             w = csv.writer(fh)
             w.writerow(header)
             for r in rows:
-                w.writerow(["" if v is None else f"{v:.3f}" if isinstance(v, float) else v
+                # 6 decimals, so a value read back rounds as the unrounded one does
+                w.writerow(["" if v is None else f"{v:.6f}" if isinstance(v, float) else v
                             for v in r])
 
     def save(self, fig, name, mf):
@@ -633,20 +635,60 @@ def sweep_values(S, points):
 
 
 def sweep_csv(out, name, xname, points, res):
+    """One row per plotted value, naming the runs it was computed from (each
+    workload's runs at that point; the monolithic references are in the note)."""
     rows = []
     for mem, mem_name in MEMS:
         for b in SWEEP_BUILDS:
             for s, pts in res[mem][b].items():
                 for (x, y), (_, v) in zip(pts, points):
-                    set_name, label = locate(v, "nw", b, mem)
+                    keys = (WL_KEYS if s == "geometric mean" else dict(WORKLOADS)[s])
+                    runs = " ".join("/".join(locate(v, k, b, mem)) for k in keys)
                     rows.append([mem_name.lower(), build_text(b), s,
-                                 "no limit" if x is None else x, set_name,
-                                 label.replace("nw_", "<w>_", 1), y])
-    out.csv(name, ["memory", "build", "workload", xname, "set", "label", "pct_slower"], rows)
+                                 "no limit" if x is None else x, runs, y])
+    out.csv(name, ["memory", "build", "workload", xname, "runs", "pct_slower"], rows)
 
 
-def draw_sweep(ax, mf, series, xmap, picked, label_side):
-    """Thin lines per workload, a bold line for the mean; direct labels."""
+def sweep_markdown(res, points, xhead, series, fmt_x):
+    """The plotted values as markdown, from the unrounded numbers."""
+    head = ["Memory, build", "Series"] + [fmt_x(x) for x, _ in points]
+    rows = []
+    for mem, _ in MEMS:
+        for b in SWEEP_BUILDS:
+            for s in series:
+                rows.append([f"{MEM_SHORT[mem]}, {build_text(b)}", s]
+                            + [fmt_pct(y) for _, y in res[mem][b][s]])
+    print(f"\n### {xhead}\n")
+    print(markdown(head, rows))
+    print()
+
+
+def sweep_monotonic(res, points, rising=True):
+    """Print every step against the expected direction (cost should rise with
+    latency, fall with bandwidth), for every series of every panel."""
+    bad = []
+    for mem, _ in MEMS:
+        for b in SWEEP_BUILDS:
+            for s, pts in res[mem][b].items():
+                for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                    if y0 is None or y1 is None:
+                        continue
+                    if (y1 < y0) if rising else (y1 > y0):
+                        bad.append(f"{MEM_SHORT[mem]}, {build_text(b)}, {s}: "
+                                   f"{'no limit' if x0 is None else f'{x0:g}'} → "
+                                   f"{'no limit' if x1 is None else f'{x1:g}'}: "
+                                   f"{y1 - y0:+.2f} points")
+    word = "latency" if rising else "bandwidth"
+    print(f"Steps against the expected direction ({word} up, cost "
+          f"{'down' if rising else 'up'}): {len(bad)}")
+    for line in bad:
+        print(f"- {line}")
+    print()
+
+
+def draw_sweep(ax, mf, series, xmap, picked, label_side, also=()):
+    """Thin lines per workload, a bold line for the mean; direct labels on the
+    mean, the picked workloads (all if picked is None) and those in also."""
     labels = []
     for s, pts in series.items():
         xy = [(xmap(x), y) for x, y in pts if y is not None]
@@ -660,23 +702,31 @@ def draw_sweep(ax, mf, series, xmap, picked, label_side):
         ax.plot([p[0] for p in xy], [p[1] for p in xy], color=color, linewidth=lw, zorder=z,
                 marker="o", markersize=4.2 if mean else 2.8, markeredgewidth=0,
                 solid_capstyle="round", solid_joinstyle="round")
-        if mean or pick:
+        if mean or pick or s in also:
             end = xy[-1] if label_side == "right" else xy[0]
             labels.append((end, s, mean))
     return labels
 
 
-def place_labels(ax, mf, labels, side, dx_pt=5):
+def place_labels(ax, mf, labels, side, dx_pt=5, leader_pt=14):
+    """Labels at the line ends, pushed apart to keep their order; a label moved
+    off its line's end gets a thin leader line back to it."""
     if not labels:
         return
     ax.figure.canvas.draw()
-    gap = 9.2 * data_per_point(ax, 1)
-    ys = spread_labels([e[1] for e, _, _ in labels], gap)
-    for ((x, _), s, mean), y in zip(labels, ys):
-        ax.annotate(s, (x, y), xytext=(dx_pt if side == "right" else -dx_pt, 0),
+    per_pt = data_per_point(ax, 1)
+    ys = spread_labels([e[1] for e, _, _ in labels], 9.2 * per_pt)
+    moved = any(abs(y - e[1]) > 2 * per_pt for (e, _, _), y in zip(labels, ys))
+    dx = leader_pt if moved else dx_pt
+    for ((x, y0), s, mean), y in zip(labels, ys):
+        dy = (y - y0) / per_pt
+        leader = (dict(arrowstyle="-", color="#8a8a8a", linewidth=0.75, shrinkA=0, shrinkB=2)
+                  if abs(dy) > 2 else None)
+        ax.annotate(s, (x, y0), xytext=(dx if side == "right" else -dx, dy),
                     textcoords="offset points", ha="left" if side == "right" else "right",
                     va="center", fontsize=7.8, color=mf.TEXT if mean else mf.TEXT2,
-                    fontweight="bold" if mean else "normal", annotation_clip=False)
+                    fontweight="bold" if mean else "normal", annotation_clip=False,
+                    arrowprops=leader)
 
 
 def sweep_figure(S, out, name, points, xname):
@@ -700,6 +750,10 @@ def packaging_latency_sweep(S, out):
     if got is None:
         return
     res, ys, mf, plt = got
+    sweep_markdown(res, pts, "Latency sweep, no bandwidth limit (figure P2): % slower than "
+                   "monolithic", ["geometric mean"] + [n for n, _ in WORKLOADS],
+                   lambda x: f"{x:g} ns")
+    sweep_monotonic(res, pts)
     ymax = 5 * math.ceil(max(ys) / 5)
     ymin = min(-5, 5 * math.floor(min(ys) / 5))
     yspan = ymax - ymin
@@ -707,8 +761,8 @@ def packaging_latency_sweep(S, out):
     top_in, panel_in, between_in, bottom_in = 1.75, 3.3, 0.85, 0.6
     height = top_in + 2 * panel_in + between_in + bottom_in
     fig, axes = plt.subplots(2, 2, figsize=(11.5, height), sharey=True, sharex=True)
-    fig.subplots_adjust(left=0.065, right=0.905, top=1 - top_in / height,
-                        bottom=bottom_in / height, hspace=between_in / panel_in, wspace=0.27)
+    fig.subplots_adjust(left=0.065, right=0.88, top=1 - top_in / height,
+                        bottom=bottom_in / height, hspace=between_in / panel_in, wspace=0.3)
     brackets = [(t, TECHS[t]["ns_range"], TECHS[t]["lat"] * CYCLE_NS) for t in ("3d", "si", "org")]
     brackets.append(("ref", None, TECHS["ref"]["lat"] * CYCLE_NS))
     for r, b in enumerate(SWEEP_BUILDS):
@@ -763,6 +817,10 @@ def packaging_bandwidth_sweep(S, out):
     if got is None:
         return
     res, ys, mf, plt = got
+    sweep_markdown(res, pts, "Bandwidth sweep at 30 ns (figure P3): % slower than monolithic",
+                   ["geometric mean"] + WRITE_BOUND + ["pathfinder"],
+                   lambda x: "no limit" if x is None else f"{x:g} GB/s")
+    sweep_monotonic(res, pts, rising=False)
     ymax = 5 * math.ceil(max(ys) / 5)
     ymin = min(0, 5 * math.floor(min(ys) / 5))
     yspan = ymax - ymin
@@ -780,7 +838,7 @@ def packaging_bandwidth_sweep(S, out):
         for c, (mem, mem_name) in enumerate(MEMS):
             ax = axes[r][c]
             ax.set_xscale("log", base=2)
-            ax.set_xlim(0.6 / 3.6, NO_LIMIT_X * 1.25)   # room for the labels on the left
+            ax.set_xlim(0.6 / 4.8, NO_LIMIT_X * 1.25)   # room for the labels on the left
             ax.set_ylim(ymin, ytop)
             # from here up the chiplet's link cannot bind (plan §1), so these
             # points equal "no limit"
@@ -798,10 +856,13 @@ def packaging_bandwidth_sweep(S, out):
             mf.style_axes(ax)
             ax.axhline(0, color=mf.TEXT2, linewidth=0.9, zorder=2)
             ax.set_yticks([v for v in ax.get_yticks() if ymin - 1e-9 <= v <= ymax])
-            for x, lab in ((org_x, f"organic preset, {org_x:g}"),
-                           (si_x, f"2.5D preset, {si_x:g}")):
+            si_ns = TECHS["si"]["lat"] * CYCLE_NS
+            for x, lab, ha, xt_ in ((org_x, f"organic preset, {org_x:g}", "right", org_x / 1.06),
+                                    (si_x, f"2.5D preset's bandwidth, {si_x:g}\n"
+                                           f"(its latency is {si_ns:g} ns, not 30)", "center",
+                                     si_x)):
                 ax.axvline(x, color=mf.AXIS, linewidth=0.8, zorder=1)
-                ax.text(x, ymax + 0.05 * yspan, lab, ha="center", va="center", fontsize=7.4,
+                ax.text(xt_, ymax + 0.05 * yspan, lab, ha=ha, va="center", fontsize=7.4,
                         color=mf.TEXT2, linespacing=1.15,
                         bbox=dict(boxstyle="round,pad=0.15", facecolor=mf.SURFACE,
                                   edgecolor="none"))
@@ -813,7 +874,7 @@ def packaging_bandwidth_sweep(S, out):
                     ax.plot([last[0], NO_LIMIT_X], [last[1], nolim[1]], color=mf.AXIS,
                             linewidth=0.9, linestyle=(0, (1, 2)), zorder=2)
             cut = OrderedDict((s, sp[:-1]) for s, sp in series.items())
-            labels = draw_sweep(ax, mf, cut, xmap, WRITE_BOUND, "left")
+            labels = draw_sweep(ax, mf, cut, xmap, WRITE_BOUND, "left", also=("pathfinder",))
             for s, sp in series.items():
                 if sp[-1][1] is not None:
                     mean = s == "geometric mean"
@@ -874,6 +935,16 @@ def packaging_cost_by_workload(S, out):
         print(markdown(["Dispatch"] + techs,
                        [[POLICY[d]] + [fmt_range(*md[(mem, "geometric mean", t, d)])
                                        for t in P1_TECHS] for d, _ in POLICIES]))
+        print(f"\n### {mem_name}: each policy minus the interleaved split, points, per build "
+              f"({', '.join(build_text(b) for b, *_ in BUILDS)})\n")
+        gm = {(t, d, b): opt(S.mean_pct, v_tech(t, d), b, mem)
+              for t in P1_TECHS for d, _ in POLICIES for b, *_ in BUILDS}
+        print(markdown(["Dispatch"] + techs,
+                       [[POLICY[d]] + [" / ".join(
+                           "—" if gm[(t, d, b)] is None or gm[(t, "d2", b)] is None
+                           else f"{gm[(t, d, b)] - gm[(t, 'd2', b)]:+.2f}".replace("-", "−")
+                           for b, *_ in BUILDS) for t in P1_TECHS]
+                        for d in ("d0", "d3", "d1")]))
         print()
 
 
@@ -911,6 +982,9 @@ def energy_sanity(S):
     print(f"energy sanity (plan §3.3, nw 4 × 4 hub current link): {b:,} B "
           f"({breal:,} with real writes) -> {uj:.1f} µJ, {mw:.1f} mW at 1 pJ/bit; organic "
           f"real-write {uj_org_real:.1f} µJ: {'OK' if ok else 'MISMATCH'}")
+    if not ok:
+        sys.exit("energy sanity check failed: the energy formula no longer reproduces the "
+                 "plan's worked example (§3.3)")
     return ok
 
 
@@ -1071,6 +1145,46 @@ def packaging_checks(S, out):
 # --------------------------------------------------------------------------
 # integrity (printed)
 
+def plan_estimate_pct(S, lat, b, mem):
+    """Plan §3.5's estimate: each run's cycles interpolated linearly in latency
+    between its link-off and current-link runs (interleaved split), then figure
+    1's geometric mean."""
+    ref_lat = TECHS["ref"]["lat"]
+
+    def est(k):
+        off = S.cyc(v_off("d2"), k, b, mem)
+        ref = S.cyc(v_ref("d2"), k, b, mem)
+        return (off + (ref - off) * lat / ref_lat) / S.mono(k, b)
+    return pct(gmean([gmean([est(k) for k in ks]) for _, ks in WORKLOADS]))
+
+
+def packaging_vs_plan(S, out):
+    rows, md = [], []
+    for mem, mem_name in MEMS:
+        for t in ("3d", "si", "org"):
+            pred = {b: opt(plan_estimate_pct, S, TECHS[t]["lat"], b, mem) for b, *_ in BUILDS}
+            meas = {b: opt(S.mean_pct, v_preset(t, "d2"), b, mem) for b, *_ in BUILDS}
+            diff = {b: None if pred[b] is None or meas[b] is None else meas[b] - pred[b]
+                    for b, *_ in BUILDS}
+            rows.append([mem_name.lower(), TECHS[t]["name"]]
+                        + [x for b, *_ in BUILDS for x in (pred[b], meas[b], diff[b])])
+            md.append([MEM_SHORT[mem], TECHS[t]["name"],
+                       fmt_range(*span(pred.values())) if None not in pred.values() else "—",
+                       fmt_range(*span(meas.values())) if None not in meas.values() else "—"]
+                      + [fmt_pct(diff[b], 2).replace("%", "") for b, *_ in BUILDS])
+    out.csv("packaging_vs_plan", ["memory", "technology"]
+            + [f"{b}_{q}" for b, *_ in BUILDS for q in ("plan_estimate_pct", "measured_pct",
+                                                         "measured_minus_estimate_points")],
+            rows)
+    print("\n## Against plan §3.5: its latency-only interpolation, interleaved split\n")
+    print("Each run's cycles interpolated linearly in latency between the link off and the "
+          "current link, then the geometric mean; ranges over the four builds; the last four "
+          "columns are measured minus estimate, in points.\n")
+    print(markdown(["Memory", "Technology", "Plan's estimate", "Measured"]
+                   + [build_text(b) for b, *_ in BUILDS], md))
+    print()
+
+
 def spec_labels(set_name):
     spec = ROOT / "scripts" / "specs" / f"{set_name}_spec.txt"
     if not spec.exists():
@@ -1171,6 +1285,7 @@ OUTPUTS = OrderedDict([
     ("packaging_cost_by_workload", packaging_cost_by_workload),
     ("packaging_energy", packaging_energy),
     ("packaging_checks", packaging_checks),
+    ("packaging_vs_plan", packaging_vs_plan),
 ])
 
 
