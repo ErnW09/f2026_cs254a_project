@@ -834,3 +834,61 @@ The same chiplet builds with per-chiplet memory and pages interleaved
 (`-DVX_CFG_CHIPLET_MEMORY=1 -DVX_CFG_MEM_PLACEMENT=0`); measured against the
 hub-memory monolithic runs of `equal_cores_wl`. `chk_chain_c4x4_link_d1`
 repeats `equal_cores_pc/c4x4_link_d1`, launch for launch.
+
+**Packaging technologies (2026-12-09).** Five sets that run figure 1's
+workloads and builds with the data link set to each packaging technology of
+`docs/packaging_exploration_plan.md` §2.3 (`org` organic substrate, 30 ns
+and 4.8 GB/s per core; `si` 2.5D silicon, 10 ns and 24.8 GB/s per core; `3d`
+hybrid bonding, 2.5 ns and no limit), sweep latency and bandwidth around
+them, and check the plan's assumptions. On Vortex `0ae5a8b` (the
+`rerun-vortex` worktree), total L2 1 MB, new link meaning (`LINK_MEANING`
+`new`), mode 3 with the interleaved base and a 25% pool, `sgemm_chain -n64`
+added to the nine `equal_cores_wl` spec lines. Specs:
+`scripts/specs/pkg_{presets,presets_pc,sweep,sweep_pc,checks}_spec.txt`,
+written by `pkg_presets/tools/gen_specs.py` and run with
+`scripts/run_spec.sh`, split over build dirs by
+`workloads_char/tools/split_spec.py` and `run_pieces.sh`. Raw logs:
+`logs/pkg_*/` in the worktree that ran them (git-ignored). All 2,300 runs
+pass. Labels `<w>_c<C>x<K>_<preset>_d<mode>` with suffixes for variants;
+each set's README gives the scheme. Figures 24–26 of
+`results/figures/README.md`, drawn by `scripts/plot_packaging.py`; discussed
+in `docs/packaging_exploration_discussion.md`.
+
+### pkg_presets (828 runs)
+
+Hub memory. Stage A: the three presets under dispatch 0–3 (A1,
+`<w>_<b>_<preset>_d<m>`), the stealing coordinator at each preset's latency
+±1 cycle (A2, `_d3_lat<L>`), the link off under dispatch 0, 1 and 3 (A3,
+`<w>_<b>_off_d<m>`, every workload but `sgemm_chain`), and `si` at half
+bandwidth (A4, `_si_d2_bwh`). Described in `pkg_presets/README.md`, which
+holds the spec generator in `tools/`.
+
+### pkg_presets_pc (828 runs)
+
+Stage A with per-chiplet memory, pages interleaved, two crossings per remote
+access; the same labels. Described in `pkg_presets_pc/README.md`.
+
+### pkg_sweep (220 runs)
+
+Hub memory. Stage B, at 4 × 4 and 2 × 8 under the interleaved split:
+latency 5–80 ns with no bandwidth limit (B1, `<w>_<b>_L<L>_binf_d2`, L = 2,
+4, 8, 12, 21, 32 cycles) and bandwidth 0.6–19.2 GB/s per core at 30 ns (B2,
+`<w>_<b>_L12_b<tok>_d2`, tok = 1p5, 3, 6, 24, 48 B/cycle per core).
+`nw_c4x4_L4_binf_d2` equals `pkg_checks/chk_nw_c4x4_L4_binf_d2`, launch for
+launch. Described in `pkg_sweep/README.md`.
+
+### pkg_sweep_pc (220 runs)
+
+Stage B with per-chiplet memory, pages interleaved; the same labels.
+Described in `pkg_sweep_pc/README.md`.
+
+### pkg_checks (204 runs)
+
+Stage 0 (`chk_*`: the harness repeats `equal_cores/c2x4_link_d2` and
+`equal_cores_pc/c4x4_link_d1` launch for launch, and `nw` at 4 × 4 takes
+697,383 cycles both at 248 B/cycle per chiplet and with no limit) and stage
+C: per-chiplet memory with one crossing per remote access (C1,
+`<w>_<b>_<preset>_h1_d<m>`, `org` and `si`, dispatch 2 and 3) and `org` with
+the control link at its stock 1 cycle (C2, `<w>_<b>_org_ctl1_d<m>`, hub
+memory, 4 × 4 and 2 × 8, dispatch 0 and 3). Described in
+`pkg_checks/README.md`.

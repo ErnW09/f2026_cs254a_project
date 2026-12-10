@@ -1,9 +1,11 @@
 # Figures
 
-Twenty-three figures, each answering one question from the dispatch, link,
-memory, kernel-boundary, mapping and workload studies. All are drawn by one
-script from the tables in `results/` (figures 13–23 by `scripts/plot_session.py`,
-which `plot_results.py` calls):
+Twenty-six figures, each answering one question from the dispatch, link,
+memory, kernel-boundary, mapping, workload and packaging studies. Figures
+1–23 are drawn by one script from the tables in `results/` (figures 13–23 by
+`scripts/plot_session.py`, which `plot_results.py` calls); figures 24–26, the
+packaging-technology study, by `scripts/plot_packaging.py` (see their
+entries):
 
 ```bash
 # from the worktree root, on the host (matplotlib is in the project container)
@@ -604,6 +606,90 @@ kernel over 12).
 
 **Caveats.** The coordinator has no barrier; its "hub" and "host" runs are
 the same build and agree.
+
+## 24. What going chiplet costs, by packaging technology
+
+**Question.** What is headline figure 1's cost (the geometric mean over its 7
+workloads of cycles against the monolithic GPU) when the data link is a 3D,
+2.5D silicon or organic-substrate link instead of the current one?
+
+**Takeaway.** Interleaved split, range over the four builds: organic (30 ns,
+4.8 GB/s per core) 5.4–6.3% with hub memory and 2.9–4.1% with per-chiplet
+memory; 2.5D silicon (10 ns) 0.7–1.7% and −0.7 to +0.0%; 3D (2.5 ns)
+−0.8 to +0.1% and −1.7 to −0.6%; the current link (52.5 ns) 8.9–11.8% and
+6.9–9.5%. The stealing coordinator ties the interleaved split at every
+technology (within 0.12 points); the stock coordinator's deficit shrinks as
+the link gets faster.
+
+![packaging_cost](packaging_cost.png)
+
+**Runs.** Sets `pkg_presets` and `pkg_presets_pc` (the `org`, `si`, `3d`
+presets under dispatch 0–3, and the link off under 0, 1 and 3), with
+figure 1's own `equal_cores{,_pc}` and `equal_cores_wl{,_pc}` for the
+monolithic references, the current link and the link off under the
+interleaved split. Data: `data/packaging_cost.csv` (every build's value);
+per workload, `data/packaging_cost_by_workload.csv` (table P4). Discussed in
+`docs/packaging_exploration_discussion.md` §2–§3.
+
+**Caveats.** The mark is the mean of the four builds' values and the line
+their minimum to maximum, not figure 1's per-build bars. Bandwidth is per
+simulated core, 0.4 times the real figure.
+
+## 25. Cost against the link's latency
+
+**Question.** How does the cost grow with latency per crossing, per workload,
+with no bandwidth limit?
+
+**Takeaway.** With hub memory, close to linearly: 0.22–0.25 points per ns
+on the mean, from −1.2% (link off) to +17.4% at 80 ns at 4 × 4. With
+per-chiplet memory it bends upward: 5.1 points from 0 to 30 ns, 7.9 from
+52.5 to 80 ns. `pathfinder` and `sgemm_layers` rise fastest.
+
+![packaging_latency_sweep](packaging_latency_sweep.png)
+
+**Runs.** Sets `pkg_sweep` and `pkg_sweep_pc` (`<w>_<b>_L<L>_binf_d2`,
+5–80 ns), with `pkg_presets{,_pc}` for the 2.5 ns `3d` point and
+`equal_cores_wl{,_pc}` for the link off; 4 × 4 and 2 × 8, interleaved split.
+Data: `data/packaging_latency_sweep.csv`. Discussed in
+`docs/packaging_exploration_discussion.md` §4.1.
+
+**Caveats.** The bars above the panels are each technology's plausible
+latency from `docs/packaging_exploration_plan.md` §2.2, not measurements.
+
+## 26. Cost against the link's bandwidth
+
+**Question.** At organic's 30 ns, where does bandwidth per core start to
+cost, and for which workloads?
+
+**Takeaway.** Below the organic preset's 4.8 GB/s per core. There the mean
+is 0.05–0.38 points above no limit; at 2.4 GB/s it is 1.1–2.2 points above
+`org`, and at 0.6 GB/s 22.8–47.7% slower than monolithic, with `nw` at up to
++141.7%. `nw`, `lud` and `guassian` carry the climb.
+
+![packaging_bandwidth_sweep](packaging_bandwidth_sweep.png)
+
+**Runs.** Sets `pkg_sweep` and `pkg_sweep_pc` (`<w>_<b>_L12_b<tok>_d2` and
+`<w>_<b>_L12_binf_d2`), with `pkg_presets{,_pc}` for the 4.8 GB/s `org`
+point; 4 × 4 and 2 × 8, interleaved split. Data:
+`data/packaging_bandwidth_sweep.csv`. Discussed in
+`docs/packaging_exploration_discussion.md` §4.2.
+
+**Caveats.** Shaded points are at 144 B/cycle per chiplet or more, where the
+link cannot bind (19.2 GB/s at 4 × 4; 9.6 and 19.2 at 2 × 8), so they equal
+no limit. Small chiplets (4 × 2) were not swept.
+
+**Drawing figures 24–26.** In the project container:
+
+```bash
+./container.sh exec "cd /work && python3 scripts/plot_packaging.py"
+```
+
+It writes the three figures as SVG and a 3,840 px PNG in the headline
+figures' style, `data/packaging_*.csv` (the three figures and tables P4, P5
+and the sensitivity checks), prints the tables as markdown, and runs the
+integrity checks (it reproduces headline figure 1's data to three decimals).
+A missing, duplicated or failed run stops it; `--only NAME`, `--out DIR`
+and `--allow-missing` are as in its header.
 
 ---
 

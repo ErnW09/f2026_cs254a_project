@@ -100,7 +100,11 @@ KEY_NAME = {"chain": "sgemm_chain", "mlp": "sgemm_layers -p mlp",
             "dec8": "sgemm_layers -p decode", "dec4": "sgemm_layers -p decode -m 4",
             "mixed": "sgemm_layers -p mixed", "pathfinder": "pathfinder", "nw": "nw",
             "lud": "lud", "gauss": "guassian", "sgemm2": "sgemm2"}
-WRITE_BOUND = ["nw", "lud", "guassian"]   # picked out in P3 (plan §3.5)
+# Picked out in P3: the workloads with by far the most link writes per read
+# (figure 1's README: 8-22 under hub memory). Not "bound by write bandwidth":
+# at 30 ns and 52.5 ns removing the limit barely moves them
+# (docs/packaging_exploration_discussion.md §4.2).
+WRITE_BOUND = ["nw", "lud", "guassian"]
 MEMS = [("hub", "Hub memory"), ("pc", "Per-chiplet memory, pages interleaved")]
 MEM_SHORT = {"hub": "Hub memory", "pc": "Per-chiplet memory"}
 POLICIES = [("d0", "Coordinator, stock round robin"),
@@ -425,6 +429,7 @@ def viz():
     global _MF
     if _MF is None:
         sys.path.insert(0, str(ROOT / "headline_figures"))
+        sys.dont_write_bytecode = True   # leave no __pycache__ in headline_figures/
         import make_figures as mf  # noqa: E402  (sets the shared rcParams)
         assert [n for n, _ in mf.FIG1_WORKLOADS] == [n for n, _ in WORKLOADS]
         _MF = mf
@@ -787,7 +792,8 @@ def packaging_bandwidth_sweep(S, out):
             ax.set_xticks(xt + [NO_LIMIT_X])
             ax.set_xticklabels([f"{x:g}" for x in xt] + ["no\nlimit"])
             ax.minorticks_off()
-            ax.yaxis.set_major_locator(mf.MultipleLocator(5 if yspan <= 40 else 10))
+            ax.yaxis.set_major_locator(mf.MultipleLocator(
+                5 if yspan <= 40 else 10 if yspan <= 80 else 20))
             ax.yaxis.set_major_formatter(mf.pct_axis())
             mf.style_axes(ax)
             ax.axhline(0, color=mf.TEXT2, linewidth=0.9, zorder=2)
@@ -822,10 +828,15 @@ def packaging_bandwidth_sweep(S, out):
             if c == 0:
                 ax.set_ylabel("Slower than the monolithic GPU")
             ax.tick_params(labelbottom=True)
+    key = {n: ks[0] for n, ks in WORKLOADS}
+    per_read = [int(r["link_wr"]) / int(r["link_rd"])
+                for n in WRITE_BOUND for b in SWEEP_BUILDS for mem, _ in MEMS
+                for r in [S.row(v_preset("org", "d2"), key[n], b, mem)]]
     mf.header(fig, "What going chiplet costs against the link's bandwidth, at 30 ns",
               "Interleaved split, latency 30 ns (12 cycles). Dark lines: nw, lud and guassian, "
-              "bound by write bandwidth; light: the other four; bold: the geometric mean "
-              "of all seven.\nA simulated core's GB/s is 0.4 × the real per-core figure "
+              f"which send {min(per_read):.0f}–{max(per_read):.0f} link writes per read; light: "
+              "the other four; bold: the geometric mean of all seven.\n"
+              "A simulated core's GB/s is 0.4 × the real per-core figure "
               f"(plan §1). Shaded: a chiplet's link of {UNLIMITED_BPC_CHIPLET} B/cycle "
               f"({UNLIMITED_BPC_CHIPLET * GBS_PER_BPC:g} GB/s) or more cannot bind, "
               "so those points equal no limit.",
@@ -870,7 +881,16 @@ def packaging_cost_by_workload(S, out):
 # P5: link energy
 
 def link_energy(row, pj_per_bit, crossings, real_writes):
-    """µJ, mW (averaged over the run) and pJ per instruction for one run."""
+    """µJ, mW (averaged over the run) and pJ per instruction for one run.
+
+    Real-size writes replace the writes' charged bytes (link_wr x 72) by
+    link_wr_real_bytes. Atomics would need the same treatment, but all_runs.csv
+    has no count of atomic messages to remove their charged bytes; no run of
+    the study has any atomic on the link (link_amo_real_bytes is 0 or empty
+    everywhere), and the script stops if one ever does."""
+    if int(row["link_amo_real_bytes"] or 0):
+        sys.exit(f"run {row['set']}/{row['label']} has atomics on the link: "
+                 "link_energy's real-size rule does not handle them")
     b = int(row["link_bytes"] or 0)
     if real_writes:
         b = b - WRITE_CHARGED_B * int(row["link_wr"] or 0) + int(row["link_wr_real_bytes"] or 0)
@@ -936,6 +956,9 @@ def packaging_energy(S, out):
     enames = [e[0] for t in ("org", "si", "3d", "ref") for e in TECHS[t]["energy"]]
     print("\n## Table P5: link energy, 4 × 4, interleaved split "
           "(full-block writes / writes at real size)\n")
+    print(f"Energy = link bytes × 8 × pJ/bit × crossings, over {len(rows)} rows "
+          f"({len({(r[4], r[5]) for r in rows})} runs); none of these runs has an atomic "
+          "message on the link, so only writes change between the two rules.\n")
     for kind, mem_name in (("hub", "Hub memory"), ("pc", "Per-chiplet memory, 2 crossings"),
                            ("h1", "Per-chiplet memory, 1 crossing")):
         for qi, q in ((0, "µJ per run"), (1, "mW averaged over the run"), (2, "pJ per instruction")):
@@ -996,6 +1019,18 @@ def check_specs():
     return specs
 
 
+def cannot_bind(v, builds):
+    """The builds at which v's bandwidth limit is at least UNLIMITED_BPC_CHIPLET
+    per chiplet, so it behaves as no limit (plan §1; confirmed by stage 0)."""
+    out = []
+    for b in builds:
+        k = BUILD[b][2]
+        bpc = v.bw_per_core(k)
+        if bpc is not None and bpc * k >= UNLIMITED_BPC_CHIPLET:
+            out.append(b)
+    return out
+
+
 def packaging_checks(S, out):
     rows, md = [], []
     for cid, what, mems, builds, settings in check_specs():
@@ -1009,22 +1044,27 @@ def packaging_checks(S, out):
                 diffs = ([pb[b] - base[b] for b in builds]
                          if full and None not in base.values() else None)
                 dlo, dhi = span(diffs) if diffs and i > 0 else (None, None)
+                free = cannot_bind(v, builds)
                 rows.append([cid, what, mem_name.lower(), setting,
                              " ".join(builds)] + [pb.get(b) for b, *_ in BUILDS]
-                            + [lo, hi, dlo, dhi])
+                            + [lo, hi, dlo, dhi, " ".join(free)])
                 md.append([f"({cid}) {what}" if i == 0 else "", mem_name if i == 0 else "",
                            setting, ", ".join(build_text(b) for b in builds) if i == 0 else "",
                            fmt_range(lo, hi), "" if i == 0 else fmt_range(dlo, dhi, 2)
-                           .replace("%", " pts")])
+                           .replace("%", " pts"),
+                           ", ".join(build_text(b) for b in free)])
     out.csv("packaging_checks",
             ["check", "what", "memory", "setting", "builds"]
             + [f"{b}_pct_slower" for b, *_ in BUILDS]
-            + ["min_pct", "max_pct", "change_vs_first_min_points", "change_vs_first_max_points"],
+            + ["min_pct", "max_pct", "change_vs_first_min_points", "change_vs_first_max_points",
+               "bandwidth_cannot_bind_at"],
             rows)
     print("\n## Sensitivity checks (plan §3.4): geometric mean % slower than monolithic, "
           "range over builds\n")
+    print(f"'Cannot bind at': builds where the setting is {UNLIMITED_BPC_CHIPLET} B/cycle per "
+          "chiplet or more, so it equals no limit there and says nothing about bandwidth.\n")
     print(markdown(["Check", "Memory", "Setting", "Builds", "Slower than monolithic",
-                    "Change vs the first setting, per build"], md))
+                    "Change vs the first setting, per build", "Bandwidth cannot bind at"], md))
     print()
 
 
@@ -1057,7 +1097,8 @@ def integrity(S):
     # 2. si equals the 10 ns sweep point with no bandwidth limit, where si's
     # bandwidth is >= 144 B/cycle per chiplet (4 and 8 cores per chiplet)
     print("- si (62 B/cycle per core) against L4_binf, interleaved split, "
-          "4 × 4 and 2 × 8 (also differ in control link 5 vs 1):")
+          "4 × 4 and 2 × 8 (they also differ in the control link, 5 cycles vs 1, which the "
+          "simulator does not use under the fixed splits):")
     n = same = 0
     for mem, _ in MEMS:
         for b in SWEEP_BUILDS:
