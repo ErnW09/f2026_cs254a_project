@@ -2,46 +2,43 @@
 
 Rewritten 2026-12-08, after D1, D2 and the simulator fixes were built (the first version of this file was written the same morning, after the per-chiplet memory work). Updated the same day after round 2: a table-driven dispatch mode and the `sgemm_layers` and `sgemm_irregular` workloads. Updated 2026-12-09 after round 3: six shipped Vortex tests run across the dispatch modes (`workloads_char_discussion.md`) and the `grouped_gemm` test (`grouped_gemm_discussion.md`). It lists what is waiting, in the order things depend on each other. It sets no schedule.
 
-Updated 2026-12-09 after the packaging-technology study: organic substrate, 2.5D silicon and 3D links as three presets, 2,300 runs (`packaging_exploration_plan.md`, `packaging_exploration_discussion.md`). Its items are marked "packaging" below. The work is on branch `packaging-exploration`, pushed, not merged.
+Updated 2026-12-09 after the packaging-technology study: organic substrate, 2.5D silicon and 3D links as three presets, 2,300 runs (`packaging_exploration_plan.md`, `packaging_exploration_discussion.md`). Its items are marked "packaging" below. The work is merged into `main` and pushed.
 
-Paths are relative to the project folder. `VWT` is the Vortex working tree where this round's work was done and merged: `vortex/.claude/worktrees/d1-d2-quirks`. `SHARED` is its staging folder, `VWT/.claude/worktrees/shared`.
+Updated 2026-12-09 after the cleanup: the work §1 lists is landed and pushed, the working trees are removed, and the merged branches are deleted.
+
+Paths are relative to the project folder.
 
 ## 1. Land the work
 
 The per-chiplet memory work from the first version of this list is landed: Vortex `chiplet` is at `5c0e100` and pushed, and the project's `main` records it.
 
-All three rounds of this work are now on the working branches, committed but not pushed.
+All three rounds of this work and the packaging study are landed and pushed (checked 2026-12-09).
 
 | What | Where | State |
 |---|---|---|
-| Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge. Round 3: the `grouped_gemm` test (`50681aa`) and the merge of `cs254a/grouped-gemm` | Vortex `chiplet`, fast-forwarded from `5c0e100` to `0ae5a8b` (round 2), then the round-3 merge: 17 commits ahead of `origin/chiplet` | Not pushed |
-| Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer | Project `main`: the landing (four commits after `213ac73`), then the regeneration of every current run set on `0ae5a8b` (`scripts/rerun/`), experiments A1–A3, figures 13–23 and this update. Round 3: the audit of `workload_candidates.md`, the `workloads_*` and `grouped_*` run sets with their notes and scripts, the rebuilt tables, and the submodule pointer at the round-3 merge | Not pushed |
+| Simulator, round 1: link settings that mean what they say, real write bytes and a slow chiplet (`1e27fdd`); the balanced contiguous split (`320faa2`); D2 as dispatch mode 3 (`7f84a34`); D1, the kernel boundary (`a137de4`); two merges, an integration fix and four review fixes. Round 2: table-driven dispatch (`4008c33`, `3375070`); the `sgemm_layers` and `sgemm_irregular` tests (`6e19c97`); a merge. Round 3: the `grouped_gemm` test (`50681aa`) and the merge of `cs254a/grouped-gemm` | Vortex `chiplet`, fast-forwarded from `5c0e100` to `0ae5a8b` (round 2), then the round-3 merge (`ebbde7e`) | Pushed: `origin/chiplet` is at `ebbde7e` |
+| Docs (five new notes, dated notes in the older ones, this file, the decisions file), scripts (including the mapper and the acceptance harness), converted specs, preserved runs, rebuilt tables, and the submodule pointer | Project `main`: the landing (four commits after `213ac73`), then the regeneration of every current run set on `0ae5a8b` (`scripts/rerun/`), experiments A1–A3, figures 13–23 and this update. Round 3: the audit of `workload_candidates.md`, the `workloads_*` and `grouped_*` run sets with their notes and scripts, the rebuilt tables, and the submodule pointer at the round-3 merge. Then the packaging study, merged from `packaging-exploration` | Pushed: `origin/main` is at `1c06755`, the last commit of `packaging-exploration`. Later commits are on `main` only (step 1) |
 | Raw logs of every run in rounds 1 and 2 | `logs/agents/` (git-ignored) | Only on this machine. Every run's output is also in the `results/runs/` sets |
 | Raw logs of round 3 | `logs/workloads/` (with `_builds/` and the agent's `_tmp_strip/`), `logs/gg/`, `logs/equal_cores_wl/` and `logs/equal_cores_wl_pc/` (git-ignored) | The same |
-| Raw logs kept in other worktrees until 2026-12-09 | Copied into `logs/` on 2026-12-09, at the paths the run-set READMEs give: `logs/experiments/`, `logs/figs/` and `logs/rerun/` (from `rerun`), `logs/equal_cores_pc/` and `logs/map_pcil/` (from `fig3-pc-interleaved`), and `logs/numa-memory/` (from `numa-memory`, 5.4 GB) | The same; the worktrees' copies can go with them |
+| Raw logs kept in other worktrees until 2026-12-09 | Copied into `logs/` on 2026-12-09, at the paths the run-set READMEs give: `logs/experiments/`, `logs/figs/` and `logs/rerun/` (from `rerun`), `logs/equal_cores_pc/` and `logs/map_pcil/` (from `fig3-pc-interleaved`), and `logs/numa-memory/` (from `numa-memory`, 5.4 GB) | The same |
+| Raw logs of the packaging study and of figure 1's link-off runs | Copied into `logs/` on 2026-12-09, when their worktrees were removed, at the paths the run-set READMEs give (they say "of the worktree that ran them"; the path is the same here). From `packaging-exploration`: `logs/pkg_presets/`, `logs/pkg_presets_pc/`, `logs/pkg_sweep/`, `logs/pkg_sweep_pc/` and `logs/pkg_checks/`, with the study's throwaway checks (`logs/pkg_gate/`, `logs/pkg_verify/`, `logs/pkg_analysis_trial/`, `logs/pkg_check.py`, `logs/pkg_sanity.py`, `logs/watch_set.sh`). From `fig1-pc-bias`: `logs/equal_cores_wl_nolink/` and `logs/equal_cores_wl_pc_nolink/`, the `*_nolink_*` labels of `equal_cores_wl` and `equal_cores_wl_pc`, with `logs/explore_cases.py` | The same |
+| The Vortex staging folder of rounds 1 and 2 (the two landing patches, the acceptance goldens, each branch's run README) | `logs/agents/vortex-shared-staging.tar.gz` (git-ignored), archived on 2026-12-09 before its working tree was removed | Only on this machine. What it landed is in the project; the rest is mostly the pre-landing copies |
 
-The feature branches are still in the Vortex repository: `cs254a/link-fixes`, `cs254a/d2-rebalance`, `cs254a/d1-kernel-boundary`, `cs254a/map-table`, `cs254a/sgemm-layers`, `cs254a/grouped-gemm` (round 3), and the integration branches `cs254a/chiplet-d1d2` (round 1) and `cs254a/chiplet-r2` (`chiplet` now equals it). They can be deleted once `chiplet` is pushed.
+The merged branches were deleted on 2026-12-09, after `chiplet` was pushed. Every tip is in Vortex `chiplet` or the project's `main`:
+- Vortex: `cs254a/link-fixes` (`1e27fdd`), `cs254a/d2-rebalance` (`7f84a34`), `cs254a/d1-kernel-boundary` (`a137de4`), `cs254a/map-table` (`3375070`), `cs254a/sgemm-layers` (`6e19c97`), `cs254a/grouped-gemm` (`50681aa`, round 3), the integration branches `cs254a/chiplet-d1d2` (`d28784c`, round 1) and `cs254a/chiplet-r2` (`0ae5a8b`), and `chiplet-numa` (`5c0e100`).
+- Project: `packaging-exploration` (`1c06755`), `fig3-pc-interleaved` (`df13eaa`) and the `worktree-*` branches of the removed trees.
 
 Steps:
 
-1. **Review what landed.** `git -C vortex log --oneline origin/chiplet..chiplet` and `git log --oneline origin/main..main`.
-2. **Rebuild before the next simulation.** `VX_config.toml` changed, so run `./container.sh vortex` before using `vortex/build`. (The main checkout's build was already older than the config before this round.)
-3. **Push Vortex first, then the project,** as the README says:
+1. **Push the project's later commits.** `git log --oneline origin/main..main` lists them; on 2026-12-09 they were the coordinator-stealing and dispatch-balance figures, the packaging summary figures S1 and S2, and this update. Vortex has nothing to push: `chiplet` equals `origin/chiplet`. When both have commits, push Vortex first, then the project, as the README says:
    ```bash
    git -C vortex push origin chiplet
    git push origin main
    ```
-4. **Remove the working trees when you no longer need them.**
-   - `VWT` holds six nested trees (`agent-d1`, `agent-d2`, `agent-link`, `agent-base`, `agent-map`, `agent-layers`), each with one to four build directories, and the staging folder (`SHARED`, which still holds the two landing patches this was applied from). Remove the nested ones first, then `VWT` itself, with `git -C vortex worktree remove`.
-   - `.claude/worktrees/numa-memory` from the earlier round is still there. Its several gigabytes of raw logs and debug traces were copied to `logs/numa-memory/` on 2026-12-09.
-   - `.claude/worktrees/rerun` (project, branch `worktree-rerun`, merged into `main`) and `.claude/worktrees/rerun-vortex` (Vortex, detached at `0ae5a8b`, with ten build directories `build-rerun-1` to `-10`) from the regeneration and A1–A3. Their raw logs were copied to `logs/`. Round 3 added eight build directories `build-wl-1` to `-8` to `rerun-vortex`.
-   - Round 3's project trees (branches merged into `main`; raw logs copied to `logs/`):
-     - `.claude/worktrees/audit-workload-candidates`, the audit and the merge.
-     - `.claude/worktrees/agent-aacbf01bd1a802d68`, the `workloads_*` runs.
-     - `.claude/worktrees/fig1-geomean`, figure 1's geometric mean and the `equal_cores_wl*` runs.
-     - `.claude/worktrees/agent-a6484fac37ff57584`, the `grouped_gemm` work. It also holds `vortex-gg/`, a local clone of Vortex in which `cs254a/grouped-gemm` was made (the harness refused a Vortex worktree), with build directories `build-gg-1` to `-8`. The branch has been fetched into `vortex/`, so the clone can go.
+2. **Rebuild before the next simulation.** `VX_config.toml` changed, so run `./container.sh vortex` before using `vortex/build`. (The main checkout's build was already older than the config before this round.)
+3. **The working trees were removed on 2026-12-09,** each after its branch was found merged and its raw logs were copied to `logs/` (table above). In Vortex: `d1-d2-quirks`, where rounds 1 and 2 were built, with its six nested trees and staging folder, and `rerun-vortex`. In the project: `numa-memory`, `rerun`, round 3's trees (`workload-candidates`, `audit-workload-candidates` and the two `agent-*` trees, one holding the `vortex-gg/` clone), `fig1-geomean`, `fig1-pc-bias`, `fig3-pc-interleaved`, `fig3-pc-slow-links`, `headline-figures`, `packaging-exploration` and `packaging-summary-figures`. About 42 GB went with them, mostly build directories and log copies. `.claude/worktrees/dispatch-balance-figure` was left because a session was still running in it. Its branch is merged, so once that session ends, remove it with `git worktree remove .claude/worktrees/dispatch-balance-figure` and `git branch -d worktree-dispatch-balance-figure`.
 
-Before pushing:
+About the pushed work:
 
 - **The Vortex commits are authored as `cs254a <noreply@example.com>`,** like the existing commits on `chiplet`.
 - **The `tools/` folders of the new run sets contain absolute paths** from this machine, like the earlier sets.
