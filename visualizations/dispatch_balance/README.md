@@ -9,11 +9,38 @@ It is a schematic, not measured data. There are 4 chiplets and 32 CTAs, and chip
 
 Colours follow `headline_figures/make_figures.py`: orange is the coordinator with stealing, aqua the compiled split.
 
+## Paper (single-column) version
+
+`dispatch_balance_column.pdf` / `.svg` / `.png`: the same two panels, redrawn for one column of a two-column ACM paper.
+
+- **Print size:** the page is 240 × 258 pt (3.33 × 3.58 in), and one SVG unit is one point. At `\columnwidth` (241 pt in `acmart` sigconf) it prints at 100.5% scale. Labels are 6.5 to 8.5 pt.
+- **Shared time axis:** both panels use one time axis, so the even split's end (12 units) and the balanced end (9 units) line up from (a) to (b).
+- **Same numbers as the slide:** the schematic's values (CTA counts, the 1.5× slow chiplet, the end times) and colours are read from `make_figure.py`, so the two versions cannot drift apart.
+- **Moved to the caption:** the "schematic, not measured" note. Keep it there.
+- **Shared code:** `../chiplet_cut/make_column.py` supplies the print-size SVG class, the Liberation Sans text measurement, the overlap check and the renderer.
+- **Files:** use the PDF in LaTeX (vector, fonts embedded). The PNG is a 600 dpi preview.
+
+```latex
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/dispatch_balance_column.pdf}
+  \caption{Balancing CTAs around a slow chiplet. (a)~Coordinator work stealing: one
+    central KMU deals each chiplet its share, and a chiplet that runs out takes CTAs
+    from the back (the last 25\%) of the busiest chiplet's pool at run time.
+    (b)~Compiled split: a profile of each chiplet's time per CTA sizes the shares in a
+    dispatch table before launch, and each chiplet's own KMU follows it. Schematic, not
+    measured: 4~chiplets, 32~CTAs (8 each in an even split); chiplet~3 takes
+    1.5$\times$ as long per CTA.}
+  \label{fig:dispatch-balance}
+\end{figure}
+```
+
 ## Regenerate
 
 ```bash
 python3 visualizations/dispatch_balance/make_figure.py             # svg, then png (2x) and pdf via headless Chrome
 python3 visualizations/dispatch_balance/make_figure.py --svg-only  # no Chrome needed
+python3 visualizations/dispatch_balance/make_column.py             # the paper version: vector pdf + 600 dpi png
 ```
 
 It reuses the SVG helper and the renderer of `visualizations/chiplet_cut/make_figure.py`.
